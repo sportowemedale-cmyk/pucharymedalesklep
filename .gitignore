@@ -12,3 +12,4 @@ next-env.d.ts
 *.sqlite*
 .cache/
 test-results/
+catalog.next.json

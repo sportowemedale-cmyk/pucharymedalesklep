@@ -1,0 +1,30 @@
+import Link from 'next/link'
+import {ArrowRight} from 'lucide-react'
+import {addr,email,map} from '../lib/common'
+export function Workshop(){return <section className="wrap pmSection workshop"><img src="/firma/category-trophies-560.webp" alt="Puchary i personalizowane trofea" loading="lazy"/><div><div className="eyebrow">Jastrzębie-Zdrój</div><h2>Twoja treść na nagrodzie</h2><p>Imię zawodnika, logo klubu, wynik biegu. W pracowni przy ul. Gagarina 100 dobieramy metodę znakowania do powierzchni nagrody. Wybierz model i sprawdź układ tekstu przed wyceną.</p><Link className="pmBtn" href="/personalizacja">Poznaj możliwości <ArrowRight/></Link></div></section>}
+export function FAQ({text}:{text?:string}){
+ const faq=text?text.split('\n').map(l=>l.split('|')):[
+ ['Jak przygotować grawer?','Wybierz produkt, a następnie wpisz tekst personalizacji. Najczęściej wystarczą nazwa zawodów, miejsce i data. Przed produkcją trzeba sprawdzić, czy napis zmieści się na wybranym modelu.'],
+ ['Czy mogę dodać logo?','Tak. Zdjęcie JPG lub PNG posłuży do podglądu. Sposób znakowania i plik produkcyjny uzgodnij z pracownią.'],
+ ['Ile potrwa realizacja?','Podaj datę wydarzenia i liczbę nagród. Pracownia sprawdzi dostępność oraz czas potrzebny na przygotowanie projektu i znakowanie.'],
+ ['Jak skompletować nagrody dla klubu lub szkoły?','W konfiguratorze zestawu podaj liczbę konkurencji i miejsc. Szczegóły faktury, dane nabywcy i odbiorcy ustalimy indywidualnie.'],
+ ['Jak uzgodnić dostawę lub odbiór?','Skontaktuj się z pracownią przy ul. Gagarina 100 w Jastrzębiu-Zdroju. Dostępne sposoby dostawy i termin odbioru wymagają potwierdzenia.'],
+ ['Jak zatwierdzić projekt?','W koncie gościa otwórz zapisany projekt i sprawdź treść. Jeśli otrzymasz wersję do zatwierdzenia, możesz zgłosić poprawki. Wersja testowa nie uruchamia produkcji.'],
+ ['Gdzie zgłosić reklamację lub zwrot?','Skontaktuj się z pracownią pod adresem biuro.stsmedia@gmail.com. Personalizacja nie wyłącza praw reklamacyjnych.']]
+ return <section className="wrap pmSection pmFaq" id="faq"><h2>Najczęstsze pytania</h2>{faq.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>
+}
+export const pages:Record<string,string[]>={
+ 'kontakt':['Kontakt i dane firmy','Puchary i Medale Sp. z o.o. • NIP 6332240252 • REGON 383437540 • KRS 0000787581',addr,'Poniedziałek–piątek 08:00–20:00, sobota 09:00–14:00, niedziela zamknięte.'],
+ 'personalizacja':['Personalizacja nagród','Wybierz model i wariant w katalogu. Dodaj napis na tabliczce, grawer lub nadruk, a następnie sprawdź podgląd tekstu i logo. Do kilku sztuk możesz dołączyć różne nazwiska.','Dostępność techniki, pole znakowania i koszt usługi wymagają osobnego potwierdzenia.'],
+ 'dla-firm-i-klubow':['Nagrody dla firm i klubów','Organizujesz ligę szkolną, bieg charytatywny lub galę firmową? Zacznij od liczby uczestników i miejsc. W zestawie możesz połączyć puchary dla drużyn, medale dla zawodników i wyróżnienia dla trenerów.','Przy zamówieniach dla klubów, szkół, gmin, fundacji i firm uwzględniamy osobne dane nabywcy i odbiorcy.'],
+ 'regulamin':['Regulamin','Serwis testowy umożliwia sprawdzenie katalogu i konfiguracji nagród. Nie dochodzi do zawarcia umowy sprzedaży. Wpisuj wyłącznie fikcyjne dane testowe. Zapisy testowe nie stanowią wiążącej oferty ani zlecenia produkcji.'],
+ 'dostawa-i-platnosci':['Dostawa i płatności','W tej wersji nie pobieramy płatności i nie nadajemy przesyłek. Odbiór w Jastrzębiu-Zdroju oraz sposób pakowania, cenę i datę dostawy należy uzgodnić z pracownią.'],
+ 'zwroty':['Zwroty','Przy zakupie na odległość konsument może co do zasady odstąpić od umowy w terminie 14 dni. Wyjątek może dotyczyć rzeczy nieprefabrykowanych, wykonanych według specyfikacji konsumenta lub służących jego zindywidualizowanym potrzebom. Ocena zależy od konkretnego produktu.','Wzór oświadczenia: Niniejszym odstępuję od umowy sprzedaży [towar, numer zamówienia]. Data odbioru, imię i nazwisko, adres konsumenta, data i podpis (dla wersji papierowej).'],
+ 'reklamacje':['Reklamacje','Zgłoś problem pracowni, opisując towar, datę zakupu, niezgodność i oczekiwany sposób rozwiązania. Możesz dołączyć zdjęcia. Personalizacja nie ogranicza uprawnień wynikających z niezgodności towaru z umową.'],
+ 'polityka-prywatnosci':['Polityka prywatności i cookies','Administratorem jest Puchary i Medale Sp. z o.o., '+addr+'. Kontakt: '+email+'. Wersja testowa nie służy do przesyłania prawdziwych danych osobowych.','Koszyk, ustawienia, historia i podgląd logo korzystają z pamięci przeglądarki. Niezbędne pliki cookie obsługują sesję gościa i logowanie administratora. Dane testowe zapisane przy zatwierdzeniu formularza są przetwarzane w infrastrukturze Vercel. Zdjęcia produktów pobierane są z serwera katalogu Tryumf.','Możesz usunąć dane lokalne w ustawieniach przeglądarki. W sprawie dostępu do danych, ich poprawienia, usunięcia lub ograniczenia przetwarzania napisz do administratora. Przysługuje Ci prawo wniesienia skargi do Prezesa UODO.'],
+ 'dostepnosc':['Dostępność','Strona umożliwia nawigację klawiaturą i ograniczenie ruchu w ustawieniach urządzenia. Jeśli napotkasz barierę, prześlij opis problemu oraz adres podstrony lub skontaktuj się telefonicznie.']
+}
+export function Info({page,contact}:{page:string;contact?:string}){
+ const [title,...lines]=pages[page],custom=['personalizacja','dla-firm-i-klubow'].includes(page)
+ return <main className="wrap pmSection info"><h1>{title}</h1>{!custom&&page!=='kontakt'&&<small>Wersja robocza do weryfikacji przed rozpoczęciem sprzedaży</small>}{lines.map(t=><p key={t}>{t}</p>)}{page==='kontakt'&&<><p>{contact}</p><a className="pmMore" href={map}>Wyznacz trasę <ArrowRight/></a></>}{custom?<div className="heroActions"><Link className="pmBtn" href={page==='personalizacja'?'/katalog':'/zestaw'}>{page==='personalizacja'?'Wybierz produkt':'Skompletuj zestaw'}</Link><Link href="/wycena" className="pmBtn outline">Poproś o wycenę</Link></div>:<p><a href="tel:+48667281723">667 281 723</a> · <a href={'mailto:'+email}>{email}</a></p>}</main>
+}

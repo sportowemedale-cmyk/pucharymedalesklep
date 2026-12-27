@@ -1,0 +1,249 @@
+'use client'
+
+import Link from 'next/link'
+import {useRouter} from 'next/navigation'
+import {useEffect,useRef,useState,type FormEvent} from 'react'
+import {AlignCenter,AlignLeft,AlignRight,ArrowRight,Check,ChevronLeft,ChevronRight,Clock3,FileSpreadsheet,Maximize2,PenLine,ShoppingBag} from 'lucide-react'
+import type {Line,Personal,Product,Variant} from '../types'
+import {aligns,availability,fonts,maxName,maxNote,maxRows,maxText,methods,money} from '../lib/shopCommon'
+import {Crumbs,Dialog,Logo,Notice,Qty,productLink,useCart} from './ShopBase'
+import {Photo} from './Photo'
+import {Favorite} from './Favorite'
+
+const initial:Personal={method:methods[0],text:'',font:fonts[0],align:'center'}
+
+function Gallery({product,variant}:{product:Product;variant:Variant}){
+  const [zoom,setZoom]=useState(false),[selected,select]=useState(0)
+  const start=useRef(0)
+  const images=Array.from(new Set([variant.image,...(variant.images??[])]))
+  const previous=()=>select(i=>(i+images.length-1)%images.length)
+  const next=()=>select(i=>(i+1)%images.length)
+  const pic=<Photo src={images[selected]} alt={product.name+' · '+variant.sku} loading="eager"/>
+  const more=images.length>1
+  const touch={
+    onTouchStart:(e:React.TouchEvent)=>{start.current=e.touches[0].clientX},
+    onTouchEnd:(e:React.TouchEvent)=>{
+      const dx=start.current-e.changedTouches[0].clientX
+      if(more&&Math.abs(dx)>60) dx>0?next():previous()
+    }
+  }
+  return <div className="sh-gallery">
+    <div className="sh-stage" {...touch}>
+      <button type="button" className="sh-mainpic" aria-label="Powiększ zdjęcie" disabled={!images[selected]} onClick={()=>setZoom(true)}>
+        {pic}
+        {images[selected]&&<span className="sh-icon"><Maximize2 size={20}/></span>}
+      </button>
+      <div className="sh-fav"><Favorite id={product.id}/></div>
+    </div>
+    {more&&<div className="sh-thumbrow">
+      {images.map((src,i)=><button type="button" key={src} onClick={()=>select(i)} aria-pressed={i===selected} aria-label={'Zdjęcie '+(i+1)}>
+        <Photo src={src} alt=""/></button>)}
+    </div>}
+    {zoom&&<Dialog close={()=>setZoom(false)} title={product.name}>
+      <div className="sh-largepic" {...touch}>
+        {more&&<button type="button" className="sh-icon" onClick={previous} aria-label="Poprzednie zdjęcie"><ChevronLeft/></button>}
+        {pic}
+        {more&&<button type="button" className="sh-icon" onClick={next} aria-label="Następne zdjęcie"><ChevronRight/></button>}
+      </div>
+    </Dialog>}
+  </div>
+}
+
+function TextOptions({personal:p,patch,qty,resize}:{personal:Personal;patch:(v:Partial<Personal>)=>void;qty:number;resize:(qty:number,names?:string[])=>void}){
+  const [err,setErr]=useState(''), [active,focus]=useState(0)
+  const nameIndex=Math.min(active,qty-1)
+  const names=p.names
+  async function load(f:File){
+    try{
+      if(f.size>100_000||!/\.csv$/i.test(f.name))throw new Error()
+      const {default:csv}=await import('papaparse')
+      const parsed=csv.parse<string[]>((await f.text()).replace(/^\uFEFF/,''),{skipEmptyLines:'greedy'})
+      const rows=parsed.data.map(r=>r.map(s=>s.trim()).filter(Boolean).join(' '))
+      if(parsed.errors.some(e=>e.code!=='UndetectableDelimiter')||!rows.length||rows.length>maxRows||
+         rows.some(s=>!s||s.length>maxName||s.includes('\u0000'))) throw new Error()
+      resize(rows.length,rows);focus(0);setErr('')
+    }catch{setErr('Sprawdź plik CSV. Przyjmujemy od 1 do '+maxRows+' wierszy o długości do '+maxName+' znaków, bez nagłówka, w UTF-8.')}
+  }
+  return <section className="sh-editor sh-stack">
+    <label className="sh-field">Preferowany rodzaj personalizacji
+      <select value={p.method} onChange={e=>patch({method:e.target.value})}>{methods.map(m=><option key={m}>{m}</option>)}</select>
+    </label>
+    <div className="sh-stack-xs">
+      <label className="sh-field">{names?'Wspólna treść':'Treść na nagrodzie'}
+        <textarea value={p.text} rows={3} maxLength={maxText} placeholder={'I miejsce\nTurniej o Puchar Miasta'} onChange={e=>patch({text:e.target.value})}/>
+      </label>
+      <small>Pozostało {maxText-p.text.length} znaków w formularzu. Rozmiar napisu ustalimy po sprawdzeniu powierzchni.</small>
+    </div>
+    <div className="sh-row sh-align">
+      <label className="sh-field">Krój pisma<select value={p.font} onChange={e=>patch({font:e.target.value})}>{fonts.map(f=><option key={f}>{f}</option>)}</select></label>
+      <div className="sh-field">Wyrównanie<div className="sh-toggle">
+        {[AlignLeft,AlignCenter,AlignRight].map((Icon,i)=><button key={i} type="button" aria-pressed={p.align===aligns[i]}
+          aria-label={['Wyrównaj do lewej','Wyśrodkuj','Wyrównaj do prawej'][i]} onClick={()=>patch({align:aligns[i]})}><Icon size={18}/></button>)}
+      </div></div>
+    </div>
+    <div className="sh-stack-xs">
+      {qty<=maxRows?<label className="sh-check">
+        <input type="checkbox" checked={!!names} onChange={e=>patch({names:e.target.checked?Array.from({length:qty},()=>''):undefined})}/>
+        Dodaj osobny napis dla każdej sztuki
+      </label>:<small>Osobne napisy można dopisać do {maxRows} sztuk jednocześnie.</small>}
+      {names&&<div className="sh-names">
+        {names.map((s,i)=><label className="sh-row" key={i}><span>{i+1}.</span>
+          <input required placeholder="Miejsce lub nazwisko" maxLength={maxName} value={s} onFocus={()=>focus(i)}
+            onChange={e=>patch({names:names.map((v,j)=>i===j?e.target.value:v)})}/>
+        </label>)}
+      </div>}
+      <label className="sh-file sh-link"><FileSpreadsheet size={16}/> Importuj napisy z CSV
+        <input type="file" accept=".csv,text/csv" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void load(f)}}/>
+      </label>
+      <small>Jeden wiersz na sztukę, bez nagłówków. Import zastąpi napisy i ustawi liczbę sztuk.</small>
+      {err&&<Notice role="alert">{err}</Notice>}
+    </div>
+    <Logo value={p.logo} onChange={logo=>patch({logo})}/>
+    <div className="sh-stack-xs">
+      <div className="sh-plate">
+        {p.logo&&<img src={p.logo} alt="Logo"/>}
+        <p style={{textAlign:p.align,fontFamily:p.font===fonts[1]?'inherit':'Georgia, serif',fontStyle:p.font===fonts[2]?'italic':'normal'}}>{[p.text,names?.[nameIndex]].filter(Boolean).join('\n')||'Twoja dedykacja'}</p>
+      </div>
+      <small>Wizualizacja poglądowa{names?' · sztuka '+(nameIndex+1)+' z '+qty:''}. Ostateczną technikę i koszt potwierdza pracownia.</small>
+    </div>
+  </section>
+}
+
+function Options({product,variant,select}:{product:Product;variant:Variant;select:(v:Variant)=>void}){
+  const variants=product.variants
+  if(variants.length===1)return null
+  return <div className="sh-stack-xs">
+    <div className="sh-between"><strong>Wybierz wariant</strong><small>{variants.length} opcji</small></div>
+    {variants.length>10?<select aria-label="Wybierz wariant" value={variant.sku} onChange={e=>{const v=variants.find(o=>o.sku===e.target.value);if(v)select(v)}}>
+      {variants.map(v=><option key={v.sku} value={v.sku}>{v.label}{v.label!==v.sku?' · '+v.sku:''}{v.price?' · '+money(v.price):''}</option>)}
+    </select>:<div className="sh-options">
+      {variants.map(v=><button type="button" key={v.sku} aria-pressed={v.sku===variant.sku} onClick={()=>select(v)}>
+        {v.label||v.sku}{v.label&&v.label!==v.sku&&<small>{v.sku}</small>}
+      </button>)}
+    </div>}
+  </div>
+}
+
+function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?:number}){
+  const cart=useCart()
+  const router=useRouter()
+  const original=editing===undefined?undefined:cart.lines[editing]
+  const [variant,setVariant]=useState(product.variants.find(v=>v.sku===sku)??product.variants[0])
+  const [qty,setQty]=useState(original?.qty??1), [note,setNote]=useState(original?.note??'')
+  const [expanded,toggle]=useState(!!original?.personal)
+  const [personal,setPersonal]=useState<Personal>(original?.personal??initial)
+  const [error,setError]=useState('')
+  const errorRef=useRef<HTMLDivElement>(null)
+  useEffect(()=>{if(error)errorRef.current?.scrollIntoView({block:'center'})},[error])
+  const form=useRef<HTMLFormElement>(null)
+  const patch=(v:Partial<Personal>)=>setPersonal(old=>({...old,...v}))
+  function resize(value:number,names?:string[]){
+    if(expanded&&personal.names&&value>maxRows){setError('Przy osobnych napisach można dodać do '+maxRows+' sztuk jednocześnie.');return}
+    const nextNames=names??(value<=maxRows&&personal.names?Array.from({length:value},(_,i)=>personal.names?.[i]??''):undefined)
+    setQty(value);patch({names:nextNames});setError('')
+  }
+  function select(v:Variant){
+    setVariant(v)
+    // Keep an edit anchored to the original cart row until it is saved.
+    if(editing===undefined)window.history.replaceState(null,'',productLink({id:product.id,sku:v.sku}))
+  }
+  function submit(e:FormEvent,quote=false){
+    e.preventDefault()
+    if(!form.current?.reportValidity())return
+    if(expanded){
+      if(personal.method==='Własne logo'&&!personal.logo&&!note.trim())return setError('Dodaj logo lub opisz je w uwagach.')
+      if(personal.names?.some(s=>!s.trim()))return setError('Uzupełnij wszystkie osobne napisy.')
+      if(!personal.names?.length&&!personal.text.trim()&&!personal.logo&&!note.trim())return setError('Wpisz treść, dodaj logo lub opisz pomysł w uwagach.')
+    }
+    const line:Line={id:product.id,sku:variant.sku,qty,price:variant.price,personal:expanded?personal:undefined,note:note.trim()||undefined}
+    setError('')
+    if(quote){
+      cart.setQuote(line)
+      router.push('/wycena?sku='+encodeURIComponent(line.sku))
+    }else if(editing!==undefined){
+      if(original?.id!==product.id||original?.sku!==sku)return setError('Zawartość koszyka uległa zmianie. Otwórz ponownie koszyk.')
+      cart.replace(cart.lines.map((l,i)=>i===editing?line:l))
+      router.push('/koszyk')
+    }else cart.add([line])
+  }
+  const action=editing===undefined?'Dodaj do koszyka':'Zapisz zmiany'
+  const price=variant.price===null?null:variant.price*qty
+  const specs=Object.entries(variant.specs)
+  return <>
+    <div className="sh-product">
+      <Gallery key={variant.sku} product={product} variant={variant}/>
+      <form className="sh-stack sh-detail" ref={form} onSubmit={submit}>
+        <div className="sh-stack-xs">
+          <div className="sh-kicker">{product.category} {product.subcategory&&product.subcategory!==product.category?' / '+product.subcategory:''}</div>
+          <h1>{product.name}</h1>
+          <small>Tryumf &nbsp; · &nbsp; SKU {variant.sku}{variant.ean&&' · EAN '+variant.ean}</small>
+        </div>
+        <div className="sh-cost sh-stack-xs">
+          {variant.price!==null?<div className="sh-price">{money(variant.price)} <small>brutto / szt.</small></div>:
+            <button type="button" className="sh-price sh-link" onClick={e=>submit(e,true)}>Zapytaj o cenę <ArrowRight size={20}/></button>}
+          {variant.net!=null&&variant.price!=null&&<small>{money(variant.net)} netto / szt.</small>}
+          <span className="sh-row"><Clock3 size={15}/>{availability(variant)}</span>
+        </div>
+        <Options product={product} variant={variant} select={select}/>
+        <div className="sh-conf">
+          <button type="button" className="sh-between sh-personalize" aria-expanded={expanded} onClick={()=>{toggle(!expanded);setError('')}}>
+            <span className="sh-row"><PenLine size={19}/>Personalizacja</span>
+            <span className={'sh-switch '+(expanded?'sh-on':'')}><span/></span>
+          </button>
+          {expanded&&<TextOptions personal={personal} patch={patch} qty={qty} resize={resize}/>}
+        </div>
+        <details open={!!original?.note} className="sh-addnote">
+          <summary>Uwagi dla pracowni</summary>
+          <textarea aria-label="Uwagi dla pracowni" rows={3} maxLength={maxNote} value={note} onChange={e=>setNote(e.target.value)} placeholder="Opisz wydarzenie, dodatki lub termin."/>
+        </details>
+        {(qty>1||expanded)&&<div className="sh-stack-xs">
+          <div className="sh-between"><span>Produkty ({qty} szt.)</span><strong>{price==null?'Do wyceny':money(price)}</strong></div>
+          {expanded&&<div className="sh-between"><span>Personalizacja</span><strong>Do wyceny</strong></div>}
+        </div>}
+        {error&&<div ref={errorRef}><Notice role="alert">{error}</Notice></div>}
+        <div className="sh-buy">
+          <Qty qty={qty} setQty={resize}/>
+          <button type="submit" className="sh-btn" disabled={!cart.ready}>{editing===undefined?<ShoppingBag size={18}/>:<Check size={18}/>}{action}</button>
+        </div>
+        {variant.price!==null&&<button type="button" className="sh-btn sh-alt" onClick={e=>submit(e,true)}>Zapytaj o produkt</button>}
+        <small>Wersja testowa. Koszyk pozwala przygotować zestawienie bez zobowiązania do zakupu. Używaj wyłącznie danych testowych.</small>
+        <div className="sh-stick">
+          <strong>{price===null?'Do wyceny':money(price)}</strong>
+          <button type="submit" className="sh-btn" disabled={!cart.ready}>{action}</button>
+        </div>
+      </form>
+    </div>
+    <div className="sh-info">
+      <div>
+        <h2>O produkcie</h2>
+        <p>{product.description||[product.name,variant.label,variant.sku].filter((s,i,all)=>s&&all.indexOf(s)===i).join(' · ')}.</p>
+        <p>W zapytaniu podaj liczbę sztuk i termin wydarzenia. Pracownia potwierdzi dostępność wariantu oraz dobierze technikę zdobienia.</p>
+        <div className="sh-links">
+          <Link href="/personalizacja">Personalizacja</Link><Link href="/dostawa-i-platnosci">Dostawa i płatności</Link><Link href="/zwroty">Zwroty</Link>
+        </div>
+      </div>
+      <div><h2>Specyfikacja</h2>
+        <dl>{[['Symbol',variant.sku],...specs,['Marka','Tryumf']].map(([k,v],i)=><div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      </div>
+    </div>
+  </>
+}
+
+export function ProductView({product,sku}:{product:Product;sku?:string}){
+  const cart=useCart()
+  const [index,set]=useState<number>()
+  useEffect(()=>{
+    const row=new URLSearchParams(location.search).get('edit')
+    set(row!==null&&/^\d+$/.test(row)?Number(row):undefined)
+  },[product.id,sku])
+  const edit=index!==undefined&&cart.ready&&cart.lines[index]?.id===product.id&&cart.lines[index].sku===sku?index:undefined
+  return <div className="sh wrap sh-view">
+    <Crumbs>
+      <Link href="/katalog">Katalog</Link><ChevronRight size={13}/>
+      <Link href={'/katalog?kategoria='+encodeURIComponent(product.category)}>{product.category}</Link><ChevronRight size={13}/><span>{product.name}</span>
+    </Crumbs>
+    {index!==undefined&&cart.ready&&edit===undefined&&<Notice role="alert">Pozycja do edycji nie jest już w koszyku. Możesz dodać produkt ponownie.</Notice>}
+    <ProductForm key={product.id+'_'+sku+'_'+edit} product={product} sku={sku} editing={edit}/>
+  </div>
+}
+
