@@ -55,6 +55,7 @@ assert.equal(search([family],{kolor:'złoty',wysokosc:'12'},5).count,0)
 const filters:Params[]=[
  {kategoria:'Puchary',kolor:'złoty',wysokosc:'11'},
  {kategoria:'Puchary',rodzaj:'Duże',material:'metal, plastik',wysokosc:'49',srednica:'20',kolor:'złoty'},
+ {kategoria:'Puchary',rodzaj:'Metalowe',kolor:'złoty',material:'metal',wysokosc:'52',srednica:'18'},
  {kategoria:'Medale',kolor:'złoty',sport:'Piłka nożna',srednica:'5',stan:'dostepne',do:'15'},
  {q:'2100B',wysokosc:'49'}
 ]

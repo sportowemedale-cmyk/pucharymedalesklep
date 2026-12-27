@@ -14,7 +14,11 @@ from html import unescape
 from pathlib import Path
 
 ROOT = "https://tryumf.com/"
-SECTIONS = "puchary medale statuetki statuetki-szklane dyplomy figurki-plastikowe wstazki elementy-i-akcesoria katalog-2027 trofea-sportowe produkty-z-usluga wyprzedazowe nowosci-w-sklepie bestsellers best-price puchary-2027 medale-2027 figurki-plastikowe-2027".split()
+MENU = json.loads(Path(__file__).with_name("tryumf-menu.json").read_text())
+SECTIONS = list(dict.fromkeys(
+    [path for group in MENU.values() for path in group]
+    + ["nowosci-w-sklepie", "bestsellers", "best-price"]
+))
 CACHE = Path(os.environ.get("TRYUMF_CACHE", ".cache/tryumf"))
 CACHE.mkdir(exist_ok=True, parents=True)
 lock = threading.Lock()
@@ -35,7 +39,7 @@ def get(path):
     if cache.exists():
         return read(path)
     if (
-        not re.fullmatch(r"[A-Za-z0-9._/-]+(?:\?[a-zA-Z0-9_%=&-]+)?", path)
+        not re.fullmatch(r"(?:[A-Za-z0-9._/-]|%[89a-fA-F][a-fA-F0-9])+(?:\?[a-zA-Z0-9_%=&-]+)?", path)
         or ".." in path
         or path.startswith(("search", "client", "/", "contact"))
     ):
@@ -180,7 +184,7 @@ def run():
             for u in source
             if u not in urls
             and re.search(
-                r"^(?:[a-z]{0,5}\d|wing|ml-|wr-|wl-|sl-|bl-|bty/|cpx|ps/|boxmedal|plsd|kr-|rfxr/|etui-h|trofeum-|znaczek-|wklejka-|krazek-|tasma-|rura-|podstawka-|shield-pl|disc$|simply$)",
+                r"^(?:[a-z]{0,5}\d|wing|mlv?-|closetome$|dew/stat|ourgift$|promise$|figurka-|tenis-stolowy-z-grawerowaniem-|wr-|wl-|sl-|bl-|bty/|cpx|ps/|boxmedal|plsd|kr-|rfxr/|etui-h|trofeum-|znaczek-|wklejka-|krazek-|tasma-|rura-|podstawka-|shield-pl|disc$|simply$)",
                 u,
             )
         ]

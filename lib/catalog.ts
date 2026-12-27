@@ -51,20 +51,23 @@ export function search(data:Product[],f:Params,limit=24){
  let uncertain=0
  for(const p of direct?[direct]:data){
   if(f.sekcja==='best-price'&&!p.bestPrice||f.sekcja==='nowosci'&&!p.isNew||f.sekcja==='bestsellery'&&!p.bestseller)continue
-  const productFacets=Object.entries({
-   kategoria:[p.category,...p.alsoIn??[]],
-   rodzaj:f.kategoria?p.groups?.[f.kategoria]??[p.subcategory]:[p.subcategory],
-   sport:p.sports??[p.sport||'']
-  })
-  const missed=productFacets.filter(([key,options])=>f[key]&&!options.includes(f[key]!))
-  if(missed.length>(withFacets?1:0))continue
+  // A model can belong to more than one department, with distinct subtypes in each.
+  const departments=[p.category,...p.alsoIn??[]]
+  const types=(department:string)=>p.groups?.[department]??[p.subcategory]
+  const categories=departments.filter(c=>!f.rodzaj||types(c).includes(f.rodzaj))
+  const subtypes=departments.filter(c=>!f.kategoria||c===f.kategoria).flatMap(types)
+  const topics=p.sports??[p.sport||'']
+  const missesGroup=f.kategoria?!categories.includes(f.kategoria):!categories.length
+  const missesSport=f.sport&&!topics.includes(f.sport)
+  if(missesGroup&&missesSport||!withFacets&&(missesGroup||missesSport))continue
   let best:Variant|undefined,rank=-1
   const values:Record<string,Set<string>>={}
+  const add=(key:string,value:string)=>{if(value)(values[key]??=new Set()).add(value)}
   variants:for(const v of p.variants){
    if(direct&&v.sku.toUpperCase()!==literal)continue
    if(f.stan==='dostepne'&&(!v.stock||v.stock==='Brak'||v.stock==='Na zamówienie')||f.stan==='zamowienie'&&v.stock!=='Na zamówienie'||f.stan==='brak'&&v.stock!=='Brak')continue
    // A variant missing exactly one filter contributes only to that filter's alternatives.
-   let alternative=missed[0]?.[0]
+   let alternative=missesGroup?'group':missesSport?'sport':''
    for(const [key,read] of activeSpecs){
     if(read(v)===f[key])continue
     if(alternative||!withFacets)continue variants
@@ -84,14 +87,14 @@ export function search(data:Product[],f:Params,limit=24){
    if((max>0||min>0)&&v.price===null){if(!alternative)uncertain++;continue}
    if(max>0&&Number(v.price)>max||min>0&&Number(v.price)<min)continue
    if(withFacets){
-    for(const [key,options] of productFacets){
-     if(alternative&&alternative!==key)continue
-     for(const value of options)if(value)(values[key]??=new Set()).add(value)
+    if(!alternative||alternative==='group'){
+     for(const name of categories)add('kategoria',name)
+     for(const name of subtypes)add('rodzaj',name)
     }
+    if(!alternative||alternative==='sport')for(const name of topics)add('sport',name)
     for(const [key,read] of variantFacets){
      if(alternative&&alternative!==key)continue
-     const value=read(v)
-     if(value)(values[key]??=new Set()).add(value)
+     add(key,read(v))
     }
    }
    if(alternative)continue
