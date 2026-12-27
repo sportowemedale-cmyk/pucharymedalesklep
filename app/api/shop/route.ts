@@ -2,7 +2,7 @@
 import {NextRequest, NextResponse} from 'next/server'
 import {createHash,randomBytes} from 'node:crypto'
 import {z} from 'zod'
-import {maxQty,maxRows,maxLines,maxText,maxNote,maxName,aligns,methods,fonts,indexProducts} from '../../../lib/shopCommon'
+import {maxQty,maxRows,maxLines,maxText,maxNote,maxName,aligns,methods,fonts,indexProducts,unitPrice,validQty} from '../../../lib/shopCommon'
 import {getProducts, draftsByOwner, saveDraft, decideProof, storageMode, StoreError, type Draft, type DraftItem} from '../../../lib/store'
 
 export const dynamic = 'force-dynamic'
@@ -101,7 +101,7 @@ export async function POST(req:NextRequest) {
     const items:DraftItem[]=[]
     for(const l of body.items){
       const match=idx.get(l.sku)
-      if(!match||match.product.id!==l.id||match.variant.price!==l.price){
+      if(!match||match.product.id!==l.id||!validQty(match.variant,l.qty)||unitPrice(match.variant,l.qty)!==l.price){
         return reply({error:'Katalog lub cena uległy zmianie. Wróć do koszyka i sprawdź pozycje.'},409)
       }
       const {product,variant}=match
@@ -112,7 +112,7 @@ export async function POST(req:NextRequest) {
         return reply({error:'Uzupełnij personalizację.'},400)
       }
       items.push({id:product.id,name:product.name,image:variant.image,label:variant.label,
-        sku:variant.sku,qty:l.qty,price:variant.price,personal:l.personal,note:l.note})
+        sku:variant.sku,qty:l.qty,price:unitPrice(variant,l.qty),personal:l.personal,note:l.note})
     }
     const draft:Draft={kind:body.kind,id:'TEST-'+hash(owner+body.request).slice(0,16).toUpperCase(),owner,createdAt:new Date().toISOString(),
       items,notes:body.notes,eventDate:body.eventDate||undefined}

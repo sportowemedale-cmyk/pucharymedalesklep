@@ -5,7 +5,7 @@ import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react'
 import {ArrowRight,CheckCircle2,Copy,FileText,Heart,PenLine,Printer,RotateCcw,ShoppingBag,Trash2} from 'lucide-react'
 import type {Line,Personal} from '../types'
 import type {Draft,DraftItem,Proof} from '../lib/store'
-import {availability,changedLines,clientTypes,indexProducts,maxNote,money,total} from '../lib/shopCommon'
+import {availability,unitPrice,changedLines,clientTypes,indexProducts,maxNote,money,total} from '../lib/shopCommon'
 import {Crumbs,Dialog,Logo,Notice,Qty,productLink,shopApi,useCart,useProducts} from './ShopBase'
 import {Photo} from './Photo'
 import {read,save,useFavorites} from './Favorite'
@@ -68,14 +68,15 @@ function CartRows({lines,idx,editable=false,compact=false}:{lines:Line[];idx:Ind
             {ok?<Link href={productLink(l)} onClick={cart.close}><strong>{title}</strong></Link>:<strong>Produkt wycofany</strong>}
             {editable&&<button type="button" onClick={()=>remove(i)} className="sh-icon" aria-label={'Usuń '+title}><Trash2 size={17}/></button>}
           </div>
-          <small>{ok&&item.variant.label!==l.sku&&item.variant.label+' · '}{l.sku}</small>
+          <small>{ok&&item.variant.label!==l.sku&&item.variant.label+' · '}{ok?(item.variant.symbol||l.sku):l.sku}</small>
+          {ok&&l.qty>1&&l.price!==null&&<small>{l.qty} × {money(l.price)}</small>}
           {!compact&&ok&&<small>{availability(item.variant)}</small>}
           {l.personal&&<TextPreview p={l.personal}/>}
           {l.note&&<p className="sh-text">{l.note}</p>}
-          {ok&&item.variant.price!==l.price&&<Notice>Cena zmieniła się z „{money(l.price)}” na „{money(item.variant.price)}”.</Notice>}
+          {ok&&unitPrice(item.variant,l.qty)!==l.price&&<Notice>Cena zmieniła się z „{money(l.price)}” na „{money(unitPrice(item.variant,l.qty))}”.</Notice>}
           <div className="sh-between">
-            {editable?<Qty qty={l.qty} locked={!!l.personal?.names}
-              setQty={qty=>cart.replace(lines.map((row,k)=>i===k?{...row,qty}:row))}/>:<span>{l.qty} szt.</span>}
+            {editable?<Qty qty={l.qty} min={item?.variant.minQty} step={item?.variant.qtyStep} locked={!!l.personal?.names}
+              setQty={qty=>cart.replace(lines.map((row,k)=>i===k?{...row,qty,price:ok?unitPrice(item.variant,qty):row.price}:row))}/>:<span>{l.qty} szt.</span>}
             <strong>{l.price===null?'Do wyceny':money(l.price*l.qty)}</strong>
           </div>
           {editable&&ok&&<>
@@ -100,7 +101,7 @@ function Totals({lines}:{lines:Line[]}){
     <div className="sh-between"><span>Produkty ({lines.reduce((s,l)=>s+l.qty,0)} szt.)</span><strong>{amount===null?'Do wyceny':money(amount)}</strong></div>
     {personalized&&<div className="sh-between"><span>Personalizacja</span><span>Do wyceny</span></div>}
     <div className="sh-between"><span>Dostawa</span><span>Do ustalenia</span></div>
-    <small>Termin, dostępność oraz ostateczna kwota wymagają potwierdzenia. W tej wersji nie pobieramy płatności.</small>
+    <small>Dodatkowe projekty graficzne i przygotowanie produkcji rozliczamy osobno, zgodnie z opisem produktu. Termin, dostępność i ostateczna kwota wymagają potwierdzenia. W tej wersji nie pobieramy płatności.</small>
   </div>
 }
 
@@ -122,7 +123,7 @@ function CartView({close}:{close?:()=>void}){
       {!close&&<h2>Podsumowanie</h2>}
       <Totals lines={lines}/>
       {changed.length>0?(missing?<Notice role="alert">Usuń wycofane produkty przed kontynuowaniem.</Notice>:
-        <button type="button" className="sh-btn" onClick={()=>replace(lines.map(l=>({...l,price:idx.get(l.sku)!.variant.price})))}>Akceptuję aktualne ceny</button>):
+        <button type="button" className="sh-btn" onClick={()=>replace(lines.map(l=>({...l,price:unitPrice(idx.get(l.sku)!.variant,l.qty)})))}>Akceptuję aktualne ceny</button>):
         <Link className="sh-btn" href={close?'/koszyk':'/zamowienie'} onClick={close}>{close?'Przejdź do koszyka':'Przejdź do zamówienia'}<ArrowRight size={17}/></Link>}
       {!close&&changed.length===0&&<Link href="/wycena?koszyk=1" className="sh-btn sh-alt">Przygotuj zapytanie o wycenę</Link>}
       {close?<button className="sh-link sh-center" type="button" onClick={close}>Kontynuuj zakupy</button>:
@@ -210,8 +211,8 @@ function Checkout({quote,sku}:{quote:boolean;sku?:string}){
   useEffect(()=>{setBasket(!quote||new URLSearchParams(location.search).get('koszyk')==='1')},[quote])
   const search=useProducts(sku?[sku]:cart.lines.map(l=>l.sku))
   const item=sku?search.index.get(sku):null
-  const single=item&&sku?(cart.quote?.sku===sku?cart.quote:{id:item.product.id,sku,qty:1,price:item.variant.price}):null
-  const lines=single?[{...single,qty:qty??single.qty}]:basket?cart.lines:[]
+  const single=item&&sku?(cart.quote?.sku===sku?cart.quote:{id:item.product.id,sku,qty:item.variant.minQty??1,price:item.variant.price}):null
+  const lines=single?[{...single,qty:qty??single.qty,price:item?unitPrice(item.variant,qty??single.qty):single.price}]:basket?cart.lines:[]
   const changed=changedLines(lines,search.index).length>0
   async function submit(e:FormEvent<HTMLFormElement>){
     e.preventDefault()
@@ -255,7 +256,7 @@ function Checkout({quote,sku}:{quote:boolean;sku?:string}){
       <h2>{lines.length?'Zestawienie produktów':'Twoje zapytanie'}</h2>
       {quote&&!sku&&cart.lines.length>0&&<label className="sh-check"><input type="checkbox" checked={basket} onChange={e=>setBasket(e.target.checked)}/>Dołącz zawartość koszyka</label>}
       {lines.length>0?<><CartRows lines={lines} idx={search.index}/>
-        {single&&!single.personal?.names&&<div className="sh-between">Liczba sztuk <Qty qty={qty??single.qty} setQty={change}/></div>}
+        {single&&!single.personal?.names&&<div className="sh-between">Liczba sztuk <Qty qty={qty??single.qty} min={item?.variant.minQty} step={item?.variant.qtyStep} setQty={change}/></div>}
         <Totals lines={lines}/>
         <Link className="sh-link" href={single?productLink(single):'/koszyk'}>{single?'Wróć do produktu':'Edytuj koszyk'}</Link>
       </>:<p>Opisz rodzaj nagród, liczbę sztuk i zakres personalizacji. Jeśli masz wybrane produkty, możesz dodać je do koszyka i dołączyć tutaj.</p>}

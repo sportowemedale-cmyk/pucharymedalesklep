@@ -6,8 +6,8 @@ Stan wyjściowy opisuje [raport](./PROJECT_STATUS.md). Polecenia wdrożeniowe, f
 
 | Zadanie i kryterium ukończenia | Zależności | Status |
 |---|---|---|
-| 1. Porównać SKU z oficjalnym źródłem partnera Tryumf. Sprawdzić stany, jednostki, VAT, minima, archiwizację, terminy i ceny detaliczne. Wyjaśnić 8 adresów 404 oraz 8 brakujących zdjęć. | Uprawniony eksport lub dostęp partnerski i opis pól | ZABLOKOWANE PRZEZ BRAK DOSTĘPU |
-| 2. Zatwierdzić ceny brutto w CSV, dopłaty za technikę i liczbę znaków, progi i pakowanie. Porównać podgląd importu z cennikiem, jednostką i wariantem. Wyłączyć zakup pozycji niepotwierdzonych. | Cennik właściciela lub potwierdzenie od dostawcy | WYMAGA DANYCH OD WŁAŚCICIELA |
+| 1. Potwierdzić dostępność, zasady opodatkowania i terminy realizacji dla oferty STS 2027. Sprawdzić rozbieżności w parametrach czterech modeli z raportu. | Aktualna informacja od dostawcy | WYMAGA POTWIERDZENIA |
+| 2. Uzgodnić obsługę 62 opcji z ceną telefoniczną i 9 realizacji z indywidualną wyceną. Ustalić końcowe rozliczanie projektów, zdobień i dodatkowych usług. | Zasady przyjmowania zamówień | WYMAGA POTWIERDZENIA |
 | 3. Wybrać plan dopuszczający handel, bazę, region, retencję, budżet i usługodawców. Rozdzielić testy od produkcji i ograniczyć dostęp pracowników. | Decyzja o kosztach i dostępy do usług | WYMAGA DANYCH OD WŁAŚCICIELA |
 | 4. Przejść z dokumentów testowych na transakcje PostgreSQL. Obsłużyć równoległe aktualizacje, ponowienie zapisu, kopie zapasowe, odtwarzanie, dziennik operacji i monitoring. Oddzielić próbne zlecenia od prawdziwych. | 3, sprawdzone migracje lokalne | NIEZAIMPLEMENTOWANE |
 | 5. Uzgodnić dane sprzedawcy, podwykonawców, zasady zwrotów i reklamacji, podstawy RODO, GPSR, dostępność, obowiązki przy obniżkach, fakturowanie i KSeF. Zatwierdzić dokumenty przed przyjmowaniem danych klientów. | 2 i 3, weryfikacja prawna i księgowa | WYMAGA DANYCH OD WŁAŚCICIELA |

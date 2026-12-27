@@ -8,7 +8,7 @@ Projekt na Vercel Hobby służy wyłącznie do testów. Wpisuj fikcyjne dane. Se
 
 1. Otwórz /admin i wklej prywatny klucz właściciela. Klucz przekazano właścicielowi poza repozytorium. Sesja administratora trwa 4 godziny. Po pracy wyloguj się. Zmiana ADMIN_TOKEN na nowy, losowy sekret i ponowne wdrożenie unieważniają poprzedni dostęp. Pozostałe role są opcjonalne i wymagają osobnych, różnych kluczy.
 2. W sekcji **Produkty** wyszukaj symbol. Wybierz model i konkretny wariant. Sprawdź etykietę, zdjęcie i cenę brutto. Puste pole pozostawia opcję zapytania. Możesz wyróżnić model, zablokować import lub przenieść go do archiwum. Zmiany testowe są widoczne na publicznej stronie po odświeżeniu.
-3. W **Import CSV** wybierz plik UTF-8 z separatorem średnikowym. Do zmiany cen wystarczą kolumny `sku` oraz `retail_gross_pln`. W przekazanym osobno pliku do weryfikacji uzupełnij drugą kolumnę tylko dla potwierdzonych cen detalicznych brutto PLN za właściwą jednostkę. Program pomija kolumnę z kwotami orientacyjnymi i pozostałe kolumny pomocnicze. Pozostawienie pustej ceny nie kasuje dotychczasowej. W arkuszu ustaw kolumnę SKU jako tekst.
+3. W **Import CSV** wybierz plik UTF-8 z separatorem średnikowym. Do zmiany cen wystarczą kolumny `sku` oraz `retail_gross_pln`. Przed zmianą cen pobierz aktualny eksport z panelu. Pozostawienie pustej ceny nie kasuje dotychczasowej. W arkuszu ustaw kolumnę SKU jako tekst.
 4. Najpierw porównaj podgląd, liczbę zmian, brakujące pozycje i ostrzeżenia. Sprawdź źródło cen przed zaznaczeniem potwierdzenia. Odchylenie powyżej 30% wymaga dodatkowego potwierdzenia. Duplikaty, ujemne ceny oraz błędy blokują import. Rozdziel duże pliki na partie do 3 MB. Panel oferuje eksport katalogu i historię zmian cen.
 5. W **Zlecenia** znajdziesz wpisy TEST, treści grawerów, uwagi i daty. Otwórz zlecenie, żeby przypisać pracownika, wpisać koszty, status dostawy i opis kolejnej wersji projektu. Klient testowy w tej samej przeglądarce może zatwierdzić propozycję lub poprosić o zmianę na /konto. Możesz wydrukować kartę do PDF. Nie są wysyłane e-maile.
 6. W **Treści** zmienisz główny tytuł, wprowadzenie, komunikat w pasku informacyjnym, dopisek na stronie kontaktowej i pytania FAQ. Pozostałe teksty są w kodzie.
@@ -26,37 +26,29 @@ npm run build
 npm start
 ```
 
-Skrypty testów przeglądarkowych używają Python Playwright oraz Chromium z /usr/bin/chromium. Uruchom w oddzielnym katalogu na zrzuty, z aktywnym lokalnym serwerem testowym na porcie 3000. Skrypt guest.py zapisuje testowe zlecenia lokalnie. Oba skrypty zapisują zrzuty w bieżącym katalogu. Środowisko testowe musi mieć dostęp HTTPS do b.assecobs.com.
+Skrypty testów przeglądarkowych używają Python Playwright oraz Chromium z /usr/bin/chromium. Uruchom w oddzielnym katalogu na zrzuty, z aktywnym lokalnym serwerem testowym na porcie 3000. Skrypt guest.py zapisuje testowe zlecenia lokalnie. Oba skrypty zapisują zrzuty w bieżącym katalogu.
 
 ```sh
 python -m pip install playwright
 mkdir -p test-results
-(cd test-results && python ../tests/browse.py && python ../tests/guest.py)
+(cd test-results && python ../tests/browse.py && python ../tests/guest.py && python ../tests/sts2027.py http://127.0.0.1:3000)
 ```
 
-## Aktualizacja publicznego katalogu Tryumf
+## Katalog STS Medale 2027
 
-Na serwerze kod czyta catalog.json i nakłada zmiany z magazynu. Właściciel potwierdził uprawnienie do korzystania ze zdjęć. Dla niezależnych wdrożeń sprawdź własne uprawnienia. Importer korzysta z publicznych pozycji oraz parametrów. Nie loguje się do systemu partnera. Przed następnym pobraniem sprawdź zakres upoważnienia, aktualne zasady dostawcy i robots.txt. Gdy pojawi się oficjalny feed, preferuj dane zatwierdzone dla partnera.
+[Oferta](https://pucharymedalesklep.vercel.app/katalog) pochodzi z [katalogu STS Medale 2027](https://publuu.com/flip-book/681722/2753567). Plik `catalog.json` zawiera 1 109 kart z 4 101 opcjami. Zdjęcia w `public/sts27` wyodrębniono z PDF udostępnionego przez właściciela. W panelu ceny podstawowe podaje się w złotych. Aplikacja przechowuje kwoty w groszach. Opcje różniące się przykrywką, etui, kolorem lub zdobieniem mają własny identyfikator `sku`. Pole `symbol` pozwala wyświetlić wspólny symbol z tabeli. Pole `catalogPage` wskazuje numer wydrukowany w rogu strony, a `catalogPages` także pozostałe wystąpienia.
 
-```sh
-python -m pip install lxml
-export TRYUMF_CACHE=".cache/aktualizacja-$(date +%Y%m%d)"
-python tools/fetch.py
-python tools/extract.py
-python tools/audit_catalog.py
-```
+Przy zmianie ilości koszyk i serwer stosują `tiers` do pojedynczej pozycji. Pierwszą stawką jest cena podstawowa. Pozostałe przedziały są zapisane bezpośrednio w danych. Ręczna zmiana ceny w panelu dotyczy stawki podstawowej. Obowiązują też minimum `minQty` i wielokrotność `qtyStep`. Pozycje z telefonicznym ustaleniem kwoty lub indywidualnym projektem mają `price: null`. Zakres dodatkowych usług opisano na kartach produktów. Wycena pracowni obejmuje dodatkowe prace i dostawę.
 
-Wznów ten sam przebieg z tym samym katalogiem cache. Do nowej aktualizacji użyj nowego katalogu. Importer wstrzymuje pobieranie przy 401, 403 lub 429. Sprawdź podstawę odmowy przed jakimkolwiek wznowieniem. Porównaj report.json, preview.json, failed.log i katalog pomocniczy catalog.next.json. Obserwuj liczbę SKU, kolor, grupowanie wersji, kompletność zdjęć i jednostkę handlową. Poniższe polecenia wykonaj dopiero po ocenie różnic.
+Importer rozpoznaje konkretny układ oryginalnego PDF `2027_cover_STS medale_PL.pdf`. Wymaga Pythona 3.12, PyMuPDF 1.26.6 oraz zależności Node projektu. Do odtworzenia danych w wydzielonym katalogu użyj następujących poleceń.
 
 ```sh
-python tools/audit_catalog.py --apply
+python -m pip install PyMuPDF==1.26.6
+python tools/sts2027/generate.py "/ścieżka/2027_cover_STS medale_PL.pdf"
 npm test
-npm run build
 ```
 
-Tryb apply wykonuje lokalny backup, pozostawia brakujące pozycje i zatwierdzone ceny, sprawdza duże spadki i zapisuje catalog.json. Po weryfikacji zmian wykonaj commit i wdrożenie. Pełne nadpisania modelu w panelu mają pierwszeństwo, więc porównaj je z nową wersją bazy. Plik orientacyjnych kwot powstaje w katalogu nadrzędnym cache. Nigdy nie publikuj go w repozytorium. Porównanie właścicielskie można wygenerować poza repozytorium poleceniem `python tools/review_prices.py .cache/tryumf-orientacyjne.json ../Tryumf-do-weryfikacji.csv`.
-
-Automatyzacja CSV wymaga zatwierdzonego źródła HTTPS w TRYUMF_RETAIL_CSV_URL i losowego CRON_SECRET. Po testach można skonfigurować Vercel Cron dla `/api/admin?sync=1` raz dziennie. Endpoint rozpoznaje nagłówek Authorization Bearer ustawiany przez Vercel. Nie aktywowano harmonogramu ani nie zatwierdzono żadnego źródła cen.
+Wyniki znajdziesz w `.cache/sts2027`. Opcja `--data-only` pomija ponowne kodowanie zdjęć. Importer sprawdza plik źródłowy, obecność pozycji na stronach cennika, powtórzenia i kwoty w tabelach. Po weryfikacji skopiuj nową wersję `catalog.json` oraz odpowiednie obrazy z `sts27` do `public/sts27`. Zestawienie `Katalog-STS-2027.csv` służy do sprawdzania cen, minimalnych ilości i linków. Do edycji w panelu używaj eksportu z panelu. Dotychczasowe skrypty dla strony Tryumf są archiwalne. Automatyczny import zewnętrzny pozostaje wyłączony.
 
 ## Dane i publikacja
 

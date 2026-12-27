@@ -5,7 +5,7 @@ import {useRouter} from 'next/navigation'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 import {AlignCenter,AlignLeft,AlignRight,ArrowRight,Check,ChevronLeft,ChevronRight,Clock3,FileSpreadsheet,Maximize2,PenLine,ShoppingBag} from 'lucide-react'
 import type {Line,Personal,Product,Variant} from '../types'
-import {aligns,availability,fonts,maxName,maxNote,maxRows,maxText,methods,money} from '../lib/shopCommon'
+import {aligns,availability,fonts,maxName,maxNote,maxRows,maxText,methods,money,unitPrice,validQty} from '../lib/shopCommon'
 import {Crumbs,Dialog,Logo,Notice,Qty,productLink,useCart} from './ShopBase'
 import {Photo} from './Photo'
 import {Favorite} from './Favorite'
@@ -109,16 +109,22 @@ function TextOptions({personal:p,patch,qty,resize}:{personal:Personal;patch:(v:P
   </section>
 }
 
-function Options({product,variant,select}:{product:Product;variant:Variant;select:(v:Variant)=>void}){
+function Options({product,variant,select,qty}:{product:Product;variant:Variant;qty:number;select:(v:Variant)=>void}){
   const variants=product.variants
   if(variants.length===1)return null
+  if(product.subcategory==='Wstążki')return <section className="sh-stack-xs">
+    <div className="sh-between"><strong>Wybierz wstążkę</strong><small>{variant.sku} · {variant.label}</small></div>
+    <div className="ribbonGrid">{variants.map(v=><button type="button" aria-label={v.sku} title={v.sku} aria-pressed={variant.sku===v.sku} key={v.sku} onClick={()=>select(v)}>
+      <Photo src={v.image} alt=""/><span>{v.specs['Wzór']}</span>
+    </button>)}</div>
+  </section>
   return <div className="sh-stack-xs">
-    <div className="sh-between"><strong>Wybierz wariant</strong><small>{variants.length} opcji</small></div>
+    <div className="sh-between"><strong>Wybierz wariant</strong><small>{variants.length} {variants.length<5?'opcje':'opcji'}</small></div>
     {variants.length>10?<select aria-label="Wybierz wariant" value={variant.sku} onChange={e=>{const v=variants.find(o=>o.sku===e.target.value);if(v)select(v)}}>
-      {variants.map(v=><option key={v.sku} value={v.sku}>{v.label}{v.label!==v.sku?' · '+v.sku:''}{v.price?' · '+money(v.price):''}</option>)}
+      {variants.map(v=><option key={v.sku} value={v.sku}>{v.label}{v.label!==(v.symbol||v.sku)?' · '+(v.symbol||v.sku):''} · {money(unitPrice(v,qty))}</option>)}
     </select>:<div className="sh-options">
       {variants.map(v=><button type="button" key={v.sku} aria-pressed={v.sku===variant.sku} onClick={()=>select(v)}>
-        {v.label||v.sku}{v.label&&v.label!==v.sku&&<small>{v.sku}</small>}
+        {v.label||v.sku}<small>{money(unitPrice(v,qty))}</small>
       </button>)}
     </div>}
   </div>
@@ -129,7 +135,7 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
   const router=useRouter()
   const original=editing===undefined?undefined:cart.lines[editing]
   const [variant,setVariant]=useState(product.variants.find(v=>v.sku===sku)??product.variants[0])
-  const [qty,setQty]=useState(original?.qty??1), [note,setNote]=useState(original?.note??'')
+  const [qty,setQty]=useState(original?.qty??variant.minQty??1), [note,setNote]=useState(original?.note??'')
   const [expanded,toggle]=useState(!!original?.personal)
   const [personal,setPersonal]=useState<Personal>(original?.personal??initial)
   const [error,setError]=useState('')
@@ -138,12 +144,20 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
   const form=useRef<HTMLFormElement>(null)
   const patch=(v:Partial<Personal>)=>setPersonal(old=>({...old,...v}))
   function resize(value:number,names?:string[]){
+    if(!validQty(variant,value))return setError('Sprawdź minimalną liczbę sztuk i wielkość opakowania.')
     if(expanded&&personal.names&&value>maxRows){setError('Przy osobnych napisach można dodać do '+maxRows+' sztuk jednocześnie.');return}
     const nextNames=names??(value<=maxRows&&personal.names?Array.from({length:value},(_,i)=>personal.names?.[i]??''):undefined)
     setQty(value);patch({names:nextNames});setError('')
   }
   function select(v:Variant){
+    const minimum=v.minQty??1
+    const next=validQty(v,qty)&&qty!==(variant.minQty??1)?qty:minimum
+    if(next!==qty){
+      setQty(next)
+      if(personal.names)patch({names:Array.from({length:next},(_,i)=>personal.names?.[i]??'')})
+    }
     setVariant(v)
+    setError('')
     // Keep an edit anchored to the original cart row until it is saved.
     if(editing===undefined)window.history.replaceState(null,'',productLink({id:product.id,sku:v.sku}))
   }
@@ -155,7 +169,7 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
       if(personal.names?.some(s=>!s.trim()))return setError('Uzupełnij wszystkie osobne napisy.')
       if(!personal.names?.length&&!personal.text.trim()&&!personal.logo&&!note.trim())return setError('Wpisz treść, dodaj logo lub opisz pomysł w uwagach.')
     }
-    const line:Line={id:product.id,sku:variant.sku,qty,price:variant.price,personal:expanded?personal:undefined,note:note.trim()||undefined}
+    const line:Line={id:product.id,sku:variant.sku,qty,price:unitPrice(variant,qty),personal:expanded?personal:undefined,note:note.trim()||undefined}
     setError('')
     if(quote){
       cart.setQuote(line)
@@ -167,7 +181,8 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
     }else cart.add([line])
   }
   const action=editing===undefined?'Dodaj do koszyka':'Zapisz zmiany'
-  const price=variant.price===null?null:variant.price*qty
+  const unit=unitPrice(variant,qty)
+  const price=unit===null?null:unit*qty
   const specs=Object.entries(variant.specs)
   return <>
     <div className="sh-product">
@@ -176,15 +191,19 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
         <div className="sh-stack-xs">
           <div className="sh-kicker">{product.category} {product.subcategory&&product.subcategory!==product.category?' / '+product.subcategory:''}</div>
           <h1>{product.name}</h1>
-          <small>Tryumf &nbsp; · &nbsp; SKU {variant.sku}{variant.ean&&' · EAN '+variant.ean}</small>
+          <small>Symbol {variant.symbol||variant.sku}{product.catalogPage&&<> &nbsp; · &nbsp; <a href={product.source} target="_blank" rel="noopener noreferrer" className="stsSource">Katalog 2027, str. {product.catalogPage} ↗</a></>}{variant.ean&&' · EAN '+variant.ean}</small>
         </div>
         <div className="sh-cost sh-stack-xs">
-          {variant.price!==null?<div className="sh-price">{money(variant.price)} <small>brutto / szt.</small></div>:
+          {variant.price!==null?<div className="sh-price">{money(unit)} <small>{variant.qtyStep?'za arkusz':'za sztukę'}</small></div>:
             <button type="button" className="sh-price sh-link" onClick={e=>submit(e,true)}>Zapytaj o cenę <ArrowRight size={20}/></button>}
           {variant.net!=null&&variant.price!=null&&<small>{money(variant.net)} netto / szt.</small>}
           <span className="sh-row"><Clock3 size={15}/>{availability(variant)}</span>
+          {variant.availability==='Cena telefoniczna'&&<a href="tel:+48667281723" className="stsSource">Zadzwoń po cenę · 667 281 723</a>}
         </div>
-        <Options product={product} variant={variant} select={select}/>
+        {variant.tiers&&<div className="stsTiers">{variant.tiers.map(([from],i,all)=><button type="button" key={from} aria-pressed={qty>=from&&qty<(all[i+1]?.[0]??Infinity)} onClick={()=>resize(from)}><span>{from}{all[i+1]?'–'+(all[i+1][0]-1):'+'} szt.</span><strong>{money(unitPrice(variant,from))}</strong></button>)}</div>}
+        <Options product={product} variant={variant} select={select} qty={qty}/>
+        {variant.minQty&&<small className="stsMin">{variant.qtyStep?'Opakowanie zawiera '+variant.qtyStep+' arkuszy.':'Minimalne zamówienie tego wariantu wynosi '+variant.minQty+' szt.'}</small>}
+        {product.description&&(variant.minQty||variant.tiers)&&<small>{product.description}</small>}
         <div className="sh-conf">
           <button type="button" className="sh-between sh-personalize" aria-expanded={expanded} onClick={()=>{toggle(!expanded);setError('')}}>
             <span className="sh-row"><PenLine size={19}/>Personalizacja</span>
@@ -202,7 +221,7 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
         </div>}
         {error&&<div ref={errorRef}><Notice role="alert">{error}</Notice></div>}
         <div className="sh-buy">
-          <Qty qty={qty} setQty={resize}/>
+          <Qty qty={qty} setQty={resize} min={variant.minQty} step={variant.qtyStep}/>
           <button type="submit" className="sh-btn" disabled={!cart.ready}>{editing===undefined?<ShoppingBag size={18}/>:<Check size={18}/>}{action}</button>
         </div>
         {variant.price!==null&&<button type="button" className="sh-btn sh-alt" onClick={e=>submit(e,true)}>Zapytaj o produkt</button>}
@@ -216,14 +235,15 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
     <div className="sh-info">
       <div>
         <h2>O produkcie</h2>
-        <p>{product.description||[product.name,variant.label,variant.sku].filter((s,i,all)=>s&&all.indexOf(s)===i).join(' · ')}</p>
+        <p>{product.description||[product.name,variant.label,variant.symbol||variant.sku].filter((s,i,all)=>s&&all.indexOf(s)===i).join(' · ')}</p>
+        {product.category==='Medale'&&<div className="sh-links"><Link href="/katalog?kategoria=Akcesoria&rodzaj=Wst%C4%85%C5%BCki">Wstążki do medali</Link><Link href="/produkt/h1">Etui H1</Link></div>}
         <p>W zapytaniu podaj liczbę sztuk i termin wydarzenia. Pracownia potwierdzi dostępność wariantu oraz dobierze technikę zdobienia.</p>
         <div className="sh-links">
           <Link href="/personalizacja">Personalizacja</Link><Link href="/dostawa-i-platnosci">Dostawa i płatności</Link><Link href="/zwroty">Zwroty</Link>
         </div>
       </div>
       <div><h2>Specyfikacja</h2>
-        <dl>{[['Symbol',variant.sku],...specs,['Marka','Tryumf']].map(([k,v],i)=><div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+        <dl>{[['Symbol',variant.symbol||variant.sku],...specs,...(product.catalogPage?[['Katalog 2027','str. '+(product.catalogPages??[product.catalogPage]).join(', ')]]:[])].map(([k,v],i)=><div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       </div>
     </div>
   </>

@@ -12,13 +12,13 @@ export function Cards({items}:{items:CardData[]}){
  return <div className="cards">{items.map(p=><article key={p.id} className="productCard" onMouseEnter={()=>hoverOn(p.id)} onMouseLeave={()=>hoverOn('')}>
   <Link href={productLink(p.id,p.sku)} prefetch={false}>
    <div className="cardPhoto"><Photo src={p.image} alt={p.name}/>{hover===p.id&&p.second&&<Photo className="second" src={p.second} alt=""/>}{p.isNew&&<span className="tag">Nowość</span>}</div>
-   <small>{p.sku} {p.count>1?' · Warianty: '+p.count:''}</small><h3>{p.name}</h3>
-   <div className="cardStatus">{p.availability?.startsWith('Brak')?'Brak u dostawcy':'Dostępność do potwierdzenia'}</div><div className="price">{money(p.price)} <ChevronRight size={17}/></div>
+   <small className="cardMeta"><span>{p.symbol||p.sku}</span>{p.catalogPage&&<span>str. {p.catalogPage}</span>}</small><h3>{p.name}</h3>
+   <div className="cardStatus">{p.count>1?p.count+' '+(p.count%10>=2&&p.count%10<=4&&!(p.count%100>=12&&p.count%100<=14)?'warianty':'wariantów'):p.subcategory}</div><div className="price">{p.from&&<span className="priceFrom">od</span>}{money(p.price)} <ChevronRight size={17}/></div>
   </Link>
   <Favorite id={p.id}/><button type="button" className="peek" aria-label="Szybki podgląd" onClick={()=>view(p)}><Eye size={19}/></button>
  </article>)}
  <dialog ref={ref} className="pmDialog" onClick={e=>{if(e.target===ref.current)ref.current.close()}} onClose={()=>view(undefined)}>
- {active&&<div className="quick"><button className="dialogClose" aria-label="Zamknij" onClick={()=>ref.current?.close()}><X/></button><Photo src={active.image} alt={active.name} loading="eager"/><div><p>{active.category} / {active.subcategory}</p><h2>{active.name}</h2><p>{active.sku} {active.sku===active.label?'':' · '+active.label}</p><p>{money(active.price)} · Dostępność do potwierdzenia</p><Link className="pmBtn" onClick={()=>ref.current?.close()} href={productLink(active.id,active.sku)}>Wybierz wariant <ArrowRight/></Link></div></div>}
+ {active&&<div className="quick"><button className="dialogClose" aria-label="Zamknij" onClick={()=>ref.current?.close()}><X/></button><Photo src={active.image} alt={active.name} loading="eager"/><div><p>{active.category} / {active.subcategory}</p><h2>{active.name}</h2><p>{active.symbol||active.sku} {active.sku===active.label?'':' · '+active.label}</p><p>{money(active.price)} · Dostępność do potwierdzenia</p><Link className="pmBtn" onClick={()=>ref.current?.close()} href={productLink(active.id,active.sku)}>Wybierz wariant <ArrowRight/></Link></div></div>}
  </dialog>
  </div>
 }

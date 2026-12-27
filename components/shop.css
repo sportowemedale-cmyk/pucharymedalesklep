@@ -194,3 +194,22 @@
   .sh .sh-stack {gap:10px}
   .sh .sh-order {padding:0;margin-top:20px}
 }
+
+.sh .stsSource{color:#77561d;text-underline-offset:3px;font-weight:650}
+.sh .stsSource:hover{text-decoration:underline}
+.sh .stsTiers{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:5px}
+.sh .stsTiers button{display:grid;gap:4px;padding:11px 3px;border:1px solid var(--line);border-radius:7px;background:white;font-size:13px;text-align:center}
+.sh .stsTiers button span{font-size:12px;color:#625b50}
+.sh .stsTiers button[aria-pressed=true]{border-color:#947035;background:#fbf6ed}
+.sh .stsMin{font-weight:670;color:#755316}
+.sh .sh-options button{display:flex;flex-direction:column;justify-content:space-between;gap:4px;flex:1 0 28%;padding:10px 12px}
+.sh .sh-options button small{color:#6b501e;font-weight:670}
+.sh .sh-detail select{max-width:100%}
+.sh .sh-mainpic img{border-radius:6px}
+.sh .sh-product>*{min-width:0}
+@media(min-width:940px){.sh-product>.sh-gallery{position:sticky;top:104px}}
+@media(max-width:700px){.sh .sh-options button{flex-basis:43%}.sh .stsTiers button{font-size:12px}.sh .stsTiers button span{font-size:11px}}
+.sh .ribbonGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:7px;max-height:330px;overflow:auto;overscroll-behavior:contain}
+.sh .ribbonGrid button{border:1px solid #e4e0da;background:white;border-radius:6px;display:grid;gap:4px;justify-items:center;align-content:center;padding:6px 2px;font-size:10px;font-weight:650}
+.sh .ribbonGrid button[aria-pressed=true],.sh .ribbonGrid button:hover{border-color:#99703c;background:#fdf8ed;box-shadow:inset 0 0 0 1px #ae8a55}
+.sh .ribbonGrid img{height:44px;width:50px;mix-blend-mode:multiply;object-fit:contain}

@@ -18,7 +18,7 @@ type Form=typeof basic
 type Choice={sku?:string;qty?:number}
 type Edits=Record<string,Choice>
 const numeric=[['participants','Uczestnicy',9999],['classes','Kategorie wiekowe',30],['events','Konkurencje',30],['places','Miejsca na podium',3],['teams','Drużyny',999],['teamSize','Osoby na miejscu',100]] as const
-const storage='pm_event_set'
+const storage='pm_event_set_27'
 export function SetBuilder({options,sports}:{options:CardData[];sports:string[]}){
  const [cfg,set]=useState<Form>(basic),[edits,edit]=useState<Edits>({}),[message,tell]=useState('')
  const cart=useCart()
@@ -30,7 +30,7 @@ export function SetBuilder({options,sports}:{options:CardData[];sports:string[]}
   if(cfg.medals)rows.push({key:'m'+i,title:title+' · medal',category:'Medale',sku:['MMC30050/G','MMC30050/S','MMC30050/B'][i],qty:count*cfg.teamSize,place:i+1})
  }
  const medalQty=rows.filter(r=>r.category==='Medale').reduce((n,r)=>n+(edits[r.key]?.qty??r.qty),0)
- if(cfg.medals&&cfg.ribbon)rows.push({key:'ribbon',title:'Wstążki do medali',category:'Akcesoria',sku:'V8-BK/R/Y',qty:medalQty})
+ if(cfg.medals&&cfg.ribbon)rows.push({key:'ribbon',title:'Wstążki do medali',category:'Akcesoria',sku:'V8/BK/R/Y',qty:medalQty})
  if(cfg.diploma)rows.push({key:'diploma',title:'Dyplomy za udział',category:'Dyplomy',sku:template.diploma,qty:cfg.participants})
  const groups=rows.map(r=>{
   const choices=options.filter(p=>p.category===r.category)
@@ -76,10 +76,10 @@ export function SetBuilder({options,sports}:{options:CardData[];sports:string[]}
  <div className="setChecks">{([['cups','Puchary'],['medals','Medale'],['ribbon','Wstążki'],['diploma','Dyplomy']] as const).map(([k,s])=><label key={k}><input type="checkbox" checked={cfg[k]&&(k!=='ribbon'||cfg.medals)} onChange={e=>patch({[k]:e.target.checked})} disabled={k==='ribbon'&&!cfg.medals}/>{s}</label>)}</div>
  {groups.map(g=>!g.item?<p key={g.key}>Brak modeli w kategorii {g.category}.</p>:<div key={g.key} className="setRow">
  <Link href={productLink(g.item.id,g.item.sku)} target="_blank"><Photo src={g.item.image} alt={g.item.name}/></Link>
- <label>{g.title}<select aria-label={g.title} value={g.item.sku} onChange={e=>update(g.key,{sku:e.target.value})}>{g.choices.map(p=><option key={p.sku} value={p.sku}>{p.sku} · {p.label} · {p.name}</option>)}</select><small>{g.item.name} · {g.item.price===null?'Do wyceny':money(g.item.price)}</small></label>
+ <label>{g.title}<select aria-label={g.title} value={g.item.sku} onChange={e=>update(g.key,{sku:e.target.value})}>{g.choices.map(p=><option key={p.sku} value={p.sku}>{p.symbol||p.sku} · {p.label} · {money(p.price)}</option>)}</select><small>{g.item.name} · {g.item.price===null?'Do wyceny':money(g.item.price)}</small></label>
  <label>Sztuk<input type="number" value={g.qty} min={1} max={9999} onFocus={e=>e.target.select()} onChange={e=>update(g.key,{qty:Math.max(1,Math.min(9999,Math.floor(+e.target.value)))})}/></label>
  </div>)}
- <div className="setSummary"><strong>{!rows.length?'Wybierz przynajmniej jeden rodzaj nagrody.':sum!==null?'Produkty brutto · '+money(sum):'Wartość zestawu do wyceny'}</strong>
+ <div className="setSummary"><strong>{!rows.length?'Wybierz przynajmniej jeden rodzaj nagrody.':sum!==null?'Produkty · '+money(sum):'Wartość zestawu do wyceny'}</strong>
  {lines.some(l=>l.qty>9999)&&<p>Podziel zestaw na części po maksymalnie 9999 sztuk.</p>}
  {sum!==null&&Number(cfg.budget)>0&&<p>{sum>Number(cfg.budget)*100?'Przekroczony budżet':'W ramach budżetu'} · bez personalizacji i dostawy</p>}
  {cfg.budget&&sum===null&&<p>Pracownia porówna koszt z podanym budżetem po potwierdzeniu cen.</p>}

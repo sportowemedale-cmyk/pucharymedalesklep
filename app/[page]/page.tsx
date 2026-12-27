@@ -17,8 +17,8 @@ export default async function Page({params,searchParams}:Props){
  if(page==='dyscypliny')return <main className="wrap pmSection"><h1>Dyscypliny sportowe</h1><div className="sportLinks">{disciplines(await products()).map(s=><Link key={s} href={'/katalog?sport='+encodeURIComponent(s)}>{s}</Link>)}</div></main>
  if(page==='zestaw'){
   const all=await products()
-  const common=['9201','2100','1076','2101','9202','mmc30050','mmc2040','mmc5550','hg15','hg255','hg265','v8-bk-r-y','v8-bk','v8-r-w','v8-b-w-r']
-  const choices=all.filter(p=>common.includes(p.id)||p.subcategory==='Wstążki'&&p.id.startsWith('v8-')&&p.id.length<9)
+  const common=['9201','2100','1076','2101','9202','mmc30050','mmc40050','mmc1532','mmc1740','mmc1250','hg15','hg255','hg265','v8','v2','v3','v10','v42']
+  const choices=all.filter(p=>common.includes(p.id))
    .flatMap(p=>p.variants.filter(v=>v.image&&!v.specs.Opakowanie&&!v.availability?.startsWith('Brak')).map(v=>summarize(p,v)))
   return <SetBuilder options={choices} sports={disciplines(all)}/>
  }

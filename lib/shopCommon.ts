@@ -20,10 +20,21 @@ export function indexProducts(products: Product[]) {
   return idx
 }
 
+export function validQty(v:Variant,qty:number) {
+  return Number.isInteger(qty)&&qty>=(v.minQty??1)&&qty<=maxQty&&qty%(v.qtyStep??1)===0
+}
+
+export function unitPrice(v:Variant,qty:number):number|null {
+  if(v.price===null)return null
+  let price=v.price
+  for(const [from,amount] of v.tiers??[])if(from>1&&qty>=from)price=amount
+  return price
+}
+
 export function changedLines(lines:Line[],idx:ReturnType<typeof indexProducts>) {
   return lines.filter(l=>{
     const item = idx.get(l.sku)
-    return !item || item.product.id !== l.id || item.variant.price !== l.price
+    return !item || item.product.id !== l.id || !validQty(item.variant,l.qty) || unitPrice(item.variant,l.qty) !== l.price
   })
 }
 

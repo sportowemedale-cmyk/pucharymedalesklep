@@ -14,7 +14,7 @@ type Cart = {
 }
 
 const CartContext=createContext<Cart|null>(null)
-const key='pm-cart-1'
+const key='pm-cart-sts27'
 
 function readCart(){
   try {
@@ -111,14 +111,14 @@ export function Dialog({title,children,close,drawer=false}:{title:string;childre
   </dialog>
 }
 
-export function Qty({qty,setQty,locked=false}:{qty:number;setQty:(v:number)=>void;locked?:boolean}){
+export function Qty({qty,setQty,locked=false,min=1,step=1}:{min?:number;step?:number;qty:number;setQty:(v:number)=>void;locked?:boolean}){
   const [typed,change]=useState(String(qty))
   useEffect(()=>change(String(qty)),[qty])
   return <div className="sh-qty">
-    <button type="button" disabled={locked||qty<=1} onClick={()=>setQty(qty-1)} aria-label="Zmniejsz liczbę sztuk"><Minus size={16}/></button>
-    <input type="number" inputMode="numeric" min="1" max={maxQty} aria-label="Liczba sztuk" required value={typed} disabled={locked}
+    <button type="button" disabled={locked||qty<=min} onClick={()=>setQty(Math.max(min,qty-step))} aria-label="Zmniejsz liczbę sztuk"><Minus size={16}/></button>
+    <input type="number" inputMode="numeric" min={min} step={step} max={maxQty} aria-label="Liczba sztuk" required value={typed} disabled={locked}
       onChange={e=>{const s=e.target.value;change(s);if(e.target.validity.valid)setQty(Number(s))}} onBlur={()=>change(String(qty))}/>
-    <button type="button" disabled={locked||qty>=maxQty} onClick={()=>setQty(qty+1)} aria-label="Zwiększ liczbę sztuk"><Plus size={16}/></button>
+    <button type="button" disabled={locked||qty+step>maxQty} onClick={()=>setQty(qty+step)} aria-label="Zwiększ liczbę sztuk"><Plus size={16}/></button>
   </div>
 }
 

@@ -1,8 +1,9 @@
+import sys
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-url = "http://127.0.0.1:3000"
+url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:3000"
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path="/usr/bin/chromium", args=["--no-sandbox"])
     c = b.new_context(viewport={"width": 1366, "height": 920})
@@ -45,7 +46,7 @@ with sync_playwright() as pw:
     try:
         p.goto(url + "/produkt/2100", wait_until="networkidle")
         snap("detail")
-        p.locator(".sh-options button").nth(1).click()
+        p.locator(".sh-options button").nth(2).click()
         assert "2100B" in p.url
         p.locator(".sh-personalize").click()
         p.locator(".sh-editor textarea").fill("Puchar Testów")
@@ -83,7 +84,7 @@ with sync_playwright() as pw:
         snap("checkout")
         button("Zapisz zamówienie testowe")
         link("Przejdź do historii")
-        p.locator(".sh-record summary").first.click()
+        p.locator(".sh-record > summary").first.click()
         snap("account")
         assert "Brąz" in p.locator(".sh-record").first.text_content()
         p.goto(url + "/wycena", wait_until="networkidle")
@@ -99,21 +100,12 @@ with sync_playwright() as pw:
         p.locator(".sh-order input[type=checkbox]").check()
         button("Zapisz zapytanie testowe")
         link("Przejdź do historii")
-        p.locator(".sh-record summary").nth(1).wait_for()
-        assert (
-            len(
-                c.request.get(url + "/api/shop", headers={"x-pm-test": "1"}).json()[
-                    "drafts"
-                ]
-            )
-            == 2
-        )
-        assert (
-            b.new_context()
-            .request.get(url + "/api/shop", headers={"x-pm-test": "1"})
-            .json()["drafts"]
-            == []
-        )
+        p.locator(".sh-record > summary").nth(1).wait_for()
+        p.reload(wait_until="networkidle")
+        assert p.locator(".sh-record > summary").count() == 2
+        other = b.new_context().new_page()
+        other.goto(url + "/konto", wait_until="networkidle")
+        assert other.locator(".sh-record").count() == 0
         print("OK")
     except Exception as e:
         print(str(e), p.url, p.locator("body").inner_text()[-800:])

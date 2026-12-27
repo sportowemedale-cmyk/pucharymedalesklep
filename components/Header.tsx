@@ -30,7 +30,7 @@ function SearchField(){
   {q&&<button type="button" onClick={()=>set('')} aria-label="Wyczyść"><X size={17}/></button>}
   <button aria-label="Szukaj"><Search size={22}/></button>
   {active&&<div className="suggest">
-   {q.trim()?items===null?<p>Szukamy…</p>:items.length?<>{items.map(i=><button type="button" key={i.id} onClick={()=>visit(q,productLink(i.id,i.sku))}><Photo alt="" src={i.image}/><span>{i.name}<small>{i.category} · {i.sku}</small></span><b>{money(i.price)}</b></button>)}<button className="pmMore">Wszystkie wyniki <ArrowRight size={17}/></button></>:<><p>Nie znaleziono produktu.</p><Link href="/wycena" onClick={()=>show(false)}>Poproś o pomoc w wyborze →</Link></>:<>
+   {q.trim()?items===null?<p>Szukamy…</p>:items.length?<>{items.map(i=><button type="button" key={i.id} onClick={()=>visit(q,productLink(i.id,i.sku))}><Photo alt="" src={i.image}/><span>{i.name}<small>{i.category} · {i.symbol||i.sku}</small></span><b>{money(i.price)}</b></button>)}<button className="pmMore">Wszystkie wyniki <ArrowRight size={17}/></button></>:<><p>Nie znaleziono produktu.</p><Link href="/wycena" onClick={()=>show(false)}>Poproś o pomoc w wyborze →</Link></>:<>
     <strong>{recent.length?'Ostatnie wyszukiwania':'Popularne kategorie'}</strong>
     {(recent.length?recent:['Puchary','Medale','Statuetki szklane']).map(t=><button key={t} type="button" onClick={()=>visit(t)}><Clock3 size={15}/>{t}</button>)}
     {recent.length>0&&<button type="button" className="pmMore" onClick={()=>{save('pmSearch',[]);remember([])}}>Wyczyść historię</button>}</>}
@@ -56,7 +56,7 @@ function Top({nav,sport,notice}:{nav:NavGroup[];sport:string[];notice?:string}){
  return <>
  <div className="topline"><div className="wrap">
   <a href="tel:+48667281723"><Phone/>667 281 723</a><a href={'mailto:'+email}><Mail/>{email}</a>
-  <span className="seal"><Award/>{notice||'Złoty Partner Tryumf'}</span><Link href="/kontakt"><MapPin/>Jastrzębie-Zdrój</Link>
+  <Link className="seal" href="/katalog"><Award/>{notice||'Kolekcja 2027'}</Link><Link href="/kontakt"><MapPin/>Jastrzębie-Zdrój</Link>
  </div></div>
  <header className="pmHead"><div className="wrap">
   <button type="button" aria-label="Otwórz menu" className="mobileToggle" onClick={()=>setMobile(true)}><Menu/></button>
@@ -69,11 +69,11 @@ function Top({nav,sport,notice}:{nav:NavGroup[];sport:string[];notice?:string}){
  </div></header>
  <nav ref={navRef} aria-label="Kategorie" className="pmNav" onMouseLeave={()=>toggle('')} onClick={e=>{if((e.target as Element).closest('a'))toggle('')}}>
   <div className="wrap navRow">
-   {groups.filter(n=>n.name!=='Figurki').map(n=><div key={n.name} className={menu===n.name?'active':''}><Link href={groupHref(n.name)} onMouseEnter={()=>toggle(n.name)}>{n.name}</Link><button aria-expanded={menu===n.name} aria-label={'Rozwiń '+n.name} onClick={()=>toggle(menu===n.name?'':n.name)}><ChevronDown size={14}/></button></div>)}
+   {groups.map(n=><div key={n.name} className={(menu===n.name?'active ':'')+(n.name==='Figurki'?'navFigures':'')}><Link href={groupHref(n.name)} onMouseEnter={()=>toggle(n.name)}>{n.name}</Link><button aria-expanded={menu===n.name} aria-label={'Rozwiń '+n.name} onClick={()=>toggle(menu===n.name?'':n.name)}><ChevronDown size={14}/></button></div>)}
    <Link className="navGold" onMouseEnter={()=>toggle('')} href="/personalizacja"><PenTool size={17}/>Personalizacja</Link>
    <Link onMouseEnter={()=>toggle('')} href="/dla-firm-i-klubow">Dla firm i klubów</Link>
   </div>
-  {current&&<div className="mega"><div className="wrap"><div><h3>{menu}</h3><Link className="pmMore" href={groupHref(menu)}>Zobacz wszystkie <ArrowRight size={16}/></Link></div><div className="subLinks">{current.items.map(s=><Link key={s} href={groupHref(menu,s)}>{s}</Link>)}{['Statuetki','Akcesoria'].includes(menu)&&nav.some(n=>n.name==='Figurki')&&<Link href="/katalog?kategoria=Figurki">Figurki</Link>}</div><img src={'/kategorie/'+(categoryPaths[menu]||'f24')+'.jpg'} alt=""/></div></div>}
+  {current&&<div className="mega"><div className="wrap"><div><h3>{menu}</h3><Link className="pmMore" href={groupHref(menu)}>Zobacz wszystkie <ArrowRight size={16}/></Link></div><div className="subLinks">{current.items.map(s=><Link key={s} href={groupHref(menu,s)}>{s}</Link>)}{['Statuetki','Akcesoria'].includes(menu)&&nav.some(n=>n.name==='Figurki')&&<Link href="/katalog?kategoria=Figurki">Figurki</Link>}</div><img src={categoryPaths[menu]||categoryPaths.Figurki} alt=""/></div></div>}
  </nav>
  <dialog ref={drawer} className="mobileNav" onClose={()=>setMobile(false)} onClick={e=>{if(e.target===drawer.current||(e.target as Element).closest('a'))setMobile(false)}}>
  <div><div className="sectionTop"><Logo/><button aria-label="Zamknij menu" onClick={()=>setMobile(false)}><X/></button></div>

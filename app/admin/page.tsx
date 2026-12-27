@@ -51,7 +51,7 @@ function ProductForm({row,send,readOnly,query}:{row?:Row;send:Send;readOnly:bool
       <label>Opis wariantu<input required name="label" defaultValue={variant?.label}/></label>
       <label>Dostępność<input name="availability" defaultValue={variant?.availability}/></label>
       <label>Cena detaliczna brutto w PLN<input type="number" step=".01" min=".01" max="9999999.99" name="price" placeholder="Do wyceny" defaultValue={variant?.price?variant.price/100:''}/></label>
-      <label className="pa-wide">Adres zdjęcia z domeny Tryumf lub pracowni<input name="image" required={!variant} defaultValue={variant?.image}/></label>
+      <label className="pa-wide">Ścieżka zdjęcia w sklepie lub dozwolony adres URL<input name="image" required={!variant} defaultValue={variant?.image}/></label>
       <label className="pa-wide pa-check"><input type="checkbox" name="prices"/>Potwierdzam, że nowa cena jest ceną detaliczną brutto.</label>
     </div>
     <label className="pa-wide">Opis modelu<textarea name="description" rows={3} defaultValue={product?.description}/></label>
