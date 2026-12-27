@@ -75,7 +75,7 @@ export function search(data:Product[],f:Params,limit=24){
   return b.score-a.score
  })
  const pages=Math.ceil(found.length/limit),page=Math.max(1,Math.min(pages,Math.floor(Number(f.strona)||1)))
- return {products:found.slice((page-1)*limit,page*limit).map(x=>summarize(x.p,x.v)),count:found.length,page,pages,facets,uncertain}
+ return {products:found.slice((page-1)*limit,page*limit).map(x=>summarize(x.p,x.v)),count:found.length,page,pages,facets:Object.fromEntries(Object.entries(facets).map(([k,v])=>[k,{...v}])) as typeof facets,uncertain}
 }
 export function disciplines(data:Product[]){
  const all=groups(data.map(x=>x.sport||''))

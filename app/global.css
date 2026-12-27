@@ -39,3 +39,5 @@ img{max-width:100%}dialog{border:none;padding:0;color:inherit}dialog::backdrop{b
 @media(max-width:359px){.heroActions .pmBtn{font-size:11px;padding:9px 8px;gap:4px}.heroCopy p{font-size:12px}.heroCopy h1{font-size:36px}.pmActions{gap:12px}.sectionTop h2{font-size:19px}.categoryGrid span{font-size:11px}.topline .seal{font-size:10px}.pmMore svg{display:none}.pmFilters>div select{width:47%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 @media print{.topline,.pmHead,.pmNav,.pmFoot,.skip{display:none!important}}
+@media(min-width:761px){.heroPhoto{width:62%;object-position:50% 30%}.slideControls{left:0;right:auto;bottom:12px}.slideControls>button{width:29px;height:29px}.slideControls svg{width:16px;height:16px}}
+@media(max-width:760px){.heroContent{padding-bottom:max(245px,65vw)}.pmHero .heroBound .heroPhoto{height:max(245px,65vw);mask-image:linear-gradient(to bottom,transparent,#000 17%)}.heroActions .pmBtn.ghost{background:#12110f}.slideControls{left:0;right:auto;bottom:10px}.slideControls>button{background:#12110fb8}.steps{display:none}}
