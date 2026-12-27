@@ -26,29 +26,42 @@ npm run build
 npm start
 ```
 
-Skrypty testów przeglądarkowych używają Python Playwright oraz Chromium z /usr/bin/chromium. Uruchom w oddzielnym katalogu na zrzuty, z aktywnym lokalnym serwerem testowym na porcie 3000. Skrypt guest.py zapisuje testowe zlecenia lokalnie. Oba skrypty zapisują zrzuty w bieżącym katalogu.
+Skrypty testów przeglądarkowych używają Python Playwright oraz Chromium z /usr/bin/chromium. Uruchom w oddzielnym katalogu na zrzuty, z aktywnym lokalnym serwerem testowym na porcie 3000. Skrypt guest.py zapisuje testowe zlecenia lokalnie. Skrypty browse.py i guest.py zapisują zrzuty w bieżącym katalogu.
 
 ```sh
 python -m pip install playwright
 mkdir -p test-results
-(cd test-results && python ../tests/browse.py && python ../tests/guest.py && python ../tests/sts2027.py http://127.0.0.1:3000)
+(cd test-results && python ../tests/browse.py && python ../tests/guest.py && python ../tests/tryumf.py http://127.0.0.1:3000)
 ```
 
-## Katalog STS Medale 2027
+Przed zmianami ręcznymi w panelu polecenie `python tests/verify_snapshot.py http://127.0.0.1:3000` porówna wszystkie karty na działającym serwerze z lokalnym plikiem danych oraz sprawdzi wybrane fotografie. Jako argument można też podać adres wdrożenia.
 
-[Oferta](https://pucharymedalesklep.vercel.app/katalog) pochodzi z [katalogu STS Medale 2027](https://publuu.com/flip-book/681722/2753567). Plik `catalog.json` zawiera 1 109 kart z 4 101 opcjami. Zdjęcia w `public/sts27` wyodrębniono z PDF udostępnionego przez właściciela. W panelu ceny podstawowe podaje się w złotych. Aplikacja przechowuje kwoty w groszach. Opcje różniące się przykrywką, etui, kolorem lub zdobieniem mają własny identyfikator `sku`. Pole `symbol` pozwala wyświetlić wspólny symbol z tabeli. Pole `catalogPage` wskazuje numer wydrukowany w rogu strony, a `catalogPages` także pozostałe wystąpienia.
+## Katalog Tryumf
 
-Przy zmianie ilości koszyk i serwer stosują `tiers` do pojedynczej pozycji. Pierwszą stawką jest cena podstawowa. Pozostałe przedziały są zapisane bezpośrednio w danych. Ręczna zmiana ceny w panelu dotyczy stawki podstawowej. Obowiązują też minimum `minQty` i wielokrotność `qtyStep`. Pozycje z telefonicznym ustaleniem kwoty lub indywidualnym projektem mają `price: null`. Zakres dodatkowych usług opisano na kartach produktów. Wycena pracowni obejmuje dodatkowe prace i dostawę.
+[Oferta](https://pucharymedalesklep.vercel.app/katalog) pochodzi z polskiej wersji [Tryumf](https://tryumf.com/). Import z 27 grudnia 2026 r. obejmuje 1 769 kart i 5 906 wariantów. Źródłami są publiczne strony, menu kategorii, mapa witryny i galerie. Plik `catalog.json` zawiera dane, a `public/produkty` zawiera zdjęcia. Nie trzeba po raz kolejny pobierać oferty, żeby uruchomić sklep.
 
-Importer rozpoznaje konkretny układ oryginalnego PDF `2027_cover_STS medale_PL.pdf`. Wymaga Pythona 3.12, PyMuPDF 1.26.6 oraz zależności Node projektu. Do odtworzenia danych w wydzielonym katalogu użyj następujących poleceń.
+- `sku` wskazuje konkretny wariant. Wielkość liter, znaki plus i ukośniki mają znaczenie dla identyfikacji i eksportu.
+- W pliku `price` oznacza grosze brutto, `net` grosze netto, a `pack` cenę za jedną jednostkę handlową. Wielkość opakowania znajdziesz w parametrach wariantu. W panelu ceny wpisuje się w złotych.
+- Dostępność i ceny dotyczą momentu odczytu. Przed przyjęciem zamówienia trzeba potwierdzić je u dostawcy. Automatyczna synchronizacja jest wyłączona.
+- `source` prowadzi do karty dostawcy. Pola `image` i `images` dotyczą wybranego wariantu, a `cover` i `family` serii. Powiązania z usługami i pasującymi etui korzystają z identyfikatorów lokalnych kart.
+
+### Aktualizacja danych
+
+Do przygotowania nowego odczytu użyj oddzielnej kopii projektu, Pythona 3.12, curl i zależności Node. Ustaw nowe, puste katalogi docelowe dla nowej wersji. Pobieranie korzysta z pamięci podręcznej i można je wznowić. Sprawdź najpierw, czy menu w `tools/tryumf-menu.json` oraz układ kart produktów nadal odpowiadają witrynie. Przejrzyj błędy z `failed.log`, braki w pliku `tryumf-missing-galleries.json`, liczbę modeli, wariantów, ceny opakowań oraz zmiany dostępności przed zastąpieniem obecnych danych. W razie ograniczenia dostępu skrypt przerywa pobieranie.
 
 ```sh
-python -m pip install PyMuPDF==1.26.6
-python tools/sts2027/generate.py "/ścieżka/2027_cover_STS medale_PL.pdf"
+python -m pip install lxml Pillow
+export TRYUMF_CACHE=.cache/nowy/katalog TRYUMF_IMAGES=.cache/nowy/zdjecia
+export REPORT=.cache/nowy/Asortyment-Tryumf.csv
+python tools/fetch.py
+python tools/tryumf_store.py
+python tools/tryumf_galleries.py --fetch
+python tools/tryumf_store.py
+python tools/pack_tryumf.py
 npm test
 ```
 
-Wyniki znajdziesz w `.cache/sts2027`. Opcja `--data-only` pomija ponowne kodowanie zdjęć. Importer sprawdza plik źródłowy, obecność pozycji na stronach cennika, powtórzenia i kwoty w tabelach. Po weryfikacji skopiuj nową wersję `catalog.json` oraz odpowiednie obrazy z `sts27` do `public/sts27`. Zestawienie `Katalog-STS-2027.csv` służy do sprawdzania cen, minimalnych ilości i linków. Do edycji w panelu używaj eksportu z panelu. Dotychczasowe skrypty dla strony Tryumf są archiwalne. Automatyczny import zewnętrzny pozostaje wyłączony.
+Drugie przeliczenie danych uwzględnia aktualizacje stanów z kart poszczególnych wariantów. Do odtworzenia istniejącego zapisu z kompletem stron i zdjęć można pominąć `fetch.py` i uruchomić `tryumf_galleries.py` bez `--fetch`. Plik CSV służy do porównania sklepu ze źródłem i zawiera odnośniki do zdjęć. W panelu używaj eksportu z panelu. Testy liczebności są oparte na ostatnim sprawdzonym odczycie. Zmiany liczebności wymagają kontroli. Poprzedni import STS jest archiwalny.
 
 ## Dane i publikacja
 
