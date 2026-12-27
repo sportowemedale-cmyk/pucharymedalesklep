@@ -24,7 +24,7 @@ function Gallery({product,variant}:{product:Product;variant:Variant}){
     onTouchStart:(e:React.TouchEvent)=>{start.current=e.touches[0].clientX},
     onTouchEnd:(e:React.TouchEvent)=>{
       const dx=start.current-e.changedTouches[0].clientX
-      if(more&&Math.abs(dx)>60) dx>0?next():previous()
+      if(more&&Math.abs(dx)>60){if(dx>0)next();else previous()}
     }
   }
   return <div className="sh-gallery">
@@ -216,7 +216,7 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
     <div className="sh-info">
       <div>
         <h2>O produkcie</h2>
-        <p>{product.description||[product.name,variant.label,variant.sku].filter((s,i,all)=>s&&all.indexOf(s)===i).join(' · ')}.</p>
+        <p>{product.description||[product.name,variant.label,variant.sku].filter((s,i,all)=>s&&all.indexOf(s)===i).join(' · ')}</p>
         <p>W zapytaniu podaj liczbę sztuk i termin wydarzenia. Pracownia potwierdzi dostępność wariantu oraz dobierze technikę zdobienia.</p>
         <div className="sh-links">
           <Link href="/personalizacja">Personalizacja</Link><Link href="/dostawa-i-platnosci">Dostawa i płatności</Link><Link href="/zwroty">Zwroty</Link>

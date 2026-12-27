@@ -22,7 +22,7 @@
 .pa section>*,.pa dialog>*{margin-top:16px}
 .pa section>*:first-child,.pa dialog>*:first-child{margin-top:0}
 .pa-login{display:grid;grid-template-columns:45% 1fr;padding:0;max-width:min(900px,calc(100% - 32px));overflow:hidden}
-.pa-login .pa-picture{background:#101010 url('/firma/category-cups.webp') center 43%/cover}
+.pa-login .pa-picture{background:#101010 url('/firma/category-cups-560.webp') center 43%/cover}
 .pa-login section{padding:clamp(24px,5vw,60px);border:0}
 .pa-login form{display:grid;gap:20px;margin-block:28px}
 .pa-login label{gap:10px}

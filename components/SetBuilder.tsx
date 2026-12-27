@@ -1,14 +1,91 @@
 'use client'
-import {useState,useEffect} from 'react'
+import {useState} from 'react'
+import Link from 'next/link'
+import {ArrowRight,Check,Printer,Save,ShoppingBag,Trophy} from 'lucide-react'
 import {useCart} from './Shop'
-import type {CardData} from '../lib/common'
 import {Photo} from './Photo'
-export function SetBuilder(){
- const {add}=useCart(),[count,set]=useState(3),[cats,change]=useState(1),[list,fill]=useState<CardData[]>([])
- useEffect(()=>{fetch('/api/products?ids=2100,mmc30050,hg15').then(r=>r.json()).then(r=>fill(r.products))},[])
- return <main className="wrap pmSection info"><h1>Skompletuj zestaw nagród</h1><p>Wybierz liczbę kategorii i nagradzanych miejsc w każdej z nich.</p>
- <label>Kategorie <input className="pmInput" type="number" min="1" max="99" value={cats} onChange={e=>change(Math.max(1,Math.min(99,+e.target.value)))}/></label>
- <label> Miejsca <input className="pmInput" type="number" min="1" max="99" value={count} onChange={e=>set(Math.max(1,Math.min(99,+e.target.value)))}/></label>
- {list.map(i=><p key={i.id}><Photo width={80} alt="" src={i.image}/> {i.name} · {i.sku} × {count*cats}</p>)}<p>Ceny i dostępność wymagają potwierdzenia.</p>
- <button className="pmBtn" disabled={!list.length} onClick={()=>add(list.map(i=>({id:i.id,sku:i.sku,qty:Math.round(count*cats),price:i.price})))}>Dodaj zestaw do koszyka</button></main>
+import {money,productLink,type CardData} from '../lib/common'
+import {total} from '../lib/shopCommon'
+import type {Line} from '../types'
+
+const templates=[
+ {name:'Kompaktowy',cups:['9201/G','9201/S','9201/B'],diploma:'HG150/G'},
+ {name:'Klasyczny',cups:['2100A','2100B','2100C'],diploma:'HG152/G'},
+ {name:'Na galę',cups:['1076A','1076B','1076C'],diploma:'HG155/G'}
+]
+const basic={title:'',date:'',sport:'',budget:'',participants:30,classes:1,events:1,places:3,teams:1,teamSize:1,style:1,personal:'',medals:true,ribbon:true,diploma:false,cups:true}
+type Form=typeof basic
+type Choice={sku?:string;qty?:number}
+type Edits=Record<string,Choice>
+const numeric=[['participants','Uczestnicy',9999],['classes','Kategorie wiekowe',30],['events','Konkurencje',30],['places','Miejsca na podium',3],['teams','Drużyny',999],['teamSize','Osoby na miejscu',100]] as const
+const storage='pm_event_set'
+export function SetBuilder({options,sports}:{options:CardData[];sports:string[]}){
+ const [cfg,set]=useState<Form>(basic),[edits,edit]=useState<Edits>({}),[message,tell]=useState('')
+ const cart=useCart()
+ const count=cfg.classes*cfg.events,template=templates[cfg.style]
+ const rows:{key:string;title:string;category:string;sku:string;qty:number;place?:number}[]=[]
+ for(let i=0;i<cfg.places;i++){
+  const title=['I miejsce','II miejsce','III miejsce'][i]
+  if(cfg.cups)rows.push({key:'c'+i,title:title+' · puchar',category:'Puchary',sku:template.cups[i],qty:count,place:i+1})
+  if(cfg.medals)rows.push({key:'m'+i,title:title+' · medal',category:'Medale',sku:['MMC30050/G','MMC30050/S','MMC30050/B'][i],qty:count*cfg.teamSize,place:i+1})
+ }
+ const medalQty=rows.filter(r=>r.category==='Medale').reduce((n,r)=>n+(edits[r.key]?.qty??r.qty),0)
+ if(cfg.medals&&cfg.ribbon)rows.push({key:'ribbon',title:'Wstążki do medali',category:'Akcesoria',sku:'V8-BK/R/Y',qty:medalQty})
+ if(cfg.diploma)rows.push({key:'diploma',title:'Dyplomy za udział',category:'Dyplomy',sku:template.diploma,qty:cfg.participants})
+ const groups=rows.map(r=>{
+  const choices=options.filter(p=>p.category===r.category)
+  const item=choices.find(p=>p.sku===(edits[r.key]?.sku||r.sku))||choices[0]
+  return {...r,qty:edits[r.key]?.qty??r.qty,choices,item}
+ })
+ const lines:Line[]=groups.filter(g=>g.item).map(g=>({
+  id:g.item.id,sku:g.item.sku,qty:g.qty,price:g.item.price,
+  note:[g.title,cfg.title,cfg.sport,cfg.date,cfg.teams+' drużyn',cfg.participants+' uczestników',cfg.budget&&'Budżet '+cfg.budget+' zł',cfg.personal].filter(Boolean).join(' · ')
+ }))
+ const sum=total(lines)
+ const blocked=!lines.length||lines.length!==rows.length||lines.some(r=>r.qty>9999||r.qty<1)
+ function patch(v:Partial<Form>){set({...cfg,...v});tell('')}
+ function update(key:string,value:Choice){edit({...edits,[key]:{...edits[key],...value}});tell('')}
+ function remember(){
+  try{localStorage.setItem(storage,JSON.stringify({cfg,edits}));tell('Zestaw zapisany w tej przeglądarce.')}catch{tell('Brak dostępu do pamięci przeglądarki.')}
+ }
+ function restore(){
+  try{const item=JSON.parse(localStorage.getItem(storage)||'null')
+   if(!item||!templates[item.cfg.style]||!Number.isInteger(item.cfg.places)||item.cfg.places<1||item.cfg.places>3){tell('Nie znaleziono zapisanego zestawu.');return}
+   set({...basic,...item.cfg});edit(item.edits||{});tell('Wczytano zestaw. Sprawdź aktualne warianty i liczby sztuk.')
+  }catch{tell('Nie udało się otworzyć zestawu.')}
+ }
+ return <main className="wrap pmSection buildSet">
+ <div className="eyebrow">Dla organizatorów</div><h1>Skompletuj zestaw nagród</h1>
+ <p>Wybierz nagrody dla każdej konkurencji i kategorii. Dla drużyn wpisz, ile osób otrzyma medal za jedno miejsce.</p>
+ <div className="setGrid">
+ <div className="setForm">
+  <h2>Twoje wydarzenie</h2>
+  <label>Nazwa wydarzenia<input placeholder="np. Turniej o Puchar Miasta" maxLength={70} value={cfg.title} onChange={e=>patch({title:e.target.value})}/></label>
+  <div className="setFields">
+   <label>Dyscyplina<select value={cfg.sport} onChange={e=>patch({sport:e.target.value})}><option value="">Dowolna</option>{sports.map(s=><option key={s}>{s}</option>)}</select></label>
+   <label>Data zawodów<input type="date" value={cfg.date} onChange={e=>patch({date:e.target.value})}/></label>
+   {numeric.map(([key,title,max])=><label key={key}>{title}<input type="number" min={1} max={max} value={cfg[key]} onFocus={e=>e.target.select()} onChange={e=>{patch({[key]:Math.max(1,Math.min(max,Math.floor(+e.target.value)))});edit(prev=>Object.fromEntries(Object.entries(prev).map(([k,v])=>[k,{sku:v.sku}])) )}}/></label>)}
+  </div>
+  <label>Budżet (zł)<input type="number" min="0" placeholder="Opcjonalnie" value={cfg.budget} onChange={e=>patch({budget:e.target.value})}/></label>
+  <label>Treść personalizacji do wyceny<textarea maxLength={210} placeholder="np. nazwa klubu i data zawodów" rows={3} value={cfg.personal} onChange={e=>patch({personal:e.target.value})}/></label>
+  <small>Wersja testowa. Nie wpisuj danych osobowych. W koszyku możesz dopracować każdy napis i dodać logo.</small>
+  <button className="pmMore" onClick={restore}>Wczytaj zapisany zestaw <ArrowRight/></button>
+ </div>
+ <div className="setResult"><h2><Trophy/> {count===1?'Nagrody na jedno podium':'Liczba zestawów na podium · '+count}</h2>
+ <div className="setStyles">{templates.map((t,i)=><button key={t.name} type="button" aria-pressed={cfg.style===i} onClick={()=>{patch({style:i});edit({})}}>{t.name}</button>)}</div>
+ <div className="setChecks">{([['cups','Puchary'],['medals','Medale'],['ribbon','Wstążki'],['diploma','Dyplomy']] as const).map(([k,s])=><label key={k}><input type="checkbox" checked={cfg[k]&&(k!=='ribbon'||cfg.medals)} onChange={e=>patch({[k]:e.target.checked})} disabled={k==='ribbon'&&!cfg.medals}/>{s}</label>)}</div>
+ {groups.map(g=>!g.item?<p key={g.key}>Brak modeli w kategorii {g.category}.</p>:<div key={g.key} className="setRow">
+ <Link href={productLink(g.item.id,g.item.sku)} target="_blank"><Photo src={g.item.image} alt={g.item.name}/></Link>
+ <label>{g.title}<select aria-label={g.title} value={g.item.sku} onChange={e=>update(g.key,{sku:e.target.value})}>{g.choices.map(p=><option key={p.sku} value={p.sku}>{p.sku} · {p.label} · {p.name}</option>)}</select><small>{g.item.name} · {g.item.price===null?'Do wyceny':money(g.item.price)}</small></label>
+ <label>Sztuk<input type="number" value={g.qty} min={1} max={9999} onFocus={e=>e.target.select()} onChange={e=>update(g.key,{qty:Math.max(1,Math.min(9999,Math.floor(+e.target.value)))})}/></label>
+ </div>)}
+ <div className="setSummary"><strong>{!rows.length?'Wybierz przynajmniej jeden rodzaj nagrody.':sum!==null?'Produkty brutto · '+money(sum):'Wartość zestawu do wyceny'}</strong>
+ {lines.some(l=>l.qty>9999)&&<p>Podziel zestaw na części po maksymalnie 9999 sztuk.</p>}
+ {sum!==null&&Number(cfg.budget)>0&&<p>{sum>Number(cfg.budget)*100?'Przekroczony budżet':'W ramach budżetu'} · bez personalizacji i dostawy</p>}
+ {cfg.budget&&sum===null&&<p>Pracownia porówna koszt z podanym budżetem po potwierdzeniu cen.</p>}
+ <small>Przed realizacją trzeba potwierdzić dostępność, zgodność wstążek, personalizację i dostawę. Zmiana stylu przywraca sugerowane produkty i ilości.</small>
+ <button className="pmBtn" disabled={blocked||!cart.ready} onClick={()=>cart.add(lines)}>Dodaj zestaw do koszyka <ShoppingBag/></button>
+ <div className="setChecks"><button onClick={remember}><Save size={16}/> Zapisz zestaw</button><button onClick={()=>print()}><Printer size={16}/> Drukuj / PDF</button></div>
+ {message&&<p role="status"><Check size={17}/> {message}</p>}</div>
+ </div></div></main>
 }

@@ -31,7 +31,7 @@ function near(word:string,other:string){
 }
 export function search(data:Product[],f:Params,limit=24){
  const q=(f.q||'').trim().slice(0,100),budget=q.match(/\bdo\s+(\d+(?:[,.]\d{1,2})?)\s*(zł|zl|pln)?/i),raw=norm(q.replace(budget?.[0]||'','').replace(/1\s+2\s+3/,''))
- const words=raw.split(' ').filter(x=>x&&!ignore.has(x)).slice(0,8).map(w=>tags[w]||w)
+ const words=raw.split(' ').filter(x=>x&&!ignore.has(x)).slice(0,8).map(w=>Object.hasOwn(tags,w)?tags[w]:w)
  const exact=code(q),max=Number((budget?.[1]||f.do||'').replace(',','.'))*100,min=Number(f.od)*100
  const facets:Record<string,Record<string,number>>={}
  const found:{p:Product;v:Variant;score:number}[]=[]
@@ -44,7 +44,7 @@ export function search(data:Product[],f:Params,limit=24){
    let score=p.featured?10:0
    if(raw||f.sport){
     const row=index(p,v)
-    if(f.sport&&!row.all.includes(tags[norm(f.sport)]||norm(f.sport)))continue
+    if(f.sport&&p.sport!==f.sport)continue
     if(exact&&(row.sku===exact||v.ean===exact))score+=100
     else if(exact&&row.sku.includes(exact))score+=70
     else if(words.every(w=>row.all.includes(w)))score+=40
@@ -54,7 +54,8 @@ export function search(data:Product[],f:Params,limit=24){
    if((max>0||min>0)&&v.price===null){uncertain++;continue}
    if(max>0&&Number(v.price)>max||min>0&&Number(v.price)<min)continue
    if(Object.entries(keyed).some(([k,fn])=>f[k]&&fn(v)!==f[k]))continue
-   if(rank<score){rank=score;best=v}
+   const replace=score===rank&&v.price!==null&&best&&(best.price===null||((f.sort==='malejaco')?v.price>best.price:v.price<best.price))
+   if(rank<score||replace){rank=score;best=v}
    if(limit>8)for(const [k,val] of Object.entries({kategoria:p.category,rodzaj:p.subcategory,sport:p.sport||'',kolor:color(v),wysokosc:height(v),srednica:diameter(v),material:material(v)})){
     if(val)(values[k]??=new Set()).add(val)
    }

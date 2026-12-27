@@ -7,11 +7,12 @@
     "lib": "lib"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "tsx tools/test-catalog.ts && tsx tools/sync-test.ts",
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint app lib components tools"
   },
   "keywords": [],
   "author": "",
@@ -33,5 +34,10 @@
     "sharp": "^0.35.6",
     "typescript": "^5.9.3",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "tsx": "^4.23.16"
   }
 }

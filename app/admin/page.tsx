@@ -1,7 +1,7 @@
 'use client'
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react'
 import {ArrowRight,ChevronLeft,ChevronRight,Download,FileUp,LockKeyhole,LogOut,Plus,Printer,RotateCw,Search,X} from 'lucide-react'
-import type {Product,Variant} from '../../types'
+import Link from 'next/link'
 import type {CMS} from '../../lib/store'
 import type {ImportReport} from '../../tools/sync'
 import {areas,categories,statuses,delivery,production,type Panel} from '../../tools/sync-ui'
@@ -107,7 +107,7 @@ function Pages({page,count,size,onPage}:{page:number;count:number;size:number;on
     <button disabled={(page+1)*size>=count} onClick={()=>onPage(page+1)} aria-label="Następna strona"><ChevronRight size={17}/></button>
   </div>
 }
-function content(cms:CMS,send:Send,disabled:boolean){
+function Content({cms,send,disabled}:{cms:CMS;send:Send;disabled:boolean}){
   return <form className="pa-grid" onSubmit={e=>send('cms',{input:Object.fromEntries(fields(e))})}>
     <label className="pa-wide">Pasek informacyjny<input name="notice" maxLength={120} defaultValue={cms.notice}/></label>
     <label className="pa-wide">Tytuł strony głównej<input name="heroTitle" maxLength={95} defaultValue={cms.heroTitle}/></label>
@@ -211,7 +211,7 @@ export default function Admin(){
         {alert}
         <button className="pa-solid" disabled={busy}>{busy?'Łączenie…':'Zaloguj się'} <ArrowRight size={17}/></button>
       </form>
-      <a href="/">Wróć do sklepu</a>
+      <Link href="/">Wróć do sklepu</Link>
     </section>
   </div>
   const allowed=areas[data.role]
@@ -254,7 +254,7 @@ export default function Admin(){
     </>}
     {tab==='Produkty'&&<section>
       <div className="pa-bar"><h2>Modele ({data.total})</h2><div className="pa-tools">
-        <a className="pa-btn" href="/api/admin?export=1"><Download size={16}/>Eksport CSV</a>
+        <a className="pa-btn" download="produkty.csv" href={'/api/admin?export='+1}><Download size={16}/>Eksport CSV</a>
         <button className="pa-solid" disabled={disabled} onClick={()=>setRow('new')}><Plus size={16}/>Nowy model</button>
       </div></div>
       {search(false)}
@@ -279,7 +279,7 @@ export default function Admin(){
       </button>)}
       <Pages page={Number(query.get('draftPage'))} count={data.draftCount} size={10} onPage={draftPage=>filters({draftPage})}/>
     </section>}
-    {tab==='Treści'&&<section key={data.revision}><h2>Treści sklepu</h2>{content(data.cms,send,disabled)}</section>}
+    {tab==='Treści'&&<section key={data.revision}><h2>Treści sklepu</h2><Content cms={data.cms} send={send} disabled={disabled}/></section>}
     {tab==='Historia cen'&&<section>
       <h2>Ostatnie zmiany cen brutto</h2>
       <form className="pa-search" onSubmit={e=>filters({q:String(fields(e).get('sku')),page:0})}>

@@ -12,7 +12,7 @@ export function Cards({items}:{items:CardData[]}){
   <Link href={productLink(p.id,p.sku)} prefetch={false}>
    <div className="cardPhoto"><Photo src={p.image} alt={p.name}/>{p.second&&<Photo className="second" src={p.second} alt=""/>}{p.isNew&&<span className="tag">Nowość</span>}</div>
    <small>{p.sku} {p.count>1?' · Warianty: '+p.count:''}</small><h3>{p.name}</h3>
-   <div className="price">{money(p.price)} <ChevronRight size={17}/></div>
+   <div className="cardStatus">{p.availability?.startsWith('Brak')?'Brak u dostawcy':'Dostępność do potwierdzenia'}</div><div className="price">{money(p.price)} <ChevronRight size={17}/></div>
   </Link>
   <Favorite id={p.id}/><button type="button" className="peek" aria-label="Szybki podgląd" onClick={()=>view(p)}><Eye size={19}/></button>
  </article>)}

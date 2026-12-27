@@ -7,10 +7,10 @@ export const sports=['Piłka nożna','Siatkówka','Koszykówka','Bieganie','Lekk
 export function catPath(c:string,sub?:string){return '/katalog?kategoria='+encodeURIComponent(c)+(sub?'&rodzaj='+encodeURIComponent(sub):'')}
 export function productLink(id:string,sku?:string){return '/produkt/'+encodeURIComponent(id)+(sku?'?sku='+encodeURIComponent(sku):'')}
 export type NavGroup={name:string;items:string[]}
-export type CardData=Pick<Product,'id'|'name'|'category'|'subcategory'|'sport'|'isNew'|'bestseller'> & Pick<Variant,'sku'|'price'|'image'|'label'> & {count:number;second?:string}
+export type CardData=Pick<Product,'id'|'name'|'category'|'subcategory'|'sport'|'isNew'|'bestseller'> & Pick<Variant,'sku'|'price'|'image'|'label'|'availability'> & {count:number;second?:string}
 export function summarize(p:Product,v:Variant=p.variants[0]):CardData{
  const {id,name,category,subcategory,sport,isNew,bestseller}=p,{image,price,label,sku}=v
- return {id,name,category,subcategory,sport,isNew,bestseller,sku,price,label,image,count:p.variants.length,second:v.images?.find(i=>i!==image)||p.variants.find(x=>x.image!==image)?.image}
+ return {availability:v.availability,id,name,category,subcategory,sport,isNew,bestseller,sku,price,label,image,count:p.variants.length,second:v.images?.find(i=>i!==image)||p.variants.find(x=>x.image!==image)?.image}
 }
 export const money=(n:number|null)=>n===null?'Zapytaj o cenę':(n/100).toLocaleString('pl-PL',{minimumFractionDigits:2})+' zł'
 export type Params=Record<string,string|undefined>
