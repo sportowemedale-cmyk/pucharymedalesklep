@@ -1,0 +1,14 @@
+export type Variant = {
+ sku:string; price:number|null; // grosze brutto PLN wyłącznie pewne detaliczne
+ image:string; // pełny URL https albo /ścieżka
+ specs:Record<string,string>; // np. {"Wysokość [cm]":"30"}
+ label:string; // np. 30 cm · złoty, lub SKU
+ images?:string[]; source?:string; availability?:string; ean?:string; net?:number; vat?:number
+}
+export type Product = {
+ id:string; // slug ASCII małe litery, cyfry i myślnik, bez ukośnika
+ name:string; category:string; // category jedno z: Puchary, Medale, Statuetki, Trofea, Dyplomy, Figurki, Akcesoria (w tym wstążki)
+ subcategory:string; variants:Variant[]; // minimum 1
+ description?:string; sport?:string; isNew?:boolean; bestseller?:boolean; featured?:boolean; source?:string; updated?:string
+}
+export type Line={id:string; sku:string; qty:number; price:number|null; note?:string; personal?:unknown}
