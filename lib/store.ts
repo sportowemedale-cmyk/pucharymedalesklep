@@ -40,7 +40,7 @@ export const storageMode=process.env.DATABASE_URL?'postgres':process.env.BLOB_RE
   process.env.PM_FILE_TESTS==='1'&&!process.env.VERCEL?'test':'readonly'
 const sql=storageMode==='postgres'?postgres(process.env.DATABASE_URL!,{max:2,idle_timeout:15,connect_timeout:6,prepare:false}):null
 const testDir=path.join(process.cwd(),'.next','.pm-test')
-const filename=(scope:Scope)=>(scope==='catalog'?'pracownia/sts27/':'pracownia/v1/')+scope+'.json'
+const filename=(scope:Scope)=>(scope==='catalog'?'pracownia/tryumf1/':'pracownia/v1/')+scope+'.json'
 const file=(scope:Scope)=>path.join(testDir,scope+'.json')
 const defaults=(scope:Scope):Data=>scope==='catalog'
   ? {revision:0,changes:{},flags:{},history:[],audit:[],cms:{}}
@@ -114,7 +114,7 @@ const publicCatalog=cache(async()=>{
 })
 export async function getProducts():Promise<Product[]>{
   const state=await publicCatalog()
-  if(!state)return (base as unknown as Product[]).map(p=>({...p,variants:p.variants.map(v=>({...v,price:null,tiers:undefined,net:undefined,availability:undefined}))}))
+  if(!state)return (base as unknown as Product[]).map(p=>({...p,variants:p.variants.map(v=>({...v,price:null,tiers:undefined,net:undefined,pieceGross:undefined,stock:undefined,availability:undefined}))}))
   return allProducts(state).filter(p=>!state.flags[p.id]?.archived)
 }
 export async function getCMS():Promise<CMS>{return (await publicCatalog())?.cms??{}}
@@ -122,6 +122,7 @@ export function recordPrice(state:CatalogState,old:Variant|undefined,v:Variant,o
   if((old?.price??null)!==v.price){
     state.history.unshift({at:new Date().toISOString(),sku:v.sku,before:old?.price??null,after:v.price,origin})
     delete v.net
+    delete v.pieceGross
   }
 }
 export async function updateCatalog<T>(revision:number,fn:(s:CatalogState)=>{message:string;result:T}){

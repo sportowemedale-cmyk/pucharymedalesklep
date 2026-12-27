@@ -9,10 +9,13 @@ async function load(params:Props['params']){
  if(!p)notFound()
  return p
 }
-export async function generateMetadata({params}:Props){const p=await load(params);return {title:p.name+' '+p.variants[0].sku,description:[p.name,p.subcategory,p.variants[0].label,'Sprawdź warianty i dopasuj personalizację.'].join(' · '),alternates:{canonical:'/produkt/'+p.id},openGraph:{images:[p.variants[0].image]}}}
+export async function generateMetadata({params,searchParams}:Props){const p=await load(params),sku=(await searchParams).sku,v=p.variants.find(t=>t.sku===sku)??p.variants[0];return {title:(v.title||p.name)+' '+v.sku,description:[p.name,p.subcategory,v.label,'Sprawdź warianty i dopasuj personalizację.'].join(' · '),alternates:{canonical:'/produkt/'+p.id},openGraph:{images:v.image?[v.image]:[]}}}
 export default async function Page({params,searchParams}:Props){
- const product=await load(params),others=(await products()).filter(p=>p.category===product.category&&p.id!==product.id).sort((a,b)=>Number(b.subcategory===product.subcategory)-Number(a.subcategory===product.subcategory))
- const ld=[{'@context':'https://schema.org','@type':'ProductGroup',productGroupID:product.id,name:product.name,url:SITE+'/produkt/'+product.id,hasVariant:product.variants.map(v=>({'@type':'Product',sku:v.sku,image:v.image,name:product.name+' '+v.label}))},
+ const full=await load(params),all=await products()
+ const live=new Set(all.map(p=>p.id))
+ const product={...full,serviceId:live.has(full.serviceId||'')?full.serviceId:undefined,variants:full.variants.map(v=>v.caseId&&!live.has(v.caseId)?{...v,caseId:undefined}:v)}
+ const others=all.filter(p=>p.category===product.category&&p.id!==product.id).sort((a,b)=>Number(b.subcategory===product.subcategory)-Number(a.subcategory===product.subcategory))
+ const ld=[{'@context':'https://schema.org','@type':'ProductGroup',productGroupID:product.id,name:product.name,url:SITE+'/produkt/'+product.id,hasVariant:product.variants.map(v=>({'@type':'Product',sku:v.sku,image:v.image,name:v.title||product.name+' '+v.label}))},
  {'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[
   {'@type':'ListItem',position:1,name:'Strona główna',item:SITE+'/'},
   {'@type':'ListItem',position:2,name:product.category,item:SITE+catPath(product.category)},

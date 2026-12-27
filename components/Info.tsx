@@ -1,11 +1,11 @@
 import Link from 'next/link'
 import {ArrowRight} from 'lucide-react'
 import {addr,email,map} from '../lib/common'
-export function Workshop(){return <section className="wrap pmSection workshop"><img width="560" height="700" src="/sts27/a5c158a3f27d.webp" alt="Puchary i personalizowane trofea" loading="lazy"/><div><div className="eyebrow">Jastrzębie-Zdrój</div><h2>Twoja treść na nagrodzie</h2><p>Imię zawodnika, logo klubu, wynik biegu. W pracowni przy ul. Gagarina 100 dobieramy metodę znakowania do powierzchni nagrody. Wybierz model i sprawdź układ tekstu przed wyceną.</p><Link className="pmBtn" href="/personalizacja">Poznaj możliwości <ArrowRight/></Link></div></section>}
+export function Workshop(){return <section className="wrap pmSection workshop"><img width="560" height="700" src="/tryumf/event.webp" alt="Puchary i personalizowane trofea" loading="lazy"/><div><div className="eyebrow">Jastrzębie-Zdrój</div><h2>Twoja treść na nagrodzie</h2><p>Imię zawodnika, logo klubu, wynik biegu. W pracowni przy ul. Gagarina 100 dobieramy metodę znakowania do powierzchni nagrody. Wybierz model i sprawdź układ tekstu przed wyceną.</p><Link className="pmBtn" href="/personalizacja">Poznaj możliwości <ArrowRight/></Link></div></section>}
 export function FAQ({text}:{text?:string}){
  const faq=text?text.split('\n').map(l=>l.split('|')):[
- ['Jak znaleźć produkt z katalogu 2027?', 'Wpisz symbol w wyszukiwarkę lub użyj pola „Strona katalogu” w filtrach. Wybierz numer wydrukowany w rogu strony. Na karcie produktu możesz też otworzyć odpowiednią rozkładówkę w Publuu.'],
- ['Co obejmuje cena?', 'Cena dotyczy wybranego wariantu. Warianty ze zdobieniem lub z etui mają własne stawki. Przy progach ilościowych cena za sztukę zmienia się wraz z liczbą sztuk w danej pozycji. Koszty dodatkowych projektów, zmian treści i dostawy potwierdzamy osobno.'],
+ ['Jak znaleźć produkt Tryumf?', 'Wpisz kod z katalogu, np. 2100B, albo nazwę dyscypliny. Na karcie modelu porównasz zdjęcia, rozmiary i ceny poszczególnych wariantów.'],
+ ['Co obejmuje cena?', 'Podajemy orientacyjne ceny brutto i netto z oferty Tryumf. Przy kartonach cena dotyczy całego opakowania. Aktualną dostępność i koszt dodatkowej personalizacji oraz dostawy potwierdza pracownia.'],
  ['Jak przygotować grawer?','Wybierz produkt, a następnie wpisz tekst personalizacji. Najczęściej wystarczą nazwa zawodów, miejsce i data. Przed produkcją trzeba sprawdzić, czy napis zmieści się na wybranym modelu.'],
  ['Czy mogę dodać logo?','Tak. Zdjęcie JPG lub PNG posłuży do podglądu. Sposób znakowania i plik produkcyjny uzgodnij z pracownią.'],
  ['Ile potrwa realizacja?','Podaj datę wydarzenia i liczbę nagród. Pracownia sprawdzi dostępność oraz czas potrzebny na przygotowanie projektu i znakowanie.'],

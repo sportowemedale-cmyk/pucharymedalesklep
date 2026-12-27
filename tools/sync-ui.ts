@@ -1,7 +1,7 @@
 import type {Product} from '../types'
 import type {CMS,CatalogState,InternalDraft} from '../lib/store'
 
-export const categories=['Puchary','Medale','Statuetki','Trofea','Dyplomy','Figurki','Akcesoria'] as const
+export const categories=['Puchary','Medale','Statuetki','Statuetki szklane','Wstążki','Trofea','Dyplomy','Figurki','Akcesoria'] as const
 export const statuses=['Nowe','Wycena','Oczekuje na materiały','W realizacji','Zrealizowane','Anulowane','Reklamacja']
 export const production=['Nie rozpoczęto','Projekt w przygotowaniu','W personalizacji','Gotowe']
 export const delivery=['Do ustalenia','Gotowe do wysyłki','Gotowe do odbioru','Wysłane','Odebrane']

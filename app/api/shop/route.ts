@@ -111,7 +111,7 @@ export async function POST(req:NextRequest) {
       if(l.personal && !(l.personal.text.trim()||l.personal.names?.length||l.note?.trim()||l.personal.logo)) {
         return reply({error:'Uzupełnij personalizację.'},400)
       }
-      items.push({id:product.id,name:product.name,image:variant.image,label:variant.label,
+      items.push({id:product.id,name:variant.title||product.name,image:variant.image||product.cover||'',label:variant.label,
         sku:variant.sku,qty:l.qty,price:unitPrice(variant,l.qty),personal:l.personal,note:l.note})
     }
     const draft:Draft={kind:body.kind,id:'TEST-'+hash(owner+body.request).slice(0,16).toUpperCase(),owner,createdAt:new Date().toISOString(),

@@ -1,11 +1,12 @@
 'use client'
 import {useSyncExternalStore,useState,useEffect} from 'react'
 import {Heart} from 'lucide-react'
-const fav='pmFavorites'
+const fav='pmFavoritesT'
 export function read(key:string):string[]{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}}
 export function save(key:string,items:string[]){try{localStorage.setItem(key,JSON.stringify(items)); window.dispatchEvent(new Event('pmStorage'))}catch{}}
 function listen(fn:()=>void){window.addEventListener('pmStorage',fn);window.addEventListener('storage',fn);return ()=>{window.removeEventListener('pmStorage',fn);window.removeEventListener('storage',fn)}}
-export function useFavorites():string[]{return JSON.parse(useSyncExternalStore(listen,()=>JSON.stringify(read(fav)),()=>'[]'))}
+export function useStored(key:string):string[]{return JSON.parse(useSyncExternalStore(listen,()=>JSON.stringify(read(key)),()=>'[]'))}
+export function useFavorites(){return useStored(fav)}
 export function Favorite({id}:{id:string}){
  const all=useFavorites(),on=all.includes(id)
  const [changed,set]=useState(false)

@@ -2,26 +2,33 @@ import {cache} from 'react'
 import {getProducts} from './store'
 import {cats,norm,summarize,sports,type Params} from './common'
 import type {Variant,Product} from '../types'
-const spotlight=['2100','mmc30050','ml2-soc-g-bk','c069','hg15','9201','md8061','rp8004-br','gs117-23','mmc40050','1076','f24-g']
+const spotlight=['2100','mmc30050','rp8000-s-g','m65','9201','hg15','1076','mmc5550','f24','2101','7249','v2-w-r']
 const coll=new Intl.Collator('pl',{numeric:true})
 export const products=cache(getProducts)
 const groups=(a:string[])=>[...new Set(a.filter(Boolean))].sort(coll.compare)
 export function navigation(data:Product[]){
- const names=groups(data.map(p=>p.category))
- return [...cats.filter(c=>names.includes(c)),...names.filter(c=>!cats.includes(c))].map(name=>({name,items:groups(data.filter(p=>p.category===name||p.alsoIn?.includes(name)).map(p=>p.subcategory))}))
+ const names=groups(data.flatMap(p=>[p.category,...p.alsoIn??[]]))
+ return [...cats.filter(c=>names.includes(c)),...names.filter(c=>!cats.includes(c))].map(name=>{
+  const list=data.filter(p=>p.category===name||p.alsoIn?.includes(name))
+  const items=groups(list.flatMap(p=>p.groups?.[name]??[p.subcategory]))
+  const sizes=['Bardzo duże','Duże','Średnie','Małe','Metalowe','Plastikowe','Nowoczesne','Kolumnowe','Z dyscypliną sportu']
+  if(name==='Puchary')items.sort((a,b)=>sizes.indexOf(a)-sizes.indexOf(b))
+  return {name,count:list.length,items}
+ })
 }
 const color=(v:Variant)=>v.specs.Kolor||''
 const height=(v:Variant)=>v.specs['Wysokość [cm]']||''
 const material=(v:Variant)=>v.specs['Materiał produktu']||''
 const diameter=(v:Variant)=>v.specs['Średnica [cm]']||''
-const keyed={kolor:color,wysokosc:height,material:material,srednica:diameter}
+const variantFacets=Object.entries({kolor:color,wysokosc:height,material:material,srednica:diameter})
 const tags:Record<string,string>={puchary:'puchar',medale:'medal',statuetki:'statuet',statuetka:'statuet',puhar:'puchar',puchr:'puchar',medla:'medal',zloty:'zlot',zlote:'zlot',zlota:'zlot',srebrne:'srebr',srebrny:'srebr',brazowy:'braz',szklana:'szkl',szklane:'szkl',trofea:'trofe',bieganie:'bieg',pilka:'pilk',nozna:'nozn',dzieci:'dzie',trenera:'tren',futbol:'nozn',siatkowka:'siatk',koszykowka:'koszyk',plywanie:'plyw',biegi:'bieg',dyscyplina:'sport'}
 const ignore=new Set(['na','dla','z','i','w','cm','mm','zl','logo','grawer','grawerem','sportowe','nagrody','nagroda','personalizacja','komplet','miejsce','zestaw'])
-const code=(str:string)=>norm(str).replaceAll(' ','')
+// A plus sign distinguishes separately priced versions (e.g. MC6001/AG-S+).
+const code=(str:string)=>str.split('+').map(part=>norm(part).replaceAll(' ','')).join('+')
 const table=new WeakMap<Variant,{all:string;sku:string}>()
 function index(p:Product,v:Variant){
  let item=table.get(v)
- if(!item){item={all:norm([p.name,p.category,p.sport,p.id,p.subcategory,p.alsoIn?.join(" "),v.label,v.sku,v.symbol,v.ean,...Object.values(v.specs)].join(' ')),sku:code(v.sku)};table.set(v,item)}
+ if(!item){item={all:norm([p.name,p.category,p.sport,p.sports?.join(" "),p.id,v.title,p.subcategory,p.alsoIn?.join(" "),v.label,v.sku,v.symbol,v.ean,...Object.values(v.specs)].join(' ')),sku:code(v.sku)};table.set(v,item)}
  return item
 }
 function near(word:string,other:string){
@@ -34,56 +41,81 @@ export function search(data:Product[],f:Params,limit=24){
  const q=(f.q||'').trim().slice(0,100),budget=q.match(/\bdo\s+(\d+(?:[,.]\d{1,2})?)\s*(zł|zl|pln)?/i),raw=norm(q.replace(budget?.[0]||'','').replace(/1\s+2\s+3/,''))
  const words=raw.split(' ').filter(x=>x&&!ignore.has(x)).slice(0,8).map(w=>Object.hasOwn(tags,w)?tags[w]:w)
  const exact=code(q),max=Math.round(Number((budget?.[1]||f.do||'').replace(',','.'))*100),min=Math.round(Number(f.od?.replace(',','.'))*100)
+ const literal=q.toUpperCase()
+ const direct=q?data.find(p=>p.variants.some(v=>v.sku.toUpperCase()===literal)):undefined
+ const showFamily=!(q||f.kolor||f.wysokosc||f.srednica||f.material||f.stan)
+ const activeSpecs=variantFacets.filter(([k])=>f[k])
+ const withFacets=limit>8
  const facets:Record<string,Record<string,number>>={}
  const found:{p:Product;v:Variant;score:number}[]=[]
  let uncertain=0
- for(const p of data){
-  if(f.str&&p.catalogPage!==Number(f.str)&&!p.catalogPages?.includes(Number(f.str)))continue
-  if(f.kategoria&&f.kategoria!==p.category&&!p.alsoIn?.includes(f.kategoria)||f.rodzaj&&p.subcategory!==f.rodzaj||f.sekcja==='nowosci'&&!p.isNew||f.sekcja==='bestsellery'&&!p.bestseller)continue
+ for(const p of direct?[direct]:data){
+  if(f.sekcja==='best-price'&&!p.bestPrice||f.sekcja==='nowosci'&&!p.isNew||f.sekcja==='bestsellery'&&!p.bestseller)continue
+  const productFacets=Object.entries({
+   kategoria:[p.category,...p.alsoIn??[]],
+   rodzaj:f.kategoria?p.groups?.[f.kategoria]??[p.subcategory]:[p.subcategory],
+   sport:p.sports??[p.sport||'']
+  })
+  const missed=productFacets.filter(([key,options])=>f[key]&&!options.includes(f[key]!))
+  if(missed.length>(withFacets?1:0))continue
   let best:Variant|undefined,rank=-1
   const values:Record<string,Set<string>>={}
-  for(const v of p.variants){
+  variants:for(const v of p.variants){
+   if(direct&&v.sku.toUpperCase()!==literal)continue
+   if(f.stan==='dostepne'&&(!v.stock||v.stock==='Brak'||v.stock==='Na zamówienie')||f.stan==='zamowienie'&&v.stock!=='Na zamówienie'||f.stan==='brak'&&v.stock!=='Brak')continue
+   // A variant missing exactly one filter contributes only to that filter's alternatives.
+   let alternative=missed[0]?.[0]
+   for(const [key,read] of activeSpecs){
+    if(read(v)===f[key])continue
+    if(alternative||!withFacets)continue variants
+    alternative=key
+   }
    let score=p.featured?10:0
-   if(!q&&!f.str&&!f.kategoria&&!f.sport&&!f.rodzaj&&!f.sort)score+=spotlight.includes(p.id)?spotlight.length-spotlight.indexOf(p.id):0
-   if(raw||f.sport){
+   if(!q&&!f.kategoria&&!f.sport&&!f.rodzaj&&!f.sort)score+=spotlight.includes(p.id)?spotlight.length-spotlight.indexOf(p.id):0
+   if(raw){
     const row=index(p,v)
-    if(f.sport&&p.sport!==f.sport)continue
     if(exact&&(row.sku===exact||v.ean===exact))score+=100
     else if(exact&&row.sku.includes(exact))score+=70
+    else if(exact&&row.sku.includes('+')&&row.sku.replaceAll('+','').includes(exact))score+=60
     else if(words.every(w=>row.all.includes(w)))score+=40
     else if(words.length&&words.every(w=>row.all.includes(w)||row.all.split(' ').some(x=>near(w,x))))score+=5
     else continue
    }
-   if((max>0||min>0)&&v.price===null){uncertain++;continue}
+   if((max>0||min>0)&&v.price===null){if(!alternative)uncertain++;continue}
    if(max>0&&Number(v.price)>max||min>0&&Number(v.price)<min)continue
-   if(Object.entries(keyed).some(([k,fn])=>f[k]&&fn(v)!==f[k]))continue
+   if(withFacets){
+    for(const [key,options] of productFacets){
+     if(alternative&&alternative!==key)continue
+     for(const value of options)if(value)(values[key]??=new Set()).add(value)
+    }
+    for(const [key,read] of variantFacets){
+     if(alternative&&alternative!==key)continue
+     const value=read(v)
+     if(value)(values[key]??=new Set()).add(value)
+    }
+   }
+   if(alternative)continue
    const replace=score===rank&&v.price!==null&&best&&(best.price===null||((f.sort==='malejaco')?v.price>best.price:v.price<best.price))
    if(rank<score||replace){rank=score;best=v}
-   if(limit>8)for(const [k,val] of Object.entries({kategoria:p.category,rodzaj:p.subcategory,sport:p.sport||'',kolor:color(v),wysokosc:height(v),srednica:diameter(v),material:material(v)})){
-    if(val)(values[k]??=new Set()).add(val)
-    if(k==='kategoria')for(const other of p.alsoIn??[])values[k].add(other)
-   }
   }
-  if(best){
-   found.push({p,v:best,score:rank})
-   for(const [k,set] of Object.entries(values))for(const val of set){const map=facets[k]??=Object.create(null);map[val]=(map[val]||0)+1}
-  }
+  if(best)found.push({p,v:best,score:rank})
+  for(const [k,set] of Object.entries(values))for(const val of set){const map=facets[k]??=Object.create(null);map[val]=(map[val]||0)+1}
  }
  const sort=f.sort
  found.sort((a,b)=>{
-  if(sort==='katalog')return (a.p.catalogPage??Infinity)-(b.p.catalogPage??Infinity)
+  if(sort==='symbol')return coll.compare(a.v.sku,b.v.sku)
   if(sort==='az'||sort==='za')return (sort==='az'?1:-1)*coll.compare(a.p.name,b.p.name)
   if(sort==='cena'||sort==='malejaco'){
    if(a.v.price===null||b.v.price===null)return Number(a.v.price===null)-Number(b.v.price===null)
    return (a.v.price-b.v.price)*(sort==='cena'?1:-1)
   }
   if(sort==='nowosci'||sort==='popularne'){const field=sort==='nowosci'?'isNew':'bestseller';return Number(!!b.p[field])-Number(!!a.p[field])}
-  return b.score-a.score
+  return b.score-a.score||(f.kategoria?(a.p.order?.[f.kategoria]??9999)-(b.p.order?.[f.kategoria]??9999):0)
  })
  const pages=Math.ceil(found.length/limit),page=Math.max(1,Math.min(pages,Math.floor(Number(f.strona)||1)))
- return {products:found.slice((page-1)*limit,page*limit).map(x=>summarize(x.p,x.v)),count:found.length,page,pages,facets:Object.fromEntries(Object.entries(facets).map(([k,v])=>[k,{...v}])) as typeof facets,uncertain}
+ return {products:found.slice((page-1)*limit,page*limit).map(x=>summarize(x.p,x.v,showFamily)),count:found.length,page,pages,facets:Object.fromEntries(Object.entries(facets).map(([k,v])=>[k,{...v}])) as typeof facets,uncertain}
 }
 export function disciplines(data:Product[]){
- const all=groups(data.map(x=>x.sport||''))
+ const all=groups(data.flatMap(x=>x.sports??[x.sport||'']))
  return all.length?all:sports.filter(s=>data.some(p=>norm(p.name).includes(norm(s))))
 }

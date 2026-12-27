@@ -5,9 +5,11 @@ import {useRouter} from 'next/navigation'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 import {AlignCenter,AlignLeft,AlignRight,ArrowRight,Check,ChevronLeft,ChevronRight,Clock3,FileSpreadsheet,Maximize2,PenLine,ShoppingBag} from 'lucide-react'
 import type {Line,Personal,Product,Variant} from '../types'
-import {aligns,availability,fonts,maxName,maxNote,maxRows,maxText,methods,money,unitPrice,validQty} from '../lib/shopCommon'
+import {aligns,availability,fonts,maxName,maxNote,maxRows,maxText,methods,money,total,unitPrice,validQty} from '../lib/shopCommon'
 import {Crumbs,Dialog,Logo,Notice,Qty,productLink,useCart} from './ShopBase'
 import {Photo} from './Photo'
+import {Compare} from './Compare'
+import {inStock} from '../lib/common'
 import {Favorite} from './Favorite'
 
 const initial:Personal={method:methods[0],text:'',font:fonts[0],align:'center'}
@@ -15,10 +17,11 @@ const initial:Personal={method:methods[0],text:'',font:fonts[0],align:'center'}
 function Gallery({product,variant}:{product:Product;variant:Variant}){
   const [zoom,setZoom]=useState(false),[selected,select]=useState(0)
   const start=useRef(0)
-  const images=Array.from(new Set([variant.image,...(variant.images??[])]))
+  const images=Array.from(new Set([variant.image,...(variant.images??[]),...(product.family??[]),...(!variant.image&&product.cover?[product.cover]:[])].filter(Boolean)))
+  const family=!!images[selected]&&(!variant.image||product.family?.includes(images[selected]))
   const previous=()=>select(i=>(i+images.length-1)%images.length)
   const next=()=>select(i=>(i+1)%images.length)
-  const pic=<Photo src={images[selected]} alt={product.name+' · '+variant.sku} loading="eager"/>
+  const pic=<Photo src={images[selected]} alt={product.name+' · '+(family?'zdjęcie serii':variant.sku)} loading="eager"/>
   const more=images.length>1
   const touch={
     onTouchStart:(e:React.TouchEvent)=>{start.current=e.touches[0].clientX},
@@ -33,6 +36,7 @@ function Gallery({product,variant}:{product:Product;variant:Variant}){
         {pic}
         {images[selected]&&<span className="sh-icon"><Maximize2 size={20}/></span>}
       </button>
+      {family&&<span className="familyCaption">Zdjęcie serii</span>}
       <div className="sh-fav"><Favorite id={product.id}/></div>
     </div>
     {more&&<div className="sh-thumbrow">
@@ -130,9 +134,52 @@ function Options({product,variant,select,qty}:{product:Product;variant:Variant;q
   </div>
 }
 
+function VariantList({product,variant,select,ask,counts,set}:{counts:Record<string,number>;set:(c:Record<string,number>)=>void;product:Product;variant:Variant;select:(v:Variant)=>void;ask:(v:Variant)=>void}){
+ const cart=useCart()
+ const rows=product.variants.filter(v=>counts[v.sku]>0).map(v=>({id:product.id,sku:v.sku,qty:counts[v.sku],price:unitPrice(v,counts[v.sku])}))
+ const chosen=Object.keys(counts).length>0
+ const selected=chosen?rows:variant.stock==='Brak'?[]:[{id:product.id,sku:variant.sku,qty:1,price:variant.price}]
+ const amount=total(selected)
+ const invalid=selected.some(l=>!validQty(product.variants.find(v=>v.sku===l.sku)!,l.qty))
+ function add(){
+  if(!selected.length||invalid)return
+  cart.add(selected)
+  if(cart.lines.length+selected.length<=100)set({})
+ }
+ const actions=<><div><strong>{selected.length?money(amount):'Wpisz ilość'}</strong><small>{rows.length?'Wybrane pozycje · '+rows.length:selected.length?'1 × '+variant.sku:variant.stock==='Brak'?'Brak w magazynie':'Brak wybranych pozycji'}</small></div>
+ <button type="button" className="sh-btn" disabled={!cart.ready||invalid||!selected.length} onClick={add}><ShoppingBag size={18}/>{rows.length>1?'Dodaj wybrane':'Dodaj do koszyka'}</button></>
+ return <div className="bulkBox">
+  <p>Wpisz ilości przy kilku pozycjach lub wybierz jeden wariant, klikając zdjęcie.</p>
+  <div className="bulkHead"><span>Wariant i dostępność</span><span>Brutto / netto</span><span>Ilość</span></div>
+  {product.variants.map(v=><div key={v.sku} className={'bulkRow '+(v.sku===variant.sku?'isActive':'')}>
+   <button type="button" onClick={()=>select(v)} aria-pressed={variant.sku===v.sku}>
+    <Photo src={v.image} alt=""/><span><b>{v.sku}</b>{v.label!==v.sku&&<span>{v.label}</span>}
+    {v.title&&v.title!==product.name&&!v.label.includes('przykrywką')&&!v.title.match(/^(Puchar|Medal) (metalowy |plastikowy )?(złoty|srebrny|brązowy)( \d+ mm)?$/i)&&<small>{v.title}</small>}
+    <small className={inStock(v)?'green':''}>{v.availability}</small></span>
+   </button>
+   <div><b>{money(v.price)}</b>{v.net!=null&&<small>{money(v.net)}</small>}{v.pack&&<small>opak. {v.specs.Opakowanie}</small>}</div>
+   {v.stock==='Brak'?<button className="bulkAsk" type="button" onClick={()=>ask(v)}>Zapytaj</button>:
+   <input type="number" min={0} step={v.qtyStep||1} max={9999} inputMode="numeric" placeholder={v.sku===variant.sku&&!chosen&&v.stock!=='Brak'?'1':'0'} aria-label={'Ilość '+v.sku} value={counts[v.sku]||''} onFocus={()=>select(v)} onChange={e=>set({...counts,[v.sku]:Math.max(0,Number(e.target.value))})}/>}
+  </div>)}
+  <div className="bulkTotal">{actions}</div>
+  <div className="sh-stick">{actions}</div>
+  {invalid&&<Notice>Wpisz pełną liczbę jednostek od 1 do 9999.</Notice>}
+  {chosen&&<button type="button" className="sh-link" onClick={()=>set({})}>Wyczyść ilości</button>}
+ </div>
+}
+
 function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?:number}){
   const cart=useCart()
   const router=useRouter()
+  const multi=editing===undefined&&product.variants.length>1
+  const [bulk,showBulk]=useState(multi)
+  const [counts,setCounts]=useState<Record<string,number>>({})
+  const canCustomize=!['Wstążki','Akcesoria'].includes(product.category)
+
+  function ask(v:Variant){
+    cart.setQuote({id:product.id,sku:v.sku,qty:1,price:v.price})
+    router.push('/wycena?sku='+encodeURIComponent(v.sku))
+  }
   const original=editing===undefined?undefined:cart.lines[editing]
   const [variant,setVariant]=useState(product.variants.find(v=>v.sku===sku)??product.variants[0])
   const [qty,setQty]=useState(original?.qty??variant.minQty??1), [note,setNote]=useState(original?.note??'')
@@ -163,6 +210,7 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
   }
   function submit(e:FormEvent,quote=false){
     e.preventDefault()
+    if(!quote&&(bulk||variant.stock==='Brak'))return
     if(!form.current?.reportValidity())return
     if(expanded){
       if(personal.method==='Własne logo'&&!personal.logo&&!note.trim())return setError('Dodaj logo lub opisz je w uwagach.')
@@ -186,17 +234,27 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
   const specs=Object.entries(variant.specs)
   return <>
     <div className="sh-product">
-      <Gallery key={variant.sku} product={product} variant={variant}/>
-      <form className="sh-stack sh-detail" ref={form} onSubmit={submit}>
+      <div className="visualPanel"><Gallery key={variant.sku} product={product} variant={variant}/>
+      <div className="sh-between"><small>{variant.sku}{variant.sku!==variant.label&&' · '+variant.label}</small><Compare sku={variant.sku} full/></div></div>
+      <form className="sh-stack sh-detail" noValidate={bulk} ref={form} onSubmit={submit}>
         <div className="sh-stack-xs">
           <div className="sh-kicker">{product.category} {product.subcategory&&product.subcategory!==product.category?' / '+product.subcategory:''}</div>
-          <h1>{product.name}</h1>
-          <small>Symbol {variant.symbol||variant.sku}{product.catalogPage&&<> &nbsp; · &nbsp; <a href={product.source} target="_blank" rel="noopener noreferrer" className="stsSource">Katalog 2027, str. {product.catalogPage} ↗</a></>}{variant.ean&&' · EAN '+variant.ean}</small>
+          <h1>{product.variants.length>1&&variant.title?variant.title:product.name}</h1>
+          <small>Symbol {variant.sku} {variant.ean&&' · EAN '+variant.ean} · Tryumf</small>
+
         </div>
+        {(product.serviceId||variant.caseId)&&<div className="matchLinks">
+          {product.serviceId&&<Link href={'/produkt/'+product.serviceId}><PenLine size={16}/>Warianty z usługą<ChevronRight size={16}/></Link>}
+          {variant.caseId&&<Link href={productLink({id:variant.caseId,sku:variant.specs['Pasuje do etui']})}>Pasujące etui {variant.specs['Pasuje do etui']}<ChevronRight size={16}/></Link>}
+        </div>}
+        {multi&&canCustomize&&<div className="orderMode"><button type="button" aria-pressed={bulk} onClick={()=>showBulk(true)}>Warianty ({product.variants.length})</button><button type="button" aria-pressed={!bulk} onClick={()=>{if(bulk&&counts[variant.sku])resize(counts[variant.sku]);showBulk(false);toggle(true)}}><PenLine size={16}/> Personalizacja</button></div>}
+        <small>Ceny orientacyjne · stan z {product.updated?new Date(variant.stockAt||product.updated).toLocaleDateString('pl-PL',{timeZone:'Europe/Warsaw'}):'ostatniej aktualizacji'} do potwierdzenia</small>
+        {bulk?<VariantList product={product} variant={variant} select={select} ask={ask} counts={counts} set={setCounts}/>:<>
         <div className="sh-cost sh-stack-xs">
-          {variant.price!==null?<div className="sh-price">{money(unit)} <small>{variant.qtyStep?'za arkusz':'za sztukę'}</small></div>:
+          {variant.price!==null?<div className="sh-price">{money(unit)} <small>{variant.pack?'brutto / opak. '+variant.specs.Opakowanie:'brutto / szt.'}</small></div>:
             <button type="button" className="sh-price sh-link" onClick={e=>submit(e,true)}>Zapytaj o cenę <ArrowRight size={20}/></button>}
-          {variant.net!=null&&variant.price!=null&&<small>{money(variant.net)} netto / szt.</small>}
+          {variant.net!=null&&variant.price!=null&&<small>{money(variant.net)} netto / {variant.pack?'opak.':'szt.'}{variant.vat?' · VAT '+variant.vat+'%':''}</small>}
+          {variant.pack&&variant.pieceGross!=null&&<small>W przeliczeniu na sztukę ok. {money(variant.pieceGross)} brutto</small>}
           <span className="sh-row"><Clock3 size={15}/>{availability(variant)}</span>
           {variant.availability==='Cena telefoniczna'&&<a href="tel:+48667281723" className="stsSource">Zadzwoń po cenę · 667 281 723</a>}
         </div>
@@ -204,46 +262,48 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
         <Options product={product} variant={variant} select={select} qty={qty}/>
         {variant.minQty&&<small className="stsMin">{variant.qtyStep?'Opakowanie zawiera '+variant.qtyStep+' arkuszy.':'Minimalne zamówienie tego wariantu wynosi '+variant.minQty+' szt.'}</small>}
         {product.description&&(variant.minQty||variant.tiers)&&<small>{product.description}</small>}
-        <div className="sh-conf">
+        {(canCustomize||original?.personal)&&<div className="sh-conf">
           <button type="button" className="sh-between sh-personalize" aria-expanded={expanded} onClick={()=>{toggle(!expanded);setError('')}}>
             <span className="sh-row"><PenLine size={19}/>Personalizacja</span>
             <span className={'sh-switch '+(expanded?'sh-on':'')}><span/></span>
           </button>
           {expanded&&<TextOptions personal={personal} patch={patch} qty={qty} resize={resize}/>}
-        </div>
+        </div>}
         <details open={!!original?.note} className="sh-addnote">
           <summary>Uwagi dla pracowni</summary>
           <textarea aria-label="Uwagi dla pracowni" rows={3} maxLength={maxNote} value={note} onChange={e=>setNote(e.target.value)} placeholder="Opisz wydarzenie, dodatki lub termin."/>
         </details>
         {(qty>1||expanded)&&<div className="sh-stack-xs">
-          <div className="sh-between"><span>Produkty ({qty} szt.)</span><strong>{price==null?'Do wyceny':money(price)}</strong></div>
+          <div className="sh-between"><span>Produkty ({qty} {variant.pack?'opak.':'szt.'})</span><strong>{price==null?'Do wyceny':money(price)}</strong></div>
           {expanded&&<div className="sh-between"><span>Personalizacja</span><strong>Do wyceny</strong></div>}
         </div>}
         {error&&<div ref={errorRef}><Notice role="alert">{error}</Notice></div>}
         <div className="sh-buy">
           <Qty qty={qty} setQty={resize} min={variant.minQty} step={variant.qtyStep}/>
-          <button type="submit" className="sh-btn" disabled={!cart.ready}>{editing===undefined?<ShoppingBag size={18}/>:<Check size={18}/>}{action}</button>
+          <button type="submit" className="sh-btn" disabled={!cart.ready||variant.stock==='Brak'}>{editing===undefined?<ShoppingBag size={18}/>:<Check size={18}/>}{action}</button>
         </div>
-        {variant.price!==null&&<button type="button" className="sh-btn sh-alt" onClick={e=>submit(e,true)}>Zapytaj o produkt</button>}
-        <small>Wersja testowa. Koszyk pozwala przygotować zestawienie bez zobowiązania do zakupu. Używaj wyłącznie danych testowych.</small>
+
         <div className="sh-stick">
           <strong>{price===null?'Do wyceny':money(price)}</strong>
-          <button type="submit" className="sh-btn" disabled={!cart.ready}>{action}</button>
+          <button type="submit" className="sh-btn" disabled={!cart.ready||variant.stock==='Brak'}>{action}</button>
         </div>
+        </>}
+        <button type="button" className="sh-btn sh-alt" onClick={e=>bulk?ask(variant):submit(e,true)}>Zapytaj o produkt · {variant.sku}</button>
+        <small>Wersja testowa. Koszyk pozwala przygotować zestawienie bez zobowiązania do zakupu. Używaj wyłącznie danych testowych.</small>
       </form>
     </div>
     <div className="sh-info">
       <div>
         <h2>O produkcie</h2>
         <p>{product.description||[product.name,variant.label,variant.symbol||variant.sku].filter((s,i,all)=>s&&all.indexOf(s)===i).join(' · ')}</p>
-        {product.category==='Medale'&&<div className="sh-links"><Link href="/katalog?kategoria=Akcesoria&rodzaj=Wst%C4%85%C5%BCki">Wstążki do medali</Link><Link href="/produkt/h1">Etui H1</Link></div>}
+        {product.category==='Medale'&&<div className="sh-links"><Link href="/katalog?kategoria=Wst%C4%85%C5%BCki">Wstążki do medali</Link><Link href="/katalog?kategoria=Medale&rodzaj=Etui+na+medale">Etui na medale</Link></div>}
         <p>W zapytaniu podaj liczbę sztuk i termin wydarzenia. Pracownia potwierdzi dostępność wariantu oraz dobierze technikę zdobienia.</p>
         <div className="sh-links">
           <Link href="/personalizacja">Personalizacja</Link><Link href="/dostawa-i-platnosci">Dostawa i płatności</Link><Link href="/zwroty">Zwroty</Link>
         </div>
       </div>
       <div><h2>Specyfikacja</h2>
-        <dl>{[['Symbol',variant.symbol||variant.sku],...specs,...(product.catalogPage?[['Katalog 2027','str. '+(product.catalogPages??[product.catalogPage]).join(', ')]]:[])].map(([k,v],i)=><div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+        <dl>{[['Symbol',variant.symbol||variant.sku],...specs].map(([k,v],i)=><div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       </div>
     </div>
   </>

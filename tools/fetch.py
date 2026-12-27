@@ -102,8 +102,8 @@ def section(path):
         if obj.get("@type") == "ItemList":
             links.extend(
                 x["url"][len(ROOT) :]
-                for x in obj["itemListElement"]
-                if x.get("url", "").startswith(ROOT)
+                for x in obj.get("itemListElement", [])
+                if isinstance(x,dict) and x.get("url", "").startswith(ROOT)
             )
     pages = {}
     for href in re.findall(r'href="/([^"]*?page=\d+[^"]*)"', src):

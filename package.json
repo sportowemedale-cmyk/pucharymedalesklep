@@ -7,7 +7,7 @@
     "lib": "lib"
   },
   "scripts": {
-    "test": "tsx tools/test-catalog.ts && tsx tools/sync-test.ts",
+    "test": "tsx tools/test-catalog.ts && tsx tools/test-tryumf-search.ts && tsx tools/sync-test.ts",
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",

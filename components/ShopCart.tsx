@@ -54,15 +54,15 @@ function CartRows({lines,idx,editable=false,compact=false}:{lines:Line[];idx:Ind
   function remove(i:number){cart.replace(lines.filter((_,k)=>k!==i))}
   function later(i:number){
     const id=lines[i].id
-    save('pmFavorites',[id,...read('pmFavorites').filter(s=>s!==id)])
+    save('pmFavoritesT',[id,...read('pmFavoritesT').filter(s=>s!==id)])
   }
   return <div>
     {lines.map((l,i)=>{
       const item=idx.get(l.sku)
       const ok=item&&item.product.id===l.id
-      const title=ok?item.product.name:l.sku
+      const title=ok?item.variant.title||item.product.name:l.sku
       return <article className="sh-cartline" key={i+'-'+l.sku}>
-        {ok?<Link href={productLink(l)} className="sh-tile" onClick={cart.close}><Photo src={item.variant.image} alt={title}/></Link>:<div className="sh-tile"><ShoppingBag/></div>}
+        {ok?<Link href={productLink(l)} className="sh-tile" onClick={cart.close}><Photo src={item.variant.image||item.product.cover} alt={title}/></Link>:<div className="sh-tile"><ShoppingBag/></div>}
         <div className="sh-stack-xs">
           <div className="sh-between">
             {ok?<Link href={productLink(l)} onClick={cart.close}><strong>{title}</strong></Link>:<strong>Produkt wycofany</strong>}
@@ -76,7 +76,7 @@ function CartRows({lines,idx,editable=false,compact=false}:{lines:Line[];idx:Ind
           {ok&&unitPrice(item.variant,l.qty)!==l.price&&<Notice>Cena zmieniła się z „{money(l.price)}” na „{money(unitPrice(item.variant,l.qty))}”.</Notice>}
           <div className="sh-between">
             {editable?<Qty qty={l.qty} min={item?.variant.minQty} step={item?.variant.qtyStep} locked={!!l.personal?.names}
-              setQty={qty=>cart.replace(lines.map((row,k)=>i===k?{...row,qty,price:ok?unitPrice(item.variant,qty):row.price}:row))}/>:<span>{l.qty} szt.</span>}
+              setQty={qty=>cart.replace(lines.map((row,k)=>i===k?{...row,qty,price:ok?unitPrice(item.variant,qty):row.price}:row))}/>:<span>{l.qty} {item?.variant.pack?'opak.':'szt.'}</span>}
             <strong>{l.price===null?'Do wyceny':money(l.price*l.qty)}</strong>
           </div>
           {editable&&ok&&<>
@@ -98,7 +98,7 @@ function CartRows({lines,idx,editable=false,compact=false}:{lines:Line[];idx:Ind
 function Totals({lines}:{lines:Line[]}){
   const amount=total(lines), personalized=lines.some(l=>!!l.personal)
   return <div className="sh-totals sh-stack-xs">
-    <div className="sh-between"><span>Produkty ({lines.reduce((s,l)=>s+l.qty,0)} szt.)</span><strong>{amount===null?'Do wyceny':money(amount)}</strong></div>
+    <div className="sh-between"><span>Produkty ({lines.length} poz.)</span><strong>{amount===null?'Do wyceny':money(amount)}</strong></div>
     {personalized&&<div className="sh-between"><span>Personalizacja</span><span>Do wyceny</span></div>}
     <div className="sh-between"><span>Dostawa</span><span>Do ustalenia</span></div>
     <small>Dodatkowe projekty graficzne i przygotowanie produkcji rozliczamy osobno, zgodnie z opisem produktu. Termin, dostępność i ostateczna kwota wymagają potwierdzenia. W tej wersji nie pobieramy płatności.</small>
@@ -256,7 +256,7 @@ function Checkout({quote,sku}:{quote:boolean;sku?:string}){
       <h2>{lines.length?'Zestawienie produktów':'Twoje zapytanie'}</h2>
       {quote&&!sku&&cart.lines.length>0&&<label className="sh-check"><input type="checkbox" checked={basket} onChange={e=>setBasket(e.target.checked)}/>Dołącz zawartość koszyka</label>}
       {lines.length>0?<><CartRows lines={lines} idx={search.index}/>
-        {single&&!single.personal?.names&&<div className="sh-between">Liczba sztuk <Qty qty={qty??single.qty} min={item?.variant.minQty} step={item?.variant.qtyStep} setQty={change}/></div>}
+        {single&&!single.personal?.names&&<div className="sh-between">{item?.variant.pack?'Liczba opakowań':'Liczba sztuk'} <Qty qty={qty??single.qty} min={item?.variant.minQty} step={item?.variant.qtyStep} setQty={change}/></div>}
         <Totals lines={lines}/>
         <Link className="sh-link" href={single?productLink(single):'/koszyk'}>{single?'Wróć do produktu':'Edytuj koszyk'}</Link>
       </>:<p>Opisz rodzaj nagród, liczbę sztuk i zakres personalizacji. Jeśli masz wybrane produkty, możesz dodać je do koszyka i dołączyć tutaj.</p>}
@@ -324,7 +324,7 @@ function Account(){
             {d.items.map((l,i)=><div key={i} className="sh-row">
               <div className="sh-tile"><Photo src={l.image} alt={l.name}/></div>
               <div className="sh-stack-xs">
-                <strong>{l.name} · {l.qty} szt.</strong>
+                <strong>{l.name} × {l.qty}</strong>
                 <small>{l.sku} · {l.price===null?'Do wyceny':money(l.price*l.qty)}</small>
                 {l.note&&<p className="sh-text">{l.note}</p>}{l.personal&&<TextPreview p={l.personal}/>}
               </div>

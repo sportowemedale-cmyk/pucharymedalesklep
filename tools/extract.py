@@ -68,6 +68,7 @@ def clean(s):
     s = re.sub(
         r"\s*[-–,]?\s*PRODUKCJA (?:DO )?\d+ DNI(?: ROBOCZYCH)?", "", s, flags=re.I
     )
+    s = re.sub(r"\b(srebrno|złoto)\s*[-–]\s*", r"\1-", s, flags=re.I)
     s = re.sub(r"\s+[-–]\s+", " – ", s).strip(" -–")
     if " – " in s:
         a, z = s.split(" – ", 1)
@@ -190,6 +191,8 @@ def format_label(sku, name, spec):
         parts.append("grawer na laminacie")
     elif "bezpośrednim" in method:
         parts.append("grawer bezpośredni")
+    elif "druk luxorjet" in method:
+        parts.append("LuxorJet")
     elif "grawer" in method or "nadruk" in method:
         if "nadruk" in method:
             parts.append("LuxorJet" if "luxorjet" in method else "nadruk")
@@ -277,6 +280,8 @@ def parse(src, path, stamp, private, skipped, seen):
             specs["Kolor"] = re.search(
                 r"\b(?:srebrno|złoto) [a-ząćęłńóśźż]+", label.lower()
             )[0].replace(" ", "-")
+        if "Kolor" not in specs and (m := re.search(r"w kolorze (złoty|srebrny|brązowy)m\b",label.lower())):
+            specs["Kolor"]=m[1]
         if "Kolor" not in specs and (m := re.search(COLORS, label.lower())):
             specs["Kolor"] = m[0]
         if title != label or len(elements) > 1:

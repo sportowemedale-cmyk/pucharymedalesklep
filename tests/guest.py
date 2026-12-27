@@ -46,9 +46,9 @@ with sync_playwright() as pw:
     try:
         p.goto(url + "/produkt/2100", wait_until="networkidle")
         snap("detail")
-        p.locator(".sh-options button").nth(2).click()
+        p.locator(".orderMode button").nth(1).click()
+        p.locator(".sh-options button").nth(1).click()
         assert "2100B" in p.url
-        p.locator(".sh-personalize").click()
         p.locator(".sh-editor textarea").fill("Puchar Testów")
         p.locator('[type="file"][accept*="csv"]').set_input_files(
             {
