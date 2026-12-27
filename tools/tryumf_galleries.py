@@ -28,7 +28,7 @@ def photo_path(url):
 
 def cache_photo(url):
     file = photo_path(url)
-    if file.exists() or stop.is_set():
+    if stop.is_set() or (file.is_file() and file.stat().st_size):
         return
     if not any(url.startswith("https:"+prefix) for prefix in prefixes):
         raise ValueError(url)
@@ -100,7 +100,7 @@ def main():
             links = {x for v in variants for x in [v["image"], *v.get("images", [])] if x}
             links.update(x for p in products for x in p.get("family", []))
             links.update(x for photos in pictures.values() for x in photos)
-            todo = [url for url in links - seen if not photo_path(url).exists()]
+            todo = [url for url in links - seen if not photo_path(url).is_file() or not photo_path(url).stat().st_size]
             print(time.strftime("%X"), "fotografie", len(links), "dodatkowe galerie",len(pictures),
                   "pozostało stron", len(pending), "do pobrania",len(todo), flush=True)
             if todo and not args.metadata:
@@ -115,7 +115,7 @@ def main():
     missing = [v["source"] for v, _ in pending.values()]
     (CACHE.parent / "tryumf-missing-galleries.json").write_text(json.dumps(missing))
     if not args.metadata:
-        assert all(photo_path(url).exists() for url in links), "Nie wszystkie pliki są zapisane lokalnie"
+        assert all(photo_path(url).is_file() and photo_path(url).stat().st_size for url in links), "Nie wszystkie pliki są zapisane lokalnie"
 
 
 if __name__ == "__main__":

@@ -15,8 +15,11 @@ cdn=set()
 def image(url):
     if not url:return ''
     name=hashlib.sha256(url.encode()).hexdigest()[:16]+'.webp'
-    if (photos/name).exists():
-        if not (output/name).exists():shutil.copyfile(photos/name,output/name)
+    if (photos/name).is_file() and (photos/name).stat().st_size:
+        if not (output/name).is_file() or (output/name).stat().st_size!=(photos/name).stat().st_size:
+            temp=(output/name).with_suffix('.part')
+            shutil.copyfile(photos/name,temp)
+            temp.replace(output/name)
         local.add(url)
         return '/produkty/'+name
     cdn.add(url)

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {existsSync} from 'node:fs'
+import {statSync} from 'node:fs'
 import {changedLines,indexProducts,unitPrice,validQty} from '../lib/shopCommon'
 import {search,navigation,products} from '../lib/catalog'
 async function check(){
@@ -41,7 +41,7 @@ async function check(){
  assert.equal(all.filter(p=>p.family?.length).length,312)
  assert.equal(option('3163B').images?.length,2)
  assert.equal(all.filter(p=>!p.cover&&!p.variants.some(v=>v.image)).length,5)
- for(const path of paths)assert.ok(path.startsWith('/produkty/')&&existsSync('public'+path),path)
+ for(const path of paths)assert.ok(path.startsWith('/produkty/')&&statSync('public'+path).size>0,path)
  assert.equal(search(all,{q:'2100B'}).products[0].price,34990)
  assert.equal(search(all,{kategoria:'Wyprzedaż'}).count,365)
  assert.equal(search(all,{kategoria:'Produkty z usługą'}).count,250)
