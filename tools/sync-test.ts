@@ -35,6 +35,12 @@ async function main(){
   const exported=stage(await getAdminState(),csv(products.slice(0,1000)),'Test')
   assert.deepEqual(exported.errors,[])
   assert.equal(exported.updated,0)
+  const reviewHeader='sku;retail_gross_pln;orientacyjna_brutto_pln_za_sztuke\n'
+  const testReview=stage(await getAdminState(),reviewHeader+v.sku+';;134,21','Test')
+  assert.equal(testReview.updated,0)
+  assert.equal(testReview.hasPrices,false)
+  const manual=stage(await getAdminState(),reviewHeader+v.sku+';154,00;134,21','Test')
+  assert.equal(manual.updated,1)
   await view(401)
   await send({action:'login',key:process.env.ADMIN_EDITOR_TOKEN})
   await send({action:'preview',revision:0,csv:'sku\n1'},403)

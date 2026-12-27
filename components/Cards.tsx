@@ -6,11 +6,12 @@ import {Favorite,read,save,useFavorites} from './Favorite'
 import {Photo} from './Photo'
 import {type CardData,money,productLink} from '../lib/common'
 export function Cards({items}:{items:CardData[]}){
+ const [hover,hoverOn]=useState('')
  const [active,view]=useState<CardData>(),ref=useRef<HTMLDialogElement>(null)
  useEffect(()=>{if(active)ref.current?.showModal()},[active])
- return <div className="cards">{items.map(p=><article key={p.id} className="productCard">
+ return <div className="cards">{items.map(p=><article key={p.id} className="productCard" onMouseEnter={()=>hoverOn(p.id)} onMouseLeave={()=>hoverOn('')}>
   <Link href={productLink(p.id,p.sku)} prefetch={false}>
-   <div className="cardPhoto"><Photo src={p.image} alt={p.name}/>{p.second&&<Photo className="second" src={p.second} alt=""/>}{p.isNew&&<span className="tag">Nowość</span>}</div>
+   <div className="cardPhoto"><Photo src={p.image} alt={p.name}/>{hover===p.id&&p.second&&<Photo className="second" src={p.second} alt=""/>}{p.isNew&&<span className="tag">Nowość</span>}</div>
    <small>{p.sku} {p.count>1?' · Warianty: '+p.count:''}</small><h3>{p.name}</h3>
    <div className="cardStatus">{p.availability?.startsWith('Brak')?'Brak u dostawcy':'Dostępność do potwierdzenia'}</div><div className="price">{money(p.price)} <ChevronRight size={17}/></div>
   </Link>

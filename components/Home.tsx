@@ -1,6 +1,7 @@
 'use client'
 import {useRef,useState} from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import {ArrowRight,ChevronLeft,ChevronRight,PenLine,Expand,X} from 'lucide-react'
 import {type CardData,catPath} from '../lib/common'
 import {Cards} from './Cards'
@@ -13,7 +14,7 @@ export function Hero({title,description}:{title?:string;description?:string}){
   {k:'Dla firm i klubów',title:'Wyróżnij',gold:'swój zespół.',d:'Podziękuj zawodnikom, trenerom i partnerom.\nZaprojektuj statuetkę z osobistą dedykacją.',img:'category-statuettes-560',link:catPath('Statuetki'),cta:'Zobacz statuetki',alt:'Statuetki ze złotymi detalami'}]
  const s=slides[n]
  return <section className={'pmHero slide'+n} aria-label="Kolekcje nagród">
- <div className="heroBound"><img className="heroPhoto" key={s.img} src={'/firma/'+s.img+'.webp'} fetchPriority="high" alt={s.alt}/></div>
+ <div className="heroBound"><Image loading="eager" width={n===0?1672:560} height={n===0?941:700} sizes="(max-width:760px) 100vw, 62vw" className="heroPhoto" key={s.img} src={'/firma/'+s.img+'.webp'} fetchPriority="high" alt={s.alt}/></div>
  <div className="wrap heroContent">
   <div key={s.k} className="heroCopy" aria-live="polite">
    <div className="eyebrow">{s.k}</div>

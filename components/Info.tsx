@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import {ArrowRight} from 'lucide-react'
 import {addr,email,map} from '../lib/common'
-export function Workshop(){return <section className="wrap pmSection workshop"><img src="/firma/category-trophies-560.webp" alt="Puchary i personalizowane trofea" loading="lazy"/><div><div className="eyebrow">Jastrzębie-Zdrój</div><h2>Twoja treść na nagrodzie</h2><p>Imię zawodnika, logo klubu, wynik biegu. W pracowni przy ul. Gagarina 100 dobieramy metodę znakowania do powierzchni nagrody. Wybierz model i sprawdź układ tekstu przed wyceną.</p><Link className="pmBtn" href="/personalizacja">Poznaj możliwości <ArrowRight/></Link></div></section>}
+export function Workshop(){return <section className="wrap pmSection workshop"><img width="560" height="700" src="/firma/category-trophies-560.webp" alt="Puchary i personalizowane trofea" loading="lazy"/><div><div className="eyebrow">Jastrzębie-Zdrój</div><h2>Twoja treść na nagrodzie</h2><p>Imię zawodnika, logo klubu, wynik biegu. W pracowni przy ul. Gagarina 100 dobieramy metodę znakowania do powierzchni nagrody. Wybierz model i sprawdź układ tekstu przed wyceną.</p><Link className="pmBtn" href="/personalizacja">Poznaj możliwości <ArrowRight/></Link></div></section>}
 export function FAQ({text}:{text?:string}){
  const faq=text?text.split('\n').map(l=>l.split('|')):[
  ['Jak przygotować grawer?','Wybierz produkt, a następnie wpisz tekst personalizacji. Najczęściej wystarczą nazwa zawodów, miejsce i data. Przed produkcją trzeba sprawdzić, czy napis zmieści się na wybranym modelu.'],

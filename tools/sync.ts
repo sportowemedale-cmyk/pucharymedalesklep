@@ -55,6 +55,9 @@ export function stage(state:CatalogState,text:string,origin:string):ImportReport
   const parsed=Papa.parse<Record<string,string>>(text,{header:true,skipEmptyLines:'greedy',transformHeader:h=>h.trim().toLowerCase(),transform:v=>v.trim(),delimitersToGuess:[';',',','\t']})
   if(parsed.errors.length||!parsed.meta.fields?.includes('sku')||!parsed.data.length)
     throw new StoreError('Sprawdź nagłówki, separator i kolumnę sku. Każdy wiersz musi mieć tyle samo pól.')
+  // A review export can only supply the explicit approval column, never its reference amount.
+  const ownerReview=parsed.meta.fields.includes('orientacyjna_brutto_pln_za_sztuke')
+  if(ownerReview&&!parsed.meta.fields.includes('retail_gross_pln'))throw new StoreError('Brak kolumny retail_gross_pln.')
   const products=allProducts(state)
   const byId=new Map(products.map(p=>[p.id,p]))
   const bySku=new Map<string,Product>()
@@ -67,7 +70,7 @@ export function stage(state:CatalogState,text:string,origin:string):ImportReport
   for(const [i,raw] of parsed.data.entries()){
     if(report.errors.length>=50)break
     try{
-      const input=rowSchema.safeParse(raw)
+      const input=rowSchema.safeParse(ownerReview?{sku:raw.sku,retail_gross_pln:raw.retail_gross_pln}:raw)
       if(!input.success)throw new StoreError('Nieprawidłowe kolumny lub dane w polu '+(input.error.issues[0]?.path.join('.')||'nagłówka'))
       const row=input.data
       const k=key(row.sku)

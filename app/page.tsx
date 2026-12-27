@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import Image from 'next/image'
 import {ArrowRight,ArrowUpRight} from 'lucide-react'
 import {Hero,Featured,Gallery} from '../components/Home'
 import {FAQ,Workshop} from '../components/Info'
@@ -15,9 +16,9 @@ export default async function Home(){
  return <main>
  <Hero title={cms.heroTitle} description={cms.heroDescription}/>
  <section className="wrap catSection"><div className="sectionTop"><h2>Kategorie produktów</h2><Link className="pmMore" href="/katalog">Wszystkie produkty <ArrowRight/></Link></div>
- <div className="categoryGrid">{cats.map(({name})=><Link key={name} href={catPath(name)}><img alt={name} src={categoryPaths[name]?'/kategorie/'+categoryPaths[name]+'.jpg':data.find(p=>p.category===name)?.variants[0].image}/><span>{name}<ArrowUpRight size={17}/></span></Link>)}</div></section>
+ <div className="categoryGrid">{cats.map(({name})=><Link key={name} href={catPath(name)}><Image alt={name} src={'/kategorie/'+categoryPaths[name]+'.jpg'} sizes="(max-width:760px) 25vw, 155px" width={200} height={200} fetchPriority="low"/><span>{name}<ArrowUpRight size={17}/></span></Link>)}</div></section>
  <Featured sections={{Polecane:sort([...data.filter(p=>p.featured),...picks,...data]),Nowości:sort(data.filter(p=>p.isNew)),Bestsellery:sort(data.filter(p=>p.bestseller))}}/>
- <section className="pmBand"><div className="wrap"><div><div className="eyebrow">Dla organizatorów</div><h2>Skompletuj nagrody na zawody</h2><p>Podaj liczbę konkurencji i miejsc na podium. Dobierzemy liczbę pucharów, medali i dyplomów.</p><Link className="pmBtn gold" href="/zestaw">Stwórz zestaw <ArrowRight/></Link></div><img loading="lazy" alt="Zestaw nagród dla zawodników" src="/firma/gallery-showcase-800.webp"/></div></section>
+ <section className="pmBand"><div className="wrap"><div><div className="eyebrow">Dla organizatorów</div><h2>Skompletuj nagrody na zawody</h2><p>Podaj liczbę konkurencji i miejsc na podium. Dobierzemy liczbę pucharów, medali i dyplomów.</p><Link className="pmBtn gold" href="/zestaw">Stwórz zestaw <ArrowRight/></Link></div><img width="800" height="450" loading="lazy" alt="Zestaw nagród dla zawodników" src="/firma/gallery-showcase-800.webp"/></div></section>
  <section className="wrap pmSection"><div className="sectionTop"><h2>Wybierz dyscyplinę</h2><Link className="pmMore" href="/dyscypliny">Wszystkie <ArrowRight/></Link></div><div className="sportLinks">{['Piłka nożna','Siatkówka','Koszykówka','Biegi','Pływanie','Kolarstwo','Tenis ziemny','Szachy'].filter(s=>sport.includes(s)).map(s=><Link key={s} href={'/katalog?sport='+encodeURIComponent(s)}>{s}<ArrowUpRight size={17}/></Link>)}</div></section>
  <Workshop/><Gallery/><FAQ text={cms.faq}/>
  </main>

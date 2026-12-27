@@ -128,7 +128,7 @@ function ImportForm({send,disabled,preview}:{send:Send;disabled:boolean;preview:
       <h2>Aktualizacja katalogu</h2>
       <a className="pa-btn" download="szablon.csv" href={'data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF'+template)}><Download size={16}/>Pobierz szablon</a>
     </div>
-    <p>Wgraj CSV w kodowaniu UTF-8 do 3 MB. Dla istniejących pozycji wystarczy kolumna sku oraz zmieniane pola. Puste komórki zachowują poprzednie wartości. Import nie usuwa brakujących produktów.</p>
+    <p>Wgraj CSV w kodowaniu UTF-8 do 3 MB. Dla istniejących pozycji wystarczy kolumna sku oraz zmieniane pola. Puste komórki zachowują poprzednie wartości. Import nie usuwa brakujących produktów. W pliku przeglądu cen uzupełnij wyłącznie zatwierdzone kwoty w kolumnie retail_gross_pln. Kolumna orientacyjna jest ignorowana.</p>
     <label className="pa-file"><FileUp size={20}/> Wybierz plik CSV<input type="file" accept=".csv,text/csv" disabled={loading} onChange={async event=>{
       setError('');setReport(undefined)
       const file=event.target.files?.[0]

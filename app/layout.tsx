@@ -1,6 +1,6 @@
 import type {Metadata} from 'next'
 import '@fontsource-variable/manrope'
-import '@fontsource-variable/inter'
+
 import './global.css'
 import {Shell} from '../components/Header'
 import {Footer} from '../components/Footer'

@@ -1,6 +1,6 @@
 :root{--ink:#111;--gold:#886425;--line:#e6e5e2;--paper:#f7f7f5;--heading:'Manrope Variable',sans-serif}
 *{box-sizing:border-box}
-html{scroll-padding-top:115px}body{margin:0;color:var(--ink);font:15px/1.5 'Inter Variable',Arial,sans-serif;-webkit-font-smoothing:antialiased}
+html{scroll-padding-top:115px}body{margin:0;color:var(--ink);font:15px/1.5 'Manrope Variable',Arial,sans-serif;-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4,p{margin:0}h1,h2,h3,h4{font-family:var(--heading);line-height:1.18;letter-spacing:-.035em;font-weight:780}h1{font-size:clamp(31px,3vw,48px)}h2{font-size:clamp(26px,2.4vw,36px)}h3{font-size:20px}
 a{color:inherit;text-decoration:none}button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;background:none;padding:0;border:0}svg{flex-shrink:0;vertical-align:middle;stroke-width:1.75}button:disabled{opacity:.55;cursor:default}
 a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #aa7927;outline-offset:3px}
@@ -46,3 +46,4 @@ img{max-width:100%}dialog{border:none;padding:0;color:inherit}dialog::backdrop{b
 @media(max-width:850px){.setGrid{grid-template-columns:1fr}.setRow{grid-template-columns:54px minmax(0,1fr) 63px;gap:10px}.setRow img{width:54px;height:86px}.setStyles button{font-size:12px;padding:10px 6px}.setStyles{gap:7px}.setForm .setFields{gap:12px}}
 @media print{.setChecks button,.buildSet button:not([aria-pressed=true]),.setForm button{display:none}.setRow{break-inside:avoid}.setGrid{display:block}.setForm{grid-template-columns:1fr 1fr}.setFields{grid-column:span 2;grid-template-columns:repeat(3,1fr)}}
 .cardStatus{color:#656565;font-size:12px;margin-top:auto;margin-bottom:6px}.productCard .price{margin-top:0}.productCard .peek{bottom:auto;top:58px}.productCard .peek:hover{color:#886425}.productCard .cardPhoto:has(.noimage) .noimage{padding:10px;text-align:center}.productCard h3{margin-bottom:8px}.info p a{overflow-wrap:anywhere}
+.pmBand img,.workshop img{height:auto}.workshop img{aspect-ratio:1.55}.heroPhoto{max-width:none}
