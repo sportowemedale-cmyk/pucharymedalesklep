@@ -11,4 +11,8 @@ export type Product = {
  subcategory:string; variants:Variant[]; // minimum 1
  description?:string; sport?:string; isNew?:boolean; bestseller?:boolean; featured?:boolean; source?:string; updated?:string
 }
-export type Line={id:string; sku:string; qty:number; price:number|null; note?:string; personal?:unknown}
+export type Personal = {
+  method:string; text:string; names?:string[]; font:string; align:'left'|'center'|'right'
+  logo?:string // obraz PNG do lokalnego podglądu, nie opuszcza przeglądarki
+}
+export type Line={id:string; sku:string; qty:number; price:number|null; note?:string; personal?:Personal}
