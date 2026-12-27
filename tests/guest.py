@@ -87,13 +87,14 @@ with sync_playwright() as pw:
         snap("account")
         assert "Brąz" in p.locator(".sh-record").first.text_content()
         p.goto(url + "/wycena", wait_until="networkidle")
-        for k, v in dict(
-            person="Test",
-            mail="test@example.com",
-            event="Liga",
-            product="Medale",
-            amount="33",
-        ).items():
+        quote = {
+            "person": "Test",
+            "mail": "test@example.com",
+            "event": "Liga",
+            "product": "Medale",
+            "amount": "33",
+        }
+        for k, v in quote.items():
             p.locator("[name=" + k + "]").fill(v)
         p.locator(".sh-order input[type=checkbox]").check()
         button("Zapisz zapytanie testowe")
