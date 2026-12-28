@@ -3,15 +3,15 @@ import Link from 'next/link'
 import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {usePathname,useRouter} from 'next/navigation'
 import {useCompared} from './Compare'
-import {Phone,Mail,Search,UserRound,Heart,ShoppingCart,ChevronDown,Menu,X,ChevronRight,Scale,Clock3,ArrowRight,LayoutGrid} from 'lucide-react'
-import {type CardData,type NavGroup,catPath,email,categoryPaths,productLink,money} from '../lib/common'
+import {Search,UserRound,Heart,ShoppingBag,ChevronDown,Menu,X,ChevronRight,Scale,Clock3,ArrowRight} from 'lucide-react'
+import {type CardData,type NavGroup,catPath,categoryPaths,productLink,money} from '../lib/common'
 import {Photo} from './Photo'
 import {read,save,useFavorites} from './Favorite'
 import {MiniCart,ShopProvider,useCart} from './Shop'
 export function Logo({dark=false}:{dark?:boolean}){
  return <Link href="/" className={'pmLogo '+(dark?'dark':'')} aria-label="Puchary i Medale – strona główna"><img alt="Puchary i Medale" src="/firma/brand-logo-transparent.webp" width="216" height="72"/>{!dark&&<img aria-hidden alt="" src="/firma/brand-logo-transparent.webp" width="216" height="72"/>}</Link>
 }
-function SearchField(){
+function SearchField({close}:{close:()=>void}){
  const [q,set]=useState(''),[active,show]=useState(false),[items,fill]=useState<CardData[]|null>(null),[recent,remember]=useState<string[]>([]),router=useRouter()
  const ref=useRef<HTMLFormElement>(null)
  useEffect(()=>{const close=(e:PointerEvent)=>{if(!ref.current?.contains(e.target as Node))show(false)};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close)},[])
@@ -24,7 +24,7 @@ function SearchField(){
  },[q,active])
  function visit(term:string,link?:string){
   if(term.trim())save('pmSearch',[term,...recent.filter(x=>x!==term)].slice(0,6))
-  show(false); set('');router.push(link||'/katalog?q='+encodeURIComponent(term))
+  show(false);close(); set('');router.push(link||'/katalog?q='+encodeURIComponent(term))
  }
  return <form ref={ref} className="pmSearch" role="search" onSubmit={e=>{e.preventDefault();visit(q.trim())}} onKeyDown={e=>{if(e.key==='Escape')show(false)}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))show(false)}}>
   <input aria-label="Szukaj produktów" placeholder="Szukaj w sklepie po nazwie lub symbolu" value={q} maxLength={100} onChange={e=>{set(e.target.value);show(true)}} onFocus={()=>show(true)}/>
@@ -44,47 +44,47 @@ function Top({nav,sport,notice}:{nav:NavGroup[];sport:string[];notice?:string}){
  const count=lines.reduce((n,x)=>n+x.qty,0)
  const navRef=useRef<HTMLElement>(null)
  const [mobile,setMobile]=useState(false)
+ const search=useRef<HTMLDialogElement>(null)
+ const [queryOpen,setQueryOpen]=useState(false)
+ useEffect(()=>{if(queryOpen){search.current?.showModal();search.current?.querySelector('input')?.focus()}else search.current?.close()},[queryOpen])
  useEffect(()=>{
  const hide=(e:PointerEvent)=>{if(!navRef.current?.contains(e.target as Node))toggle('')}
  const key=(e:KeyboardEvent)=>{if(e.key==='Escape')toggle('')}
  document.addEventListener('pointerdown',hide);document.addEventListener('keydown',key)
  return ()=>{document.removeEventListener('pointerdown',hide);document.removeEventListener('keydown',key)}
  },[])
- useEffect(()=>{toggle('');setMobile(false)},[path])
+ useEffect(()=>{toggle('');setMobile(false);setQueryOpen(false)},[path])
  useEffect(()=>{if(mobile)drawer.current?.showModal();else drawer.current?.close()},[mobile])
  const groups=[...nav,...(sport.length?[{name:'Dyscypliny',items:sport}]:[])]
  const current=groups.find(n=>n.name===menu)
- const tabs=['Puchary','Statuetki','Statuetki szklane','Dyplomy','Medale','Dyscypliny','Akcesoria','Produkty z usługą','Wyprzedaż']
- const shortcuts=<><Link href="/katalog?sekcja=nowosci">Nowości</Link><Link href="/katalog?sekcja=bestsellery">Bestsellery</Link><Link href="/katalog?sekcja=best-price">Best Price</Link></>
  const groupHref=(n:string,s?:string)=>n==='Dyscypliny'?s?'/katalog?sport='+encodeURIComponent(s):'/dyscypliny':catPath(n,s)
  return <>
- <div className="topline"><div className="wrap">
-  <a href="tel:+48667281723"><Phone/>667 281 723</a><a href={'mailto:'+email}><Mail/>{email}</a>
-  <span className="seal">{notice||'Sklep testowy'}</span><Link href="/zestaw">Zestaw na zawody</Link><Link href="/personalizacja">Personalizacja</Link><Link href="/kontakt">Kontakt</Link>
- </div></div>
- <header className="pmHead"><div className="wrap">
-  <button type="button" aria-label="Otwórz menu" className="mobileToggle" onClick={()=>setMobile(true)}><Menu/></button>
-  <Logo/><div className="searchWrap"><SearchField/><div className="shortcuts">{shortcuts}</div></div>
-  <div className="pmActions">
-   <Link aria-label="Porównanie" href="/porownanie"><Scale/>{compared.length>0&&<i>{compared.length}</i>}<span>Porównaj</span></Link>
-   <Link aria-label="Moje konto" href="/konto"><UserRound/><span>Konto</span></Link>
-   <Link aria-label="Ulubione" href="/ulubione"><Heart/>{favorite.length>0&&<i>{favorite.length}</i>}<span>Ulubione</span></Link>
-   <button aria-label={'Koszyk, liczba sztuk '+count} onClick={open}><ShoppingCart/><i>{count}</i><span>Koszyk{count>0&&lines.every(l=>l.price!=null)&&<small>{money(lines.reduce((a,l)=>a+l.qty*l.price!,0))}</small>}</span></button>
-  </div>
- </div></header><div className="mobileLinks">{shortcuts}<Link href={catPath('Wyprzedaż')}>Wyprzedaż</Link></div>
- <nav ref={navRef} aria-label="Kategorie" className="pmNav" onMouseLeave={()=>toggle('')} onClick={e=>{if((e.target as Element).closest('a'))toggle('')}}>
-  <div className="wrap navRow">
-   <Link className="navStart" onMouseEnter={()=>toggle('Wszystko')} href="/katalog"><LayoutGrid size={17}/>Katalog</Link>
-   {tabs.map(name=><div key={name} onMouseEnter={()=>toggle(name)} className={(menu===name?'active ':'')+(name==='Wyprzedaż'?'saleTab':'')}><Link href={groupHref(name)}>{name}</Link><button aria-expanded={menu===name} aria-label={'Rozwiń '+name} onClick={()=>toggle(menu===name?'':name)}><ChevronDown size={13}/></button></div>)}
-  </div>
+ {notice&&<div className="shopNews">{notice}</div>}
+ <header className="studioHead"><div className="wrap headRow">
+ <button aria-label="Otwórz menu" className="studioMenu" onClick={()=>setMobile(true)}><Menu/></button>
+ <Logo dark/>
+ <nav ref={navRef} aria-label="Kategorie" onMouseLeave={()=>toggle('')} onClick={e=>{if((e.target as Element).closest('a'))toggle('')}}>
+ <div onMouseEnter={()=>toggle('Wszystko')}><Link href="/katalog">Sklep</Link><button aria-label="Rozwiń sklep" aria-expanded={!!menu} onClick={()=>toggle(menu?'':'Wszystko')}><ChevronDown size={14}/></button></div>
+ {['Puchary','Medale','Statuetki'].map(n=><Link key={n} href={groupHref(n)} onMouseEnter={()=>toggle(n)}>{n}</Link>)}
+ {['Personalizacja','Realizacje','Kontakt'].map(n=><Link key={n} onMouseEnter={()=>toggle('')} href={'/'+n.toLowerCase()}>{n}</Link>)}
   {menu==='Wszystko'&&<div className="mega allMenu"><div className="wrap">{groups.map(g=><Link key={g.name} href={groupHref(g.name)}>{categoryPaths[g.name]&&<img alt="" src={categoryPaths[g.name]}/>}{g.name}</Link>)}</div></div>}
   {current&&<div className="mega"><div className="wrap"><div><h3>{menu}</h3><Link className="pmMore" href={groupHref(menu)}>Zobacz wszystkie <ArrowRight size={16}/></Link></div><div className="subLinks">{current.items.map(s=><Link key={s} href={groupHref(menu,s)}>{s}</Link>)}{menu==='Medale'&&<Link href={catPath('Wstążki')}>Wstążki do medali</Link>}{['Statuetki','Akcesoria'].includes(menu)&&nav.some(n=>n.name==='Figurki')&&<Link href="/katalog?kategoria=Figurki">Figurki</Link>}</div><img src={categoryPaths[menu]||categoryPaths.Figurki} alt=""/></div></div>}
  </nav>
+ <div className="pmActions">
+ <button aria-label="Szukaj produktów" onClick={()=>setQueryOpen(true)}><Search/></button>
+ {compared.length>0&&<Link aria-label="Porównanie" href="/porownanie"><Scale/><i>{compared.length}</i></Link>}
+ <Link aria-label="Ulubione" href="/ulubione"><Heart/>{favorite.length>0&&<i>{favorite.length}</i>}</Link>
+ <Link aria-label="Moje konto" href="/konto"><UserRound/></Link>
+ <button aria-label={'Koszyk, liczba sztuk '+count} onClick={open}><ShoppingBag/><i>{count}</i></button>
+ </div></div></header>
+ <dialog className="instant" aria-label="Wyszukiwarka" ref={search} onClose={()=>setQueryOpen(false)} onClick={e=>{if(e.target===search.current||(e.target as Element).closest('a'))setQueryOpen(false)}}>
+ <div onSubmit={()=>setQueryOpen(false)}><SearchField close={()=>setQueryOpen(false)}/><button onClick={()=>setQueryOpen(false)} aria-label="Zamknij"><X/></button></div>
+ </dialog>
  <dialog ref={drawer} className="mobileNav" onClose={()=>setMobile(false)} onClick={e=>{if(e.target===drawer.current||(e.target as Element).closest('a'))setMobile(false)}}>
  <div><div className="sectionTop"><Logo/><button aria-label="Zamknij menu" onClick={()=>setMobile(false)}><X/></button></div>
  <Link href="/katalog">Wszystkie produkty <ChevronRight/></Link>
  {groups.map(n=><details key={n.name}><summary>{n.name}<ChevronDown size={16}/></summary><Link href={groupHref(n.name)}>Wszystkie</Link>{n.items.map(s=><Link key={s} href={groupHref(n.name,s)}>{s}</Link>)}</details>)}
- <Link href="/porownanie">Porównanie produktów</Link><Link href="/personalizacja">Personalizacja</Link><Link href="/zestaw">Skompletuj zestaw</Link><Link href="/dla-firm-i-klubow">Dla firm i klubów</Link><Link href="/konto">Konto</Link><Link href="/kontakt">Kontakt</Link></div></dialog>
+ <Link href="/realizacje">Realizacje</Link><Link href="/ulubione">Ulubione</Link><Link href="/porownanie">Porównanie produktów</Link><Link href="/personalizacja">Personalizacja</Link><Link href="/zestaw">Skompletuj zestaw</Link><Link href="/dla-firm-i-klubow">Dla firm i klubów</Link><Link href="/konto">Konto</Link><Link href="/kontakt">Kontakt</Link></div></dialog>
  {opened&&<MiniCart close={close}/>}</>
 }
 export function Shell({children,...props}:{children:ReactNode;nav:NavGroup[];sport:string[];notice?:string}){

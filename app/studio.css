@@ -1,0 +1,95 @@
+:root, body .sh{--heading:'Inter Variable',Arial,sans-serif;--gold-fill:#e3c47c;--gold-hover:#f2d594;--brand:#80601a;--paper:#f7f7f5;--ink:#151516}
+body{font-family:var(--heading)}
+.wrap{width:min(89%,1540px)}
+h1,h2,h3{font-weight:620;letter-spacing:-.043em}
+.shopNews{text-align:center;background:#e5cc91;color:black;padding:5px;font-size:13px}
+.studioHead{position:sticky;top:0;background:#080808fa;z-index:39;color:#fff;border-bottom:1px solid #ffffff21;backdrop-filter:blur(16px)}
+.headRow,.studioHead nav,.studioHead nav>div:first-child,.studioHead nav>a,.studioHead nav>div:first-child a{display:flex;align-items:center}
+.headRow{justify-content:space-between;height:clamp(74px,5.9vw,95px);gap:22px}
+.studioHead .pmLogo{width:clamp(157px,12.25vw,205px)}
+.studioMenu{display:none}
+.studioHead nav{height:100%;gap:clamp(18px,2.1vw,41px);font-size:clamp(13px,1vw,16px);font-weight:480}
+.studioHead nav>div:first-child,.studioHead nav>a,.studioHead nav>div:first-child a{height:100%;gap:5px}
+.studioHead :is(a,button):hover{color:#ebcc83}
+.studioHead .mega{color:#171717}
+.studioHead .mega a:hover{color:#89651a}
+.studioHead .pmActions{gap:clamp(16px,1.65vw,32px);margin-right:6px}
+.studioHead .pmActions svg{width:22px;height:22px;stroke-width:1.6}
+.studioHead .pmActions>*{display:flex;justify-content:center;height:42px}
+.studioHead .pmActions i{top:3px;left:62%;font-size:10px;line-height:16px;min-width:16px}
+.instant{width:min(750px,95vw);background:white;margin:10vh auto auto;border-radius:16px;overflow:visible}
+.instant>div{display:flex;align-items:center;gap:14px;padding:22px}
+.instant .pmSearch{min-width:0;height:52px;font-size:16px}
+.instant .suggest{top:calc(100% + 10px);box-shadow:0 12px 30px #0001}
+.instant .suggest button{overflow-wrap:anywhere}
+.instant::backdrop{background:#0009;backdrop-filter:blur(4px)}
+.campaign{position:relative;isolation:isolate;background:#000;color:white;overflow:hidden}
+.keyVisual{position:absolute;height:102%;width:100%;inset:-1% 0;object-fit:cover;object-position:30% center;z-index:-3;transform:translateY(var(--dy,0));transition:transform .65s ease-out}
+.scene0 .keyVisual{width:93%;left:7%;object-position:19% center}
+.campaign:before,.campaign:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1}
+.campaign:before{background:linear-gradient(90deg,black 2%,#000b 33%,transparent 60%),linear-gradient(0deg,#0006,transparent 23%)}
+.scene0:before{background:linear-gradient(90deg,#000 6%,#0000 17%,#0000 37%,#0005 46%,#0000 62%),linear-gradient(0deg,#0006,transparent 19%)}
+.campaign:after{background:radial-gradient(ellipse at var(--beam,78%) 25%,#ffdfa817,transparent 34%);mix-blend-mode:screen;z-index:-2}
+.stage{display:flex;align-items:center;position:relative;min-height:clamp(528px,42.4vw,790px);padding:56px 0 94px}
+.pitch{width:54%;animation:rise .55s both}
+.partner{display:inline-flex;align-items:center;gap:12px;color:#e3c47c;font-size:clamp(10px,.8vw,14px);font-weight:600;letter-spacing:.155em;text-transform:uppercase;margin-bottom:clamp(19px,1.6vw,32px)}
+.pitch h1{font-size:clamp(60px,5.63vw,105px);line-height:1.04;letter-spacing:-.065em;font-weight:580;text-wrap:balance}
+.pitch em{font-family:'Playfair Display Variable',Georgia,serif;font-weight:460;font-size:.98em;letter-spacing:-.055em;line-height:1.13;color:#e4c57f;background:linear-gradient(103deg,#c59d4e,#f9e3ac 45%,#d1ab5b);background-clip:text;-webkit-text-fill-color:transparent;padding-right:.09em}
+.pitch p{font-weight:400;font-size:clamp(16px,1.23vw,21px);line-height:1.58;color:#d0d0d2;max-width:25.5em;margin:clamp(21px,1.85vw,33px) 0 clamp(28px,2.25vw,40px);text-wrap:pretty;letter-spacing:-.012em}
+.ctaPair,.ctaPair a,.stageControls,.stageControls button,.modelOpen,.collections .sectionTop a,.studioTiles span{display:flex;align-items:center;gap:12px}
+.ctaPair a,.modelOpen,.stageControls>button{justify-content:center;border:1px solid #ffffff63;border-radius:99px;transition:background .22s,transform .22s,color .22s}
+.ctaPair a{font-size:clamp(14px,1vw,17px);padding:0 25px;min-height:clamp(50px,3.8vw,62px);font-weight:540;letter-spacing:-.02em}
+.ctaPair a:first-child{color:#100e08;border-color:transparent;background:linear-gradient(110deg,#f1d99f,#d5af5d);font-weight:610;gap:18px}
+.ctaPair a:hover,.stageControls>button:hover,.modelOpen:hover{background:#fff;color:#111;transform:translateY(-2px)}
+.stageControls{position:absolute;bottom:clamp(25px,2.5vw,46px);left:0;right:0;font-size:12px;gap:10px;font-weight:530;letter-spacing:.05em}
+.stageControls>button:not(.modelOpen){width:40px;height:40px}
+.stageControls>button svg{width:19px}
+.stageControls>span:first-of-type{margin-left:14px}
+.stageControls>span:last-of-type{color:#b4b4b4}
+.stageControls>div{display:flex;gap:0}
+.stageControls>div button{height:34px;width:clamp(24px,2.6vw,50px)}
+.stageControls>div button:before{content:'';width:100%;height:2px;background:#ffffff42}
+.stageControls>div button[aria-current=true]:before{background:#ebc879}
+.modelOpen{font-size:13px;padding:10px 17px;font-weight:500;gap:9px}
+.stageControls>.modelOpen{margin-left:auto;background:#1117;backdrop-filter:blur(14px);color:#fff;border-color:#fff6}
+.stageControls>.modelOpen:hover{background:#111}
+.visualPanel .modelOpen{border-color:#ccc;margin:14px auto}
+.collections{padding:clamp(38px,3.5vw,72px) 0 0}
+.collections .sectionTop{margin-bottom:clamp(21px,1.9vw,33px)}
+.collections h2,.picks h2{font-size:clamp(30px,2.6vw,49px)}
+.collections .sectionTop a{font-size:14px;font-weight:540}
+.collections .sectionTop a:hover{text-decoration:underline}
+.studioTiles{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(13px,1.35vw,25px)}
+.studioTiles div{overflow:hidden;border-radius:16px;background:#eeeae7}
+.studioTiles img{width:100%;height:auto;display:block;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.studioTiles a:hover img{transform:scale(1.07)}
+.studioTiles span{justify-content:space-between;font-size:clamp(16px,1.3vw,23px);font-weight:570;letter-spacing:-.035em;margin:15px 3px}
+.studioTiles a:hover span{color:var(--brand)}
+.collections .helpLine{margin-top:32px}
+.pmBtn,.sh .sh-btn{border-radius:24px}
+@media(min-width:2000px){.scene0 .keyVisual{width:85%;left:15%}.scene0:before{background:linear-gradient(90deg,black 15%,transparent 36%)}}
+@media(max-width:1150px){.headRow{width:94%}.studioHead nav{gap:14px}.studioHead .pmActions{gap:15px}.ctaPair a{padding:0 18px;font-size:13px}.stage{min-height:490px}.scene0 .keyVisual{width:100%;left:0;object-position:left}.scene0:before{background:linear-gradient(90deg,#000 0%,#000c 42%,transparent 70%)}.pitch h1{font-size:5.8vw}}
+@media(max-width:1000px){.studioHead nav{display:none}.studioMenu{display:block}.headRow{height:70px;width:91%}.studioHead .pmLogo{margin-right:auto}.studioHead .pmActions{gap:22px}.studioTiles{grid-template-columns:repeat(3,1fr)}.pitch{width:62%}.ctaPair{gap:8px}.ctaPair a{padding:0 14px;min-height:46px}.pitch h1{font-size:6.4vw}.pitch p{max-width:22em}.scene0 .keyVisual{object-position:22%}}
+@media(max-width:740px){
+ .wrap{width:90%}.headRow{height:64px;gap:14px}.studioHead .pmLogo{width:136px}.studioHead .pmActions{gap:16px}.studioHead .pmActions svg{width:20px;height:20px}.studioHead .pmActions a[href="/konto"],.studioHead .pmActions a[href="/porownanie"]{display:none}
+ .stage{align-items:flex-start;min-height:clamp(605px,128vw,700px);padding:40px 0 83px}
+ .pitch{width:100%}.pitch h1{font-size:clamp(43px,11.6vw,65px);line-height:1.06}.partner{font-size:9px;gap:9px;margin-bottom:13px}.partner svg{width:28px;height:26px}
+ .pitch p{font-size:14px;margin:17px 0 21px;max-width:24em}.ctaPair{flex-wrap:wrap;gap:9px}.ctaPair a,.ctaPair a:first-child{font-size:12px;min-height:44px;gap:7px;padding:0 14px}
+ .ctaPair svg{width:15px}
+ .campaign .keyVisual{inset:auto 0 0 auto;object-position:86% 30%;height:55%;width:100%}
+ .scene0 .keyVisual{object-position:88% 40%;height:53%}
+ .campaign:before{background:linear-gradient(180deg,#000 42%,#000e 49%,transparent 66%,transparent 81%,#000b)}
+ .stageControls{gap:8px;font-size:11px;bottom:18px}.stageControls>button:not(.modelOpen){width:36px;height:36px;background:#0005}.stageControls>span:first-of-type{margin-left:4px}.stageControls>div button{width:19px}.stageControls .modelOpen{padding:8px 12px;font-size:12px}
+ .collections{padding-top:30px}.collections .sectionTop{gap:6px;flex-wrap:wrap;margin-bottom:19px}.collections .sectionTop h2{font-size:clamp(21px,5.8vw,30px)}.collections .sectionTop a{gap:5px;font-size:12px}.studioTiles div{border-radius:12px}.studioTiles span{margin:10px 2px}.studioTiles{grid-template-columns:repeat(2,1fr)}.instant{max-width:none;max-height:none;width:100%;height:100dvh;border-radius:0;margin:0}.instant>div{padding:15px;gap:8px}.instant .suggest{padding:12px}.instant .suggest img{width:32px}.instant .suggest b{flex-shrink:0}.instant .suggest button{gap:6px;font-size:13px}
+}
+@media(max-width:380px){.studioHead .pmLogo{width:119px}.studioHead .pmActions{gap:12px}.ctaPair a,.ctaPair a:first-child{font-size:11px;padding:0 11px}.ctaPair a:nth-child(2) svg{display:none}.stageControls .modelOpen{padding:7px 10px;font-size:11px}.collections .sectionTop a{font-size:11px}.collections .sectionTop h2{font-size:20px}.headRow{gap:9px}}
+@media(prefers-reduced-motion:reduce){*,*::after,*::before{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.studioModel{width:min(94vw,640px);max-height:92dvh;background:radial-gradient(#393939,#080808 70%);padding:30px 16px;color:white;text-align:center;border-radius:20px;font-size:14px}
+.studioModel>button:first-child{position:absolute;right:18px;top:19px;padding:7px}
+.studioModel h2{font-size:19px;padding-inline:30px}.studioModel>div{height:min(53dvh,500px);margin-block:15px}.studioModel img{height:100%;object-fit:contain}
+.studioModel canvas{touch-action:pan-y;cursor:grab}
+.studioModel button[aria-pressed]{border:1px solid #999;border-radius:26px;padding:8px 24px;margin:17px 5px 0}
+.studioModel button[aria-pressed=true]{background:#e8cf93;color:#111}
+.pitch em{letter-spacing:-.043em;word-spacing:.07em}
+.studioHead .pmActions a[href="/ulubione"]{display:flex}
+@media(max-width:359px){.studioHead .pmActions a[href="/ulubione"]{display:none}}

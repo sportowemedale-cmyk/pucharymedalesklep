@@ -1,4 +1,5 @@
 'use client'
+import {ModelButton} from './ModelButton'
 
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
@@ -235,7 +236,7 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
   return <>
     <div className="sh-product">
       <div className="visualPanel"><Gallery key={variant.sku} product={product} variant={variant}/>
-      <div className="sh-between"><small>{variant.sku}{variant.sku!==variant.label&&' · '+variant.label}</small><Compare sku={variant.sku} full/></div></div>
+      {["Medale","Puchary"].includes(product.category)&&<ModelButton medal={product.category==="Medale"}/>}<div className="sh-between"><small>{variant.sku}{variant.sku!==variant.label&&' · '+variant.label}</small><Compare sku={variant.sku} full/></div></div>
       <form className="sh-stack sh-detail" noValidate={bulk} ref={form} onSubmit={submit}>
         <div className="sh-stack-xs">
           <div className="sh-kicker">{product.category} {product.subcategory&&product.subcategory!==product.category?' / '+product.subcategory:''}</div>
