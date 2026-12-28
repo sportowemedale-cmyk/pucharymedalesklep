@@ -12,7 +12,10 @@
     "build": "next build --webpack",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint app lib components tools"
+    "lint": "eslint app lib components tools",
+    "pg": "node tools/pg.mjs",
+    "import": "node --env-file-if-exists=.env.local tools/load.mjs",
+    "preview": "node tools/pg.mjs && next start -H 0.0.0.0 -p 3000"
   },
   "keywords": [],
   "author": "",
@@ -20,24 +23,33 @@
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.0",
     "@fontsource-variable/manrope": "^6.0.0",
+    "@fontsource-variable/playfair-display": "^6.0.1",
     "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
     "@types/papaparse": "^5.5.3",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
     "@vercel/blob": "^3.0.1",
     "lucide-react": "^1.96.0",
     "next": "^16.5.3",
+    "nodemailer": "^11.4.1",
     "papaparse": "^5.7.2",
     "postgres": "^4.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "read-excel-file": "^9.3.33",
     "sharp": "^0.35.6",
+    "three": "^0.188.0",
     "typescript": "^5.9.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@embedded-postgres/linux-x64": "^19.0.0-beta.20",
+    "@playwright/test": "^1.66.1",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
+    "lighthouse": "^13.9.1",
     "tsx": "^4.23.16"
   }
 }

@@ -28,7 +28,7 @@ export type CatalogState={
   audit: {at:string;message:string}[]
   cms: CMS
 }
-type Orders={revision:number; drafts:InternalDraft[]}
+export type Orders={revision:number; drafts:InternalDraft[]}
 type Data=CatalogState|Orders
 type Scope='catalog'|'drafts'
 type Snapshot<T>={data:T;etag?:string}
@@ -38,7 +38,7 @@ export class StoreError extends Error{
 const conflict=()=>new StoreError('Dane zostały zmienione. Odśwież widok i spróbuj ponownie.',409)
 export const storageMode=process.env.DATABASE_URL?'postgres':process.env.BLOB_READ_WRITE_TOKEN?'blob':
   process.env.PM_FILE_TESTS==='1'&&!process.env.VERCEL?'test':'readonly'
-const sql=storageMode==='postgres'?postgres(process.env.DATABASE_URL!,{max:2,idle_timeout:15,connect_timeout:6,prepare:false}):null
+export const sql=storageMode==='postgres'?postgres(process.env.DATABASE_URL!,{max:2,idle_timeout:15,connect_timeout:6,prepare:false}):null
 const testDir=path.join(process.cwd(),'.next','.pm-test')
 const filename=(scope:Scope)=>(scope==='catalog'?'pracownia/tryumf1/':'pracownia/v1/')+scope+'.json'
 const file=(scope:Scope)=>path.join(testDir,scope+'.json')
@@ -46,11 +46,24 @@ const defaults=(scope:Scope):Data=>scope==='catalog'
   ? {revision:0,changes:{},flags:{},history:[],audit:[],cms:{}}
   : {revision:0,drafts:[]}
 
+let snapshot:{version:string;products:Product[]}|undefined
+async function attach(state:CatalogState){
+ if(!sql)return
+ const [row]=await sql`select max(id)::text as version from pm_sync`
+ if(!row.version)throw new Error('Najpierw wykonaj import.')
+ if(snapshot?.version!==row.version){
+   const data=await sql`select m.data,jsonb_agg(s.data order by s.position) as variants from pm_models m join pm_skus s on s.model=m.id where m.active group by m.id order by m.position`
+   snapshot={version:row.version,products:data.map(d=>({...d.data,variants:d.variants}))}
+ }
+ Object.defineProperty(state,'source',{value:snapshot!.products,enumerable:false})
+}
 async function read<T extends Data>(scope:Scope):Promise<Snapshot<T>>{
   let data:T|undefined, etag:string|undefined
   if(sql){
     const rows=await sql`select body from pm_store where scope=${scope}`
-    data=rows[0]?.body
+    data=rows[0]?.body??defaults(scope)
+    if(scope==='catalog')await attach(data as CatalogState)
+    else (data as Orders).drafts=(await sql`select data from pm_test_orders order by created desc`).map(r=>r.data)
   }else if(storageMode==='blob'){
     const result=await get(filename(scope),{access:'private',useCache:false})
     if(result){
@@ -72,10 +85,17 @@ async function write<T extends Data>(scope:Scope,{data,etag}:Snapshot<T>){
   const encoded=JSON.stringify(data)
   if(Buffer.byteLength(encoded)>16_000_000) throw new StoreError('Osiągnięto limit danych wersji testowej.',413)
   if(sql){
-    const rows=revision===0
-      ? await sql`insert into pm_store(scope,revision,body) values (${scope},1,${encoded}::jsonb) on conflict do nothing returning revision`
-      : await sql`update pm_store set revision=revision+1, body=${encoded}::jsonb, updated_at=now() where scope=${scope} and revision=${revision} returning revision`
-    if(!rows.length)throw conflict()
+    await sql.begin(async tx=>{
+      const body=scope==='drafts'?{revision:data.revision}:JSON.parse(encoded)
+      const rows=revision===0
+        ? await tx`insert into pm_store(scope,revision,body) values (${scope},1,${tx.json(body)}) on conflict do nothing returning revision`
+        : await tx`update pm_store set revision=revision+1, body=${tx.json(body)}, updated_at=now() where scope=${scope} and revision=${revision} returning revision`
+      if(!rows.length)throw conflict()
+      if(scope==='drafts')for(const draft of (data as Orders).drafts){
+        await tx`insert into pm_test_orders(id,owner,data) values(${draft.id},${draft.owner},${tx.json(JSON.parse(JSON.stringify(draft)))})
+          on conflict(id) do update set data=excluded.data where pm_test_orders.data is distinct from excluded.data`
+      }
+    })
   } else if(storageMode==='blob'){
     try{
       await put(filename(scope),encoded,{access:'private',addRandomSuffix:false,contentType:'application/json',
@@ -101,7 +121,7 @@ async function write<T extends Data>(scope:Scope,{data,etag}:Snapshot<T>){
 }
 
 export function allProducts(state:CatalogState){
-  const map=new Map((base as unknown as Product[]).map(p=>[p.id,p]))
+  const map=new Map(((state as CatalogState&{source?:Product[]}).source??base as unknown as Product[]).map(p=>[p.id,p]))
   for(const p of Object.values(state.changes))map.set(p.id,p)
   return [...map.values()]
 }
@@ -141,9 +161,10 @@ function toPublic(d:InternalDraft):Draft{
 }
 export async function draftsByOwner(owner:string):Promise<Draft[]>{
   if(!owner)return []
+  if(sql)return (await sql`select data from pm_test_orders where owner=${owner} order by created desc`).map(r=>toPublic(r.data))
   return (await getDraftState()).drafts.filter(d=>d.owner===owner).map(toPublic)
 }
-async function mutateDrafts<T>(fn:(state:Orders)=>T,attempts=3):Promise<T>{
+export async function mutateDrafts<T>(fn:(state:Orders)=>T,attempts=3):Promise<T>{
   const snapshot=await read<Orders>('drafts')
   const result=fn(snapshot.data)
   try{await write('drafts',snapshot)}catch(e){

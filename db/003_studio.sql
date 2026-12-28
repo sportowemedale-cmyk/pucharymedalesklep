@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS pm_models(id text primary key, position integer not null, data jsonb not null, active boolean not null default true);
+CREATE TABLE IF NOT EXISTS pm_skus(sku text primary key, model text not null references pm_models(id) on delete cascade, position integer not null, data jsonb not null);
+CREATE INDEX IF NOT EXISTS by_model ON pm_skus(model, position);
+CREATE TABLE IF NOT EXISTS pm_sync(id bigint generated always as identity primary key, at timestamptz not null default now(), report jsonb not null);
+CREATE TABLE IF NOT EXISTS pm_clients(id uuid primary key default gen_random_uuid(), email text unique not null, password text not null, profile jsonb not null default '{}', reset text unique, expires timestamptz);
+CREATE TABLE IF NOT EXISTS pm_sessions(token text primary key, client uuid not null references pm_clients(id) on delete cascade, expires timestamptz not null);
+CREATE TABLE IF NOT EXISTS pm_files(id uuid primary key default gen_random_uuid(), owner text not null, mime text not null, content bytea not null, created timestamptz default now());
+CREATE TABLE IF NOT EXISTS pm_test_orders(id text primary key check(id like 'TEST-%'), owner text not null, data jsonb not null, created timestamptz default now());
+CREATE INDEX IF NOT EXISTS by_owner ON pm_test_orders(owner,created desc);
+CREATE TABLE IF NOT EXISTS pm_events(id uuid primary key, order_id text not null references pm_test_orders(id), result text not null, created timestamptz default now());
