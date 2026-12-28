@@ -1,74 +1,31 @@
 # Puchary i Medale
 
-[Sklep testowy](https://pucharymedalesklep.vercel.app) · [Panel](https://pucharymedalesklep.vercel.app/admin) · [Stan wdrożenia](./PROJECT_STATUS.md) · [Dalsze prace](./TODO.md)
+Sklep z polskim katalogiem Tryumf i pracownią personalizacji. W tym wydaniu działają zamówienia testowe. Używaj fikcyjnych danych i osobnego hasła. Żaden status TEST nie potwierdza przelewu ani przyjęcia zlecenia do produkcji.
 
-Projekt na Vercel Hobby służy wyłącznie do testów. Wpisuj fikcyjne dane. Serwis nie służy do przyjmowania rzeczywistych zamówień ani płatności. Przejście na docelowy hosting, formalności i funkcje sprzedażowe wymagają oddzielnego wdrożenia.
+## Szybki start na Linux x64
 
-## Praca w panelu
-
-1. Otwórz /admin i wklej prywatny klucz właściciela. Klucz przekazano właścicielowi poza repozytorium. Sesja administratora trwa 4 godziny. Po pracy wyloguj się. Zmiana ADMIN_TOKEN na nowy, losowy sekret i ponowne wdrożenie unieważniają poprzedni dostęp. Pozostałe role są opcjonalne i wymagają osobnych, różnych kluczy.
-2. W sekcji **Produkty** wyszukaj symbol. Wybierz model i konkretny wariant. Sprawdź etykietę, zdjęcie i cenę brutto. Puste pole pozostawia opcję zapytania. Możesz wyróżnić model, zablokować import lub przenieść go do archiwum. Zmiany testowe są widoczne na publicznej stronie po odświeżeniu.
-3. W **Import CSV** wybierz plik UTF-8 z separatorem średnikowym. Do zmiany cen wystarczą kolumny `sku` oraz `retail_gross_pln`. Przed zmianą cen pobierz aktualny eksport z panelu. Pozostawienie pustej ceny nie kasuje dotychczasowej. W arkuszu ustaw kolumnę SKU jako tekst.
-4. Najpierw porównaj podgląd, liczbę zmian, brakujące pozycje i ostrzeżenia. Sprawdź źródło cen przed zaznaczeniem potwierdzenia. Odchylenie powyżej 30% wymaga dodatkowego potwierdzenia. Duplikaty, ujemne ceny oraz błędy blokują import. Rozdziel duże pliki na partie do 3 MB. Panel oferuje eksport katalogu i historię zmian cen.
-5. W **Zlecenia** znajdziesz wpisy TEST, treści grawerów, uwagi i daty. Otwórz zlecenie, żeby przypisać pracownika, wpisać koszty, status dostawy i opis kolejnej wersji projektu. Klient testowy w tej samej przeglądarce może zatwierdzić propozycję lub poprosić o zmianę na /konto. Możesz wydrukować kartę do PDF. Nie są wysyłane e-maile.
-6. W **Treści** zmienisz główny tytuł, wprowadzenie, komunikat w pasku informacyjnym, dopisek na stronie kontaktowej i pytania FAQ. Pozostałe teksty są w kodzie.
-
-## Uruchomienie lokalne i testy
-
-Node.js 24, npm, Next.js z App Router i TypeScript. Przed pierwszym uruchomieniem skonfiguruj lokalny plik według .env.example. Do prób bez zewnętrznej bazy ustaw PM_FILE_TESTS=1 i własny jednorazowy ADMIN_TOKEN. Ten tryb działa wyłącznie poza Vercel i zapisuje dane tymczasowo pod .next. Nie używaj prawdziwych danych klientów.
+Uruchom jako zwykły użytkownik z Node.js 24 i npm, w nowym katalogu bez pliku `.env.local`.
 
 ```sh
 npm ci
-npm test
-npm run typecheck
-npm run lint
-npm run build
-npm start
+npm run pg
+npm run import -- --apply
+npm run dev
 ```
 
-Skrypty testów przeglądarkowych używają Python Playwright oraz Chromium z /usr/bin/chromium. Uruchom w oddzielnym katalogu na zrzuty, z aktywnym lokalnym serwerem testowym na porcie 3000. Skrypt guest.py zapisuje testowe zlecenia lokalnie. Skrypty browse.py i guest.py zapisują zrzuty w bieżącym katalogu.
+Otwórz [sklep lokalny](http://localhost:3000), [panel](http://localhost:3000/admin) lub [kreator](http://localhost:3000/zestaw). Lokalny PostgreSQL zapisuje dane w `.cache/postgres`. Polecenie `npm run pg` tworzy też prywatny plik `.env.local`. Przy kolejnym starcie wystarczą `npm run pg` i `npm run dev`. Do testu wersji zoptymalizowanej zamiast serwera deweloperskiego użyj `npm run build` i `npm start`. Na Mac, Windows i hostingu przygotuj PostgreSQL zgodnie z [instrukcją](DEPLOYMENT.md).
 
-```sh
-python -m pip install playwright
-mkdir -p test-results
-(cd test-results && python ../tests/browse.py && python ../tests/guest.py && python ../tests/tryumf.py http://127.0.0.1:3000)
-```
+## Instrukcja dla pracowni
 
-Przed zmianami ręcznymi w panelu polecenie `python tests/verify_snapshot.py http://127.0.0.1:3000` porówna wszystkie karty na działającym serwerze z lokalnym plikiem danych oraz sprawdzi wybrane fotografie. Jako argument można też podać adres wdrożenia.
+1. **Dostęp**. Wklej w /admin wartość ADMIN_TOKEN bez nazwy pola. Użyj klucza właściwego dla danego środowiska. Właściciel ma pełny dostęp, podobnie jak kierownik. Osobne klucze ograniczają personel do zleceń, produkcji lub treści. Sesja trwa do czterech godzin. Wyloguj się po pracy. Rotacja klucza i restart unieważniają sesję danej roli.
+2. **Przegląd**. Sprawdź liczbę i wartości symulacji, najczęstsze pozycje i stan danych. Suma szkiców i zamówień testowych nie przedstawia obrotu firmy.
+3. **Produkty**. Wyszukaj SKU z ukośnikiem i znakami plus. Wybierz model oraz wariant. Przed zapisem sprawdź nazwę, opis, etykietę wariantu, dostępność, obraz i cenę brutto. Puste pole ceny uruchamia wycenę. Zaznacz blokadę przy własnej cenie. Archiwizacja ukrywa kartę. Wyróżnienie kieruje model do polecanych. Po zmianie sprawdź kartę w nowej zakładce. Przy konflikcie wersji odśwież panel i porównaj zmiany.
+4. **Ceny i dostawa**. Wartości pieniężne wpisuj w PLN. Marżę licz od ceny sprzedaży. Przykładowe wpisy to `Puchary|10` i `2100|5`. Wygrywa model, potem kategoria, na końcu ustawienie globalne. Przy blokadzie importu marża jest pomijana. Rabat kodowy i ilościowy nie sumują się, obowiązuje korzystniejszy. Sprawdź zaokrąglenie i obniżkę przed zapisem. Uzupełnij wyłącznie zatwierdzone opłaty. Brak stawki personalizacji lub przewoźnika wymaga wyceny. Bezpłatny odbiór jest założeniem testowym.
+5. **Import CSV**. Pobierz eksport, zachowaj SKU jako tekst. Wybierz plik UTF-8 z separatorem średnikowym. Przejrzyj podgląd, potwierdź pochodzenie cen i odchylenia powyżej 30%. Sprawdź historię. [Szczegóły synchronizacji](IMPORT.md).
+6. **Zlecenia**. Otwórz TEST, sprawdź napisy, ilości, pliki, płatność testową i termin. Dodaj notatkę, pracownika i status. Wpisz opis wersji projektu. Klient na /konto może zaakceptować wersję lub poprosić o korektę. Dołączone pliki dostępne są uprawnionym pracownikom. Pobierz dane lub wydrukuj kartę do PDF. Nie wystawia to faktury.
+7. **Treści**. Wybierz stronę, wpisz tekst i zapisz. Początek treści zasila opis SEO. Edytuj też baner, zdjęcie główne, galerię, godziny, FAQ i uzupełnienie kontaktu. Wskaż istniejące pliki. Główne dane rejestrowe, adres e-mail, telefon i dane strukturalne są również w kodzie. Przed zmianą sprawdź lib/common.ts, app/layout.tsx, app/page.tsx, components/Footer.tsx i components/Info.tsx.
+8. **Personalizacja**. Na karcie wybierz tryb Personalizacja. Plik CSV lub XLSX do 100 000 bajtów powinien mieć po jednym napisie w wierszu, bez nagłówka, do 250 wierszy i 100 znaków na wiersz. Zmień zaznaczoną pozycję, aby obejrzeć podgląd. Inna dedykacja wymaga oddzielnej pozycji. Na koncie zapisuje się tekst. Logo dołącz osobno do zlecenia. Podgląd nie stanowi wzoru do produkcji.
 
-## Katalog Tryumf
+## Dokumentacja
 
-[Oferta](https://pucharymedalesklep.vercel.app/katalog) pochodzi z polskiej wersji [Tryumf](https://tryumf.com/). Import z 27 grudnia 2026 r. obejmuje 1 769 kart i 5 906 wariantów. Źródłami są publiczne strony, menu kategorii, mapa witryny i galerie. Plik `catalog.json` zawiera dane, a `public/produkty` zawiera zdjęcia. Nie trzeba po raz kolejny pobierać oferty, żeby uruchomić sklep.
-
-- `sku` wskazuje konkretny wariant. Wielkość liter, znaki plus i ukośniki mają znaczenie dla identyfikacji i eksportu.
-- W pliku `price` oznacza grosze brutto, `net` grosze netto, a `pack` cenę za jedną jednostkę handlową. Wielkość opakowania znajdziesz w parametrach wariantu. W panelu ceny wpisuje się w złotych.
-- Dostępność i ceny dotyczą momentu odczytu. Przed przyjęciem zamówienia trzeba potwierdzić je u dostawcy. Automatyczna synchronizacja jest wyłączona.
-- `source` prowadzi do karty dostawcy. Pola `image` i `images` dotyczą wybranego wariantu, a `cover` i `family` serii. Powiązania z usługami i pasującymi etui korzystają z identyfikatorów lokalnych kart.
-
-### Aktualizacja danych
-
-Do przygotowania nowego odczytu użyj oddzielnej kopii projektu, Pythona 3.12, curl i zależności Node. Ustaw nowe, puste katalogi docelowe dla nowej wersji. Pobieranie korzysta z pamięci podręcznej i można je wznowić. Sprawdź najpierw, czy menu w `tools/tryumf-menu.json` oraz układ kart produktów nadal odpowiadają witrynie. Przejrzyj błędy z `failed.log`, braki w pliku `tryumf-missing-galleries.json`, liczbę modeli, wariantów, ceny opakowań oraz zmiany dostępności przed zastąpieniem obecnych danych. W razie ograniczenia dostępu skrypt przerywa pobieranie.
-
-```sh
-python -m pip install lxml Pillow
-export TRYUMF_CACHE=.cache/nowy/katalog TRYUMF_IMAGES=.cache/nowy/zdjecia
-export REPORT=.cache/nowy/Asortyment-Tryumf.csv
-python tools/fetch.py
-python tools/tryumf_store.py
-python tools/tryumf_galleries.py --fetch
-python tools/tryumf_store.py
-python tools/pack_tryumf.py
-npm test
-```
-
-Drugie przeliczenie danych uwzględnia aktualizacje stanów z kart poszczególnych wariantów. Do odtworzenia istniejącego zapisu z kompletem stron i zdjęć można pominąć `fetch.py` i uruchomić `tryumf_galleries.py` bez `--fetch`. Plik CSV służy do porównania sklepu ze źródłem i zawiera odnośniki do zdjęć. W panelu używaj eksportu z panelu. Testy liczebności są oparte na ostatnim sprawdzonym odczycie. Zmiany liczebności wymagają kontroli. Poprzedni import STS jest archiwalny.
-
-## Dane i publikacja
-
-Wersja testowa korzysta z prywatnego Vercel Blob. Zmiany katalogu i szkice mają oddzielne obiekty z kontrolą wersji. Ograniczenia testowe wynoszą 500 szkiców łącznie, 30 na gościa oraz 16 MB na dokument. Brak podłączenia magazynu oznacza tryb odczytu. Do utrzymania systemu poza testami potrzebne będą kopie zapasowe, polityka retencji i monitoring. Wariant PostgreSQL wymaga uruchomienia db/001_storage.sql przed ustawieniem DATABASE_URL. Skrypt db/002_commerce.sql przygotowuje strukturę przyszłej bazy relacyjnej. Przeniesienie zapisów z Blob i przejście na tabele commerce to odrębne zadania.
-
-Wdrożenie wykonano bezpośrednio przez API Vercel. Projekt pucharymedalesklep przyjmuje standardową kompilację Next.js. Repozytorium zawiera pełny catalog.json. Kolejne zmiany wymagają ponownego wdrożenia, ponieważ automatyczne powiązanie GitHub z Vercel nie zostało włączone.
-
-## Docelowa domena
-
-Utrzymaj tymczasowy adres z PUBLIC_INDEX=no. Po przygotowaniu sprzedaży, przeniesieniu na plan dopuszczający handel i wyraźnej decyzji właściciela dodaj wybraną domenę w ustawieniach projektu. Zapisz dotychczasowe rekordy, sprawdź pocztę i TTL. Ustaw NEXT_PUBLIC_SITE_URL na pełny docelowy adres HTTPS bez końcowego ukośnika. Zmień tylko wymagane rekordy hosta sklepu według Vercel, zweryfikuj TLS i przygotuj przekierowania dawnych ścieżek. Włącz PUBLIC_INDEX=yes dopiero na zatwierdzonym hoście po sprawdzeniu adresów kanonicznych, ochrony panelu, mapy i robots.txt. Zadbaj, by tymczasowy host nadal pozostawał poza indeksem. Obecnego DNS nie zmieniono.
+[Stan projektu](PROJECT_STATUS.md) · [Lista uruchomieniowa](TASKS.md) · [Decyzje](DECISIONS.md) · [Źródła i porównanie](RESEARCH.md) · [Raport importu](IMPORT_REPORT.md) · [Testy](QA_REPORT.md) · [Konfiguracja i przywracanie](DEPLOYMENT.md) · [Historia starszej wersji](HISTORY.md)

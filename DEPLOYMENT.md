@@ -1,0 +1,47 @@
+# Uruchomienie i wdrożenie
+
+## Co jest dostępne
+
+Bieżąca gałąź feature/sklep-premium służy do testów. Wersja lokalna korzysta z osobnej bazy PostgreSQL i obsługuje wyłącznie rekordy TEST. Wcześniejszy projekt Vercel pucharymedalesklep i domeny pozostają bez zmian. Repozytorium źródłowe jest publiczne. Nowe commity są lokalne. Zawartość ZIP nie zawiera sekretów, bazy klientów ani środowiska uruchomieniowego.
+
+### Linux, Node 24 i PostgreSQL
+
+Skorzystaj z [README](README.md). Pakiet opcjonalny z PostgreSQL działa na Linux x64 bez roota. W razie zajętego portu 55436 użyj osobnego PostgreSQL. Do pracy z istniejącą bazą lub inną platformą pomiń npm run pg i npm run preview.
+
+1. Przygotuj oddzielną bazę PostgreSQL 15+ w UTF-8. Oddziel test, środowisko odbiorowe i produkcję. Użyj szyfrowanego połączenia z weryfikacją hosta oraz puli połączeń dostawcy. Nie wykorzystuj współdzielonego właściciela klastra jako użytkownika aplikacji.
+2. Skopiuj .env.example jako .env.local tylko przy ręcznej konfiguracji. Ustaw prywatny DATABASE_URL. Wygeneruj różne sekrety, np. poleceniem `openssl rand -hex 32` dla każdego aktywnego pola. ADMIN_TOKEN daje dostęp właściciela. ADMIN_MANAGER_TOKEN, ADMIN_ORDERS_TOKEN, ADMIN_PRODUCTION_TOKEN i ADMIN_EDITOR_TOKEN są opcjonalne. WEBHOOK_SECRET jest przeznaczony tylko dla testów. CRON_SECRET oraz TRYUMF_RETAIL_CSV_URL pozostaw puste do czasu zatwierdzenia źródła. Nie ustawiaj BLOB_READ_WRITE_TOKEN ani PM_FILE_TESTS w nowym środowisku PostgreSQL.
+3. Po npm ci użyj roli migracyjnej i `npm run import -- --apply`. Zadanie zakłada obiekty db/001_storage.sql i db/003_studio.sql. Skrypt db/002_commerce.sql pozostaje osobnym projektem starszej migracji. Sprawdź wynik przez `npm run import`, tabele pm_models, pm_skus i pm_sync. Dalsza [instrukcja importu](IMPORT.md).
+4. Nadaj aplikacji USAGE na schemacie, odczyt danych źródłowych i prawo do zapisu wyłącznie tabel potrzebnych do sesji, ustawień, historii testowej, profili, plików i projektów. Ustaw nowy DATABASE_URL dla tej roli. Nie uruchamiaj pełnych importów na żądanie klienta. pm_store zawiera wersjonowane korekty i licznik rewizji. Oprogramowanie ładuje stan testowych zleceń do pamięci, z limitem 500 zleceń i 30 na właściciela. Produkcyjny zapis wymaga oddzielnych transakcji per zamówienie, rezerwacji i paginacji w SQL.
+5. Ustaw NEXT_PUBLIC_SITE_URL na dokładny origin bez końcowego ukośnika, np. http://localhost:3000. PUBLIC_INDEX=no. Do resetu hasła i potwierdzeń ustaw SMTP_URL, MAIL_FROM oraz na serwerze publicznym adres HTTPS. Link resetu ma ważność 20 minut. Na etapie testów stosuj skrzynkę przechwytującą, bez właściwych odbiorców. Zmiana zmiennych publicznych wymaga nowej kompilacji.
+
+## GitHub i Vercel
+
+- ZIP można rozpakować do czystego folderu. Plik zmian Git wymaga repozytorium z historią zawierającą commit 826a15e. Z katalogu lokalnego klonu użyj `git bundle verify /ścieżka/Zmiany.bundle` i następnie `git fetch /ścieżka/Zmiany.bundle refs/heads/feature/sklep-premium:refs/heads/feature/sklep-premium`. Przejdź do nowej gałęzi przez `git switch feature/sklep-premium`. Nie zastępuj własnej gałęzi o tej samej nazwie.
+- Przed udostępnieniem gałęzi na GitHub sprawdź zgody na publiczną dystrybucję źródeł i plików. Wersja bazowa zawiera obrazy w historii. Preferowany jest prywatny projekt z oddzielnym magazynem mediów. Przed wysłaniem sprawdź diff, brak .env i poufnych danych. W repozytorium docelowym wykonaj przegląd zmian przed scaleniem.
+- Workflow w .github/workflows/ci.yml na żądanie lub przy PR do main instaluje zależności, tworzy bazę tymczasową, importuje dane, sprawdza typy, testy, lint, build, awarię bazy i checkout. Nie publikuje sklepu. Sprawdź limit bezpłatnych minut przed uruchomieniem. Na GitHub nie wykonano runu.
+- [Vercel Hobby](https://vercel.com/docs/plans/hobby) jest przeznaczony do osobistych zastosowań niekomercyjnych. Dla sklepu najpierw uzgodnij plan komercyjny lub inny hosting. W vercel.json wyłączono automatyczne wdrożenia Git. Przygotuj osobny projekt odbiorowy z ochroną dostępu, ustaw Next.js, Node 24, npm ci i npm run build. Sekrety trzymaj w ustawieniach danego środowiska. Zadbaj o lokalizację bazy blisko funkcji, osobny proces dla importów i magazyn zdjęć. Pełnego katalogu mediów nie wysyłaj w pakiecie funkcji.
+- Przed zmianą ruchu wykonaj testy z [raportu](QA_REPORT.md) na bezpiecznej kopii. Sprawdź rozmiar i czas funkcji, limity załączników, optymalizację zdjęć, monitoring, koszty, retencję i wysyłkę poczty. Nie kopiuj kont, plików ani rekordów TEST do produkcji.
+
+## Płatności, przesyłki i sprzedaż
+
+Aktualny symulator jest częścią interfejsu testowego. Nie ma przełącznika uruchamiającego realną sprzedaż. Zmiana PUBLIC_INDEX wpływa tylko na indeksowanie i metadane. Podłączenie realnego operatora wymaga implementacji i odbioru.
+
+1. Wybierz PayU, Przelewy24, Stripe lub innego operatora z obsługą wymaganych metod. Potwierdź dostępność BLIK, kart, Apple Pay, Google Pay i przelewów na umowie, walutę PLN, webhooki i wymagania weryfikacji domeny. Przelew tradycyjny wymaga zaakceptowanych danych rachunku i uzgodnienia wpłat.
+2. Dla osobnego środowiska sandbox dodaj implementację PaymentAdapter z lib/payments.ts. Serwer wyznacza cenę w groszach i identyfikator płatności, zapisuje próbę w produkcyjnym modelu zleceń, a następnie przekierowuje do operatora. Zwrot w przeglądarce tylko odczytuje stan. Dodaj osobny endpoint dla operatora z weryfikacją podpisu zgodną z jego SDK, waluty, kwoty i numeru zamówienia. Wymuś unikalność identyfikatora zdarzenia w bazie oraz uzgadnianie zwrotów, spóźnionych i powtórzonych komunikatów.
+3. POST /api/test-webhook sprawdza HMAC-SHA256 surowego JSON w nagłówku x-pm-signature jako hex. Pola order, event, result i amount odpowiadają identyfikatorowi TEST, UUID, wynikowi i groszom. Działa tylko dla TEST. Przed sprzedażą odseparuj lub usuń ścieżki symulacji na hoście produkcyjnym. Nie zasilaj księgowości ani produkcji zdarzeniami symulatora.
+4. Przewoźnicy i cennik są w lib/pricing.ts. Ustaw kwoty w panelu po zawarciu umów. Obecnie punkt Paczkomatów jest wpisywany ręcznie. Dodaj API wyboru i walidacji punktu, weryfikację gabarytów, etykiety, śledzenie i aktualizacje w środowisku przewoźnika. Sprawdź InPost, DPD, DHL i odbiór. Uwzględnij produkty nietypowe, brak stawki, progi, odmowę i zwroty.
+5. Zatwierdź formalności z [listy startowej](TASKS.md), przygotuj serwerowe potwierdzenie obowiązku zapłaty, dokumenty sprzedaży oraz powiadomienia i wykonaj pełną próbę przed odrębną zgodą na publikację.
+
+## Domena, SEO i zgody
+
+Domyślną propozycją jest https://www.pucharymedale.com zgodnie z obecnym adresem. Dopiero po wyraźnej zgodzie właściciela dodaj oba hosty w projekcie. Wyeksportuj bieżącą strefę, zanotuj TTL i zachowaj poprzedni hosting. Skopiuj wyłącznie wymagane rekordy domeny głównej i www z panelu nowego hostingu. Nie zmieniaj MX, SPF, DKIM ani DMARC. Sprawdź certyfikat, ustaw pojedyncze stałe przekierowanie z domeny bez www z zachowaniem ścieżki i zapytania. Porównaj dziennik starych adresów z mapą nowego sklepu. Zachowano ścieżkę /assets/katalog-tryumf-2026.pdf i kotwice m.in. #oferta, #pracownia, #realizacje, #brief, #kontakt. Fragmenty URL nie są wysyłane do serwera. Sekcja opinii czeka na weryfikację.
+
+Ustaw NEXT_PUBLIC_SITE_URL na docelowy HTTPS bez ukośnika. Po akceptacji sprawdź wersję z PUBLIC_INDEX=yes, robots.txt, /sitemap.xml, kanoniczne URL, Store, ProductGroup, Offer i BreadcrumbList. Podglądy pozostają noindex. GOOGLE_SITE_VERIFICATION pozwala dodać metatag weryfikacyjny Search Console. Zweryfikuj własność i zgłoś mapę po starcie.
+
+Zostaw puste NEXT_PUBLIC_GA4_ID, NEXT_PUBLIC_GTM_ID i NEXT_PUBLIC_META_PIXEL_ID do zatwierdzenia treści, dostawców i konfiguracji zgód. W kodzie dostępne są oddzielne wybory statystyki i marketingu, ładowanie na wybranych wejściach do sklepu i wycofanie w stopce. GTM zastępuje bezpośredni GA4. Użyj kontenera wyłącznie statystycznego. Przed aktywacją sprawdź w narzędziach dostawcy brak wywołań przed zgodą, po odmowie i po wycofaniu, wszystkie przejścia SPA, usuwanie identyfikatorów oraz brak danych osób i projektów w zdarzeniach. Zdarzenia konwersji wymagają oddzielnej konfiguracji. MERCHANT_ENABLED=yes i PUBLIC_INDEX=yes z adresem HTTPS odblokowują /merchant.xml. Zweryfikuj GTIN, markę, aktualne ceny, dostępność, zgodność stron docelowych, dostawę i prawa do materiałów przed wskazaniem pliku w Merchant Center.
+
+## Kopie i powrót
+
+- `npm run backup` zapisuje prywatną kopię JSON gzip w .cache/backups. Obejmuje tabele aplikacji poza sesjami, w tym skróty haseł i prywatne załączniki. Kompresja nie szyfruje. Nie wysyłaj kopii do Git. Media źródłowe, sekrety i DNS zabezpiecz osobno. Na hostingu uruchom szyfrowane automatyczne kopie, odzyskiwanie do punktu w czasie i regularny test odtworzenia.
+- Odtwarzaj do nowej, pustej bazy po wykonaniu wyłącznie 001_storage.sql i 003_studio.sql. Ustaw DATABASE_URL nowej bazy dla procesu, następnie `npm run backup -- /ścieżka/kopia.json.gz`. Narzędzie odmawia zapisu do zajętych tabel i unieważnia linki resetu. Porównaj liczebność, próbki plików, ceny oraz dostępność i sprawdź logowanie.
+- W razie regresji zatrzymaj nowe zapisy, zachowaj bieżącą bazę do uzgodnienia, przywróć poprzedni zatwierdzony build oraz zgodną wersję danych i mediów. Gdy problemem jest DNS, przywróć zapisane rekordy. Nie nadpisuj nowych płatności kopią. Uzgodnij zmiany z operatorem i przewoźnikiem. Po testach przywróć ruch i monitoruj błędy.
