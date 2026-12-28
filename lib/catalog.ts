@@ -20,7 +20,7 @@ const color=(v:Variant)=>v.specs.Kolor||''
 const height=(v:Variant)=>v.specs['Wysokość [cm]']||''
 const material=(v:Variant)=>v.specs['Materiał produktu']||''
 const diameter=(v:Variant)=>v.specs['Średnica [cm]']||''
-const variantFacets=Object.entries({kolor:color,wysokosc:height,material:material,srednica:diameter})
+const variantFacets=Object.entries({kolor:color,wysokosc:height,material:material,srednica:diameter,podstawa:(v:Variant)=>v.specs['Materiał podstawy']||''})
 const tags:Record<string,string>={puchary:'puchar',medale:'medal',statuetki:'statuet',statuetka:'statuet',puhar:'puchar',puchr:'puchar',medla:'medal',zloty:'zlot',zlote:'zlot',zlota:'zlot',srebrne:'srebr',srebrny:'srebr',brazowy:'braz',szklana:'szkl',szklane:'szkl',trofea:'trofe',bieganie:'bieg',pilka:'pilk',nozna:'nozn',dzieci:'dzie',trenera:'tren',futbol:'nozn',siatkowka:'siatk',koszykowka:'koszyk',plywanie:'plyw',biegi:'bieg',dyscyplina:'sport'}
 const ignore=new Set(['na','dla','z','i','w','cm','mm','zl','logo','grawer','grawerem','sportowe','nagrody','nagroda','personalizacja','komplet','miejsce','zestaw'])
 // A plus sign distinguishes separately priced versions (e.g. MC6001/AG-S+).
@@ -28,7 +28,7 @@ const code=(str:string)=>str.split('+').map(part=>norm(part).replaceAll(' ',''))
 const table=new WeakMap<Variant,{all:string;sku:string}>()
 function index(p:Product,v:Variant){
  let item=table.get(v)
- if(!item){item={all:norm([p.name,p.category,p.sport,p.sports?.join(" "),p.id,v.title,p.subcategory,p.alsoIn?.join(" "),v.label,v.sku,v.symbol,v.ean,...Object.values(v.specs)].join(' ')),sku:code(v.sku)};table.set(v,item)}
+ if(!item){item={all:norm([p.name,p.category,p.sport,p.sports?.join(" "),p.category==='Puchary'?'turniej zawody':'',p.category==='Statuetki szklane'?'nauczyciel nauczyciela podziękowania':'',p.category==='Medale'?'zawody turniej dzieci':'',p.id,v.title,p.subcategory,p.alsoIn?.join(" "),v.label,v.sku,v.symbol,v.ean,...Object.values(v.specs)].join(' ')),sku:code(v.sku)};table.set(v,item)}
  return item
 }
 function near(word:string,other:string){
@@ -39,17 +39,21 @@ function near(word:string,other:string){
 }
 export function search(data:Product[],f:Params,limit=24){
  const q=(f.q||'').trim().slice(0,100),budget=q.match(/\bdo\s+(\d+(?:[,.]\d{1,2})?)\s*(zł|zl|pln)?/i),raw=norm(q.replace(budget?.[0]||'','').replace(/1\s+2\s+3/,''))
- const words=raw.split(' ').filter(x=>x&&!ignore.has(x)).slice(0,8).map(w=>Object.hasOwn(tags,w)?tags[w]:w)
+ const words=norm(q.replace(budget?.[0]||'','').replace(/1\s+2\s+3/,'').replace(/\b\d+(?:[.,]\d+)?\s*(?:cm|mm)\b/i,'')).split(' ').filter(x=>x&&!ignore.has(x)).slice(0,8).map(w=>Object.hasOwn(tags,w)?tags[w]:w)
  const exact=code(q),max=Math.round(Number((budget?.[1]||f.do||'').replace(',','.'))*100),min=Math.round(Number(f.od?.replace(',','.'))*100)
  const literal=q.toUpperCase()
  const direct=q?data.find(p=>p.variants.some(v=>v.sku.toUpperCase()===literal)):undefined
- const showFamily=!(q||f.kolor||f.wysokosc||f.srednica||f.material||f.stan)
+ const kind=words.includes('puchar')?'Puchary':words.includes('medal')?'Medale':words.includes('statuet')?'Statuetki':''
+ const size=q.match(/(\d+(?:[.,]\d+)?)\s*(cm|mm)\b/i)
+ const cm=size?Number(size[1].replace(',','.'))/(size[2].toLowerCase()==='mm'?10:1):null
+ const showFamily=!(q||f.kolor||f.wysokosc||f.srednica||f.material||f.podstawa||f.stan)
  const activeSpecs=variantFacets.filter(([k])=>f[k])
  const withFacets=limit>8
  const facets:Record<string,Record<string,number>>={}
  const found:{p:Product;v:Variant;score:number}[]=[]
  let uncertain=0
  for(const p of direct?[direct]:data){
+  if(!direct&&kind&&!(kind==='Statuetki'?p.category.startsWith(kind):p.category===kind))continue
   if(f.sekcja==='best-price'&&!p.bestPrice||f.sekcja==='nowosci'&&!p.isNew||f.sekcja==='bestsellery'&&!p.bestseller)continue
   // A model can belong to more than one department, with distinct subtypes in each.
   const departments=[p.category,...p.alsoIn??[]]
@@ -64,6 +68,8 @@ export function search(data:Product[],f:Params,limit=24){
   const values:Record<string,Set<string>>={}
   const add=(key:string,value:string)=>{if(value)(values[key]??=new Set()).add(value)}
   variants:for(const v of p.variants){
+   if(!direct&&cm!=null&&kind&&Number((kind==='Medale'?diameter(v):height(v)).replace(',','.'))!==cm)continue
+   if(!direct&&kind==='Medale'&&words.includes('dzie')&&v.specs.Dyscyplina!=='ogólne')continue
    if(direct&&v.sku.toUpperCase()!==literal)continue
    if(f.stan==='dostepne'&&(!v.stock||v.stock==='Brak'||v.stock==='Na zamówienie')||f.stan==='zamowienie'&&v.stock!=='Na zamówienie'||f.stan==='brak'&&v.stock!=='Brak')continue
    // A variant missing exactly one filter contributes only to that filter's alternatives.

@@ -17,6 +17,7 @@ export type Product = {
  description?:string; sport?:string; isNew?:boolean; bestseller?:boolean; featured?:boolean; source?:string; updated?:string
 }
 export type Personal = {
+  extras?:Record<string,string>
   method:string; text:string; names?:string[]; font:string; align:'left'|'center'|'right'
   logo?:string // obraz PNG do lokalnego podglądu, nie opuszcza przeglądarki
 }

@@ -1,5 +1,5 @@
 import type {Product,Variant} from '../types'
-export const SITE=process.env.NEXT_PUBLIC_SITE_URL||'https://pucharymedalesklep.vercel.app'
+export const SITE=process.env.NEXT_PUBLIC_SITE_URL||'http://localhost:3000'
 export const addr='ul. Gagarina 100, 44-268 Jastrzębie-Zdrój', email='biuro.stsmedia@gmail.com',map='https://www.google.com/maps/dir/?api=1&destination=Gagarina+100%2C+44-268+Jastrz%C4%99bie-Zdr%C3%B3j'
 export const categoryPaths:Record<string,string>={
  'Puchary':'/tryumf/puchary.webp','Statuetki':'/tryumf/statuetki.webp','Statuetki szklane':'/kategorie/gs811-32.jpg',

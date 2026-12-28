@@ -1,13 +1,14 @@
 'use client'
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react'
 import {ArrowRight,ChevronLeft,ChevronRight,Download,FileUp,LockKeyhole,LogOut,Plus,Printer,RotateCw,Search,X} from 'lucide-react'
+import {carriers,type Rules} from '../../lib/pricing'
 import Link from 'next/link'
 import type {CMS} from '../../lib/store'
 import type {ImportReport} from '../../tools/sync'
 import {areas,categories,statuses,delivery,production,type Panel} from '../../tools/sync-ui'
 import './admin.css'
 
-const tabs=['Przegląd','Produkty','Import CSV','Zlecenia','Treści','Historia cen'] as const
+const tabs=['Przegląd','Produkty','Import CSV','Zlecenia','Treści','Historia cen','Ceny i dostawa'] as const
 const roleNames={owner:'Właściciel',admin:'Administrator',editor:'Redakcja',production:'Produkcja',orders:'Obsługa zamówień'}
 const storages:Record<string,string>={postgres:'PostgreSQL',blob:'Prywatny magazyn Vercel',readonly:'Tylko odczyt',test:'Lokalny zapis testowy'}
 const date=(v:string)=>new Date(v).toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'})
@@ -65,12 +66,15 @@ function DraftForm({draft:d,send,role,readOnly}:{draft:Draft;send:Send;role:stri
   const prod=role==='production'
   return <>
     <p>{date(d.createdAt)} · {d.kind==='quote'?'Wycena':'Zamówienie testowe'} · {d.eventDate?'Wydarzenie '+d.eventDate:'Bez daty wydarzenia'}</p>
-    <div className="pa-note">Płatność wyłączona · {d.production} · {d.delivery}</div>
+    <div className="pa-note">Test płatności · {d.payment||"wycena"} · {money(d.summary?.sum??null)} · {d.production} · {d.delivery}</div>
+    {d.contact&&<p>{Object.values(d.contact).filter(Boolean).join(' · ')}</p>}
+    {d.files?.map((id,i)=><a key={id} href={'/api/admin?file='+id} className="pa-btn" download>Załącznik {i+1}</a>)}
+    <a className="pa-btn" href={'data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(d,null,2))} download={d.id+'.json'}>Eksport zlecenia</a>
     {d.notes&&<p>{d.notes}</p>}
     {d.items.map((item,i)=><div className="pa-line" key={i}>
       {item.image&&<img src={item.image} alt={item.name} width="80" height="100"/>}
       <div><strong>{item.qty} × {item.name}</strong><p>{item.sku} · {item.label} · {money(item.price)} za szt.</p>
-        {item.personal&&<><b>{item.personal.method} · {item.personal.font}</b><pre>{[item.personal.text,...item.personal.names||[]].join('\n')}</pre>{item.personal.logo&&<p>Logo wyłącznie w lokalnym podglądzie klienta.</p>}</>}
+        {item.personal&&<><b>{item.personal.method} · {item.personal.font}</b><p>{Object.entries(item.personal.extras||{}).filter(([,v])=>v).map(row=>row.join(' · ')).join(', ')}</p><pre>{[item.personal.text,...item.personal.names||[]].join('\n')}</pre>{item.personal.logo&&<p>Logo dołączone w załącznikach.</p>}</>}
         {item.note&&<p>{item.note}</p>}
       </div>
     </div>)}
@@ -108,7 +112,14 @@ function Pages({page,count,size,onPage}:{page:number;count:number;size:number;on
   </div>
 }
 function Content({cms,send,disabled}:{cms:CMS;send:Send;disabled:boolean}){
-  return <form className="pa-grid" onSubmit={e=>send('cms',{input:Object.fromEntries(fields(e))})}>
+  const [slug,select]=useState('regulamin')
+  const [texts,set]=useState(cms.pages||{})
+  return <form className="pa-grid" onSubmit={e=>{const f=fields(e);const gallery=f.getAll('picture');f.delete('picture');send('cms',{input:{...Object.fromEntries(f),pages:texts,gallery}})}}>
+    <label className="pa-wide">Strona do edycji<select value={slug} onChange={e=>select(e.target.value)}>{['regulamin','polityka-prywatnosci','cookies','reklamacje','zwroty','dostawa-i-platnosci','o-nas','pracownia','partner','personalizacja','realizacje','grawerowanie','dla-szkol','dla-klubow','dla-firm','dla-organizatorow','indywidualne','kontakt','katalogi','blog','budzet-medali','puchary-na-turniej','zawody-szkolne','tekst-na-statuetke','logo-do-graweru'].map(n=><option key={n}>{n}</option>)}</select></label>
+    <label className="pa-wide">Tekst strony (pierwszy akapit jest też opisem SEO)<textarea rows={7} maxLength={30000} value={texts[slug]||''} onChange={e=>set({...texts,[slug]:e.target.value})}/></label>
+    <label className="pa-wide">Godziny otwarcia<input name="hours" defaultValue={cms.hours} maxLength={200}/></label>
+    <label className="pa-wide">Zdjęcie główne (ścieżka lokalna)<input name="heroImage" defaultValue={cms.heroImage}/></label>
+    {['Medale','Szkło','Dyplomy','Trofea'].map((m,i)=><label key={m}>Realizacje · {m}<input name="picture" defaultValue={cms.gallery?.[i]} placeholder="/firma/…"/></label>)}
     <label className="pa-wide">Pasek informacyjny<input name="notice" maxLength={120} defaultValue={cms.notice}/></label>
     <label className="pa-wide">Tytuł strony głównej<input name="heroTitle" maxLength={95} defaultValue={cms.heroTitle}/></label>
     <label className="pa-wide">Wprowadzenie<textarea name="heroDescription" maxLength={220} defaultValue={cms.heroDescription}/></label>
@@ -117,7 +128,7 @@ function Content({cms,send,disabled}:{cms:CMS;send:Send;disabled:boolean}){
     <p>Puste pola przywracają tekst domyślny.</p><button disabled={disabled} className="pa-solid">Zapisz treści</button>
   </form>
 }
-function ImportForm({send,disabled,preview}:{send:Send;disabled:boolean;preview:(source:string)=>Promise<ImportReport|undefined>}){
+function ImportForm({send,disabled,preview,feed}:{feed?:()=>Promise<{source:string}|undefined>;send:Send;disabled:boolean;preview:(source:string)=>Promise<ImportReport|undefined>}){
   const [report,setReport]=useState<ImportReport>()
   const [source,setSource]=useState('')
   const [error,setError]=useState('')
@@ -129,6 +140,7 @@ function ImportForm({send,disabled,preview}:{send:Send;disabled:boolean;preview:
       <a className="pa-btn" download="szablon.csv" href={'data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF'+template)}><Download size={16}/>Pobierz szablon</a>
     </div>
     <p>Wgraj CSV w kodowaniu UTF-8 do 3 MB. Dla istniejących pozycji wystarczy kolumna sku oraz zmieniane pola. Puste komórki zachowują poprzednie wartości. Import nie usuwa brakujących produktów. W pliku przeglądu cen uzupełnij wyłącznie zatwierdzone kwoty w kolumnie retail_gross_pln. Kolumna orientacyjna jest ignorowana.</p>
+    {feed&&<button disabled={loading} onClick={async()=>{const r=await feed();if(r){setSource(r.source);setReport(await preview(r.source))}}}>Pobierz i sprawdź źródło Tryumf</button>}
     <label className="pa-file"><FileUp size={20}/> Wybierz plik CSV<input type="file" accept=".csv,text/csv" disabled={loading} onChange={async event=>{
       setError('');setReport(undefined)
       const file=event.target.files?.[0]
@@ -184,14 +196,16 @@ export default function Admin(){
     for(const [k,v] of Object.entries(object))if(v)p.set(k,String(v));else p.delete(k)
     void load(p)
   }
-  async function send(action:string,params:Record<string,unknown>):Promise<ImportReport|undefined>{
+  async function send(action:'feed',params:Record<string,unknown>):Promise<{source:string}|undefined>
+  async function send(action:string,params:Record<string,unknown>):Promise<ImportReport|undefined>
+  async function send(action:string,params:Record<string,unknown>){
     setBusy(true);setError('');setMessage('')
     try{
       const res=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','x-pm-panel':'1'},
         body:JSON.stringify({action,revision:action==='draft'?data?.draftRevision:data?.revision,...params})})
       const result=await res.json()
       if(!res.ok){if(res.status===401){setRow(undefined);setDraft(undefined);setData(undefined)}throw new Error(result.error)}
-      if(action==='preview')return result
+      if(action==='preview'||action==='feed')return result
       setRow(undefined);setDraft(undefined)
       if(action==='logout'||action==='login'){setTab('Przegląd');setData(undefined);await load(new URLSearchParams());return}
       setMessage(action==='import'?'Import zakończony. Zmienione warianty '+result.updated+', dodane '+result.added+'.':'Zapisano zmiany.')
@@ -246,8 +260,10 @@ export default function Admin(){
     {data.mode==='readonly'&&<div className="pa-note">Tryb odczytu. Zapis wymaga połączenia z bazą lub prywatnym magazynem.</div>}
     {tab==='Przegląd'&&<>
       <div className="pa-metrics">{metrics.map(([key,n])=><div key={key}><p>{key}</p><strong>{n}</strong></div>)}</div>
+      {data.stats&&<section><h2>Udane symulacje płatności</h2><p>{data.stats.count} zamówień · łącznie {money(data.stats.sum)} · średni koszyk {money(data.stats.count?Math.round(data.stats.sum/data.stats.count):0)}</p>
+      {data.stats.top.map(([sku,n])=><p key={sku}><meter min="0" max={data.stats!.top[0][1]} value={n}/> {sku} · {n} szt.</p>)}</section>}
       <section><h2>Środowisko testowe</h2>
-        <p>Magazyn danych · {storages[data.mode]}<br/>Źródło CSV · {data.feed?'skonfigurowane':'import ręczny'}<br/>Sprzedaż i płatności · wyłączone</p>
+        <p>Magazyn danych · {storages[data.mode]}<br/>Źródło CSV · {data.feed?'skonfigurowane':'import ręczny'}<br/>Pełny import · {data.lastSync?date(data.lastSync):"brak danych"}<br/>Sprzedaż rzeczywista wyłączona</p>
         {allowed.includes('catalog')&&<><h2>Ostatnie działania w katalogu</h2>
           {data.audit.length?data.audit.map((a,i)=><p key={i}>{date(a.at)} · {a.message}</p>):<p>Nie zapisano jeszcze zmian w panelu.</p>}</>}
       </section>
@@ -269,7 +285,7 @@ export default function Admin(){
       {!data.products.length&&<p>Nie znaleziono modeli w tym widoku.</p>}
       <Pages page={Number(query.get('page'))} count={data.total} size={12} onPage={page=>filters({page})}/>
     </section>}
-    {tab==='Import CSV'&&<section><ImportForm key={data.revision} preview={csv=>send('preview',{csv})} send={send} disabled={disabled}/></section>}
+    {tab==='Import CSV'&&<section><ImportForm feed={data.feed?()=>send('feed',{}):undefined} key={data.revision} preview={csv=>send('preview',{csv})} send={send} disabled={disabled}/></section>}
     {tab==='Zlecenia'&&<section>
       <h2>Szkice i wyceny ({data.draftCount})</h2>{search(true)}
       {!data.drafts.length&&<p>Brak zleceń w tym widoku.</p>}
@@ -280,6 +296,7 @@ export default function Admin(){
       <Pages page={Number(query.get('draftPage'))} count={data.draftCount} size={10} onPage={draftPage=>filters({draftPage})}/>
     </section>}
     {tab==='Treści'&&<section key={data.revision}><h2>Treści sklepu</h2><Content cms={data.cms} send={send} disabled={disabled}/></section>}
+    {tab==='Ceny i dostawa'&&<section key={data.revision}><RulesForm rules={data.rules||{}} send={send} disabled={disabled}/></section>}
     {tab==='Historia cen'&&<section>
       <h2>Ostatnie zmiany cen brutto</h2>
       <form className="pa-search" onSubmit={e=>filters({q:String(fields(e).get('sku')),page:0})}>
@@ -294,4 +311,32 @@ export default function Admin(){
       <DraftForm draft={draft} role={data.role} send={send} readOnly={disabled}/>{alert}
     </Dialog>}
   </div>
+}
+
+function RulesForm({rules,send,disabled}:{rules:Rules;send:Send;disabled:boolean}){
+ const num=(v:number|undefined)=>v==null?'':v/100
+ const [error,warn]=useState('')
+ return <><h2>Ceny i dostawa</h2><p>Kwoty brutto w złotych. Puste pole kosztu wymaga wyceny. Rabaty kodowe i ilościowe nie sumują się. Stosujemy wyższy.</p>
+ <form className="pa-grid" onSubmit={e=>{
+  const f=fields(e)
+  const amount=(key:string)=>price(f.get(key))??undefined
+  const n=(key:string)=>f.get(key)?Number(f.get(key)):undefined
+  function map(key:string){return Object.fromEntries(String(f.get(key)).split('\n').filter(Boolean).map(row=>{
+   const [id,v]=row.split('|')
+   if(!id||!v||!Number.isFinite(+v))throw Error()
+   return [id.trim(),+v]
+  }))}
+  try{send('rules',{input:{margin:n('margin'),category:map('category'),product:map('product'),promo:map('promo'),code:f.get('code'),percent:n('percent'),minimum:n('minimum'),discount:n('discount'),round:amount('round'),free:amount('free'),personal:amount('personal'),shipping:Object.fromEntries(carriers.slice(1).map(c=>[c,amount(c)]))}})}
+  catch{warn('Sprawdź format wpisów i wartości procentowe.')}
+ }}>
+ <label>Marża globalna (%)<input type="number" step=".01" min="0" max="95" name="margin" defaultValue={rules.margin}/></label>
+ <label>Zaokrąglenie do wielokrotności (zł)<input type="number" min=".01" step=".01" name="round" defaultValue={num(rules.round)}/></label>
+ <p className="pa-wide">Marża od ceny bazowej według wzoru cena bazowa / (1 − marża). Model ma pierwszeństwo przed kategorią. Blokada importu wyłącza marżę. Wpisz po jednej parze w wierszu, np. Puchary|10 lub 2100|5.</p>
+ {(['category','product','promo'] as const).map((k,i)=><label key={k}>{['Marża według kategorii','Marża według ID modelu','Obniżka według ID modelu'][i]} (%)<textarea rows={3} name={k} defaultValue={Object.entries(rules[k]||{}).map(v=>v.join('|')).join('\n')}/></label>)}
+ <label>Kod rabatowy<input name="code" defaultValue={rules.code}/></label>
+ {(['percent','minimum','discount'] as const).map((k,i)=><label key={k}>{['Rabat z kodem (%)','Próg sztuk','Rabat ilościowy (%)'][i]}<input type="number" step={i===1?1:0.01} max={i===1?99999:95} min="1" name={k} defaultValue={rules[k]}/></label>)}
+ {['personal','free',...carriers.slice(1)].map((k,i)=><label key={k}>{['Personalizacja / szt.','Darmowa dostawa od'][i]||k}<input name={k} type="number" step=".01" min="0" defaultValue={num(i===0?rules.personal:i===1?rules.free:rules.shipping?.[k])}/></label>)}
+ <label className="pa-wide pa-check"><input type="checkbox" required/>Potwierdzam reguły dla całej oferty testowej.</label>
+ {error&&<p role="alert">{error}</p>}<button disabled={disabled} className="pa-solid">Zapisz reguły</button>
+ </form></>
 }

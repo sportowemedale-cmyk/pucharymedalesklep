@@ -7,7 +7,7 @@ import {useEffect,useRef,useState,type FormEvent} from 'react'
 import {AlignCenter,AlignLeft,AlignRight,ArrowRight,Check,ChevronLeft,ChevronRight,Clock3,FileSpreadsheet,Maximize2,PenLine,ShoppingBag} from 'lucide-react'
 import type {Line,Personal,Product,Variant} from '../types'
 import {aligns,availability,fonts,maxName,maxNote,maxRows,maxText,methods,money,total,unitPrice,validQty} from '../lib/shopCommon'
-import {Crumbs,Dialog,Logo,Notice,Qty,productLink,useCart} from './ShopBase'
+import {Crumbs,Dialog,Logo,Notice,Qty,productLink,useCart,shopApi} from './ShopBase'
 import {Photo} from './Photo'
 import {Compare} from './Compare'
 import {inStock} from '../lib/common'
@@ -60,14 +60,21 @@ function TextOptions({personal:p,patch,qty,resize}:{personal:Personal;patch:(v:P
   const names=p.names
   async function load(f:File){
     try{
-      if(f.size>100_000||!/\.csv$/i.test(f.name))throw new Error()
+      if(f.size>100_000)throw new Error()
+      if(/\.xlsx$/i.test(f.name)){
+        const {readSheet}=await import('read-excel-file/browser')
+        const rows=(await readSheet(f)).map(row=>row.map(cell=>String(cell??'').trim()).filter(Boolean).join(' '))
+        if(!rows.length||rows.length>maxRows||rows.some(s=>!s||s.length>maxName))throw new Error()
+        resize(rows.length,rows);focus(0);setErr('');return
+      }
+      if(!/\.csv$/i.test(f.name))throw new Error()
       const {default:csv}=await import('papaparse')
       const parsed=csv.parse<string[]>((await f.text()).replace(/^\uFEFF/,''),{skipEmptyLines:'greedy'})
       const rows=parsed.data.map(r=>r.map(s=>s.trim()).filter(Boolean).join(' '))
       if(parsed.errors.some(e=>e.code!=='UndetectableDelimiter')||!rows.length||rows.length>maxRows||
          rows.some(s=>!s||s.length>maxName||s.includes('\u0000'))) throw new Error()
       resize(rows.length,rows);focus(0);setErr('')
-    }catch{setErr('Sprawdź plik CSV. Przyjmujemy od 1 do '+maxRows+' wierszy o długości do '+maxName+' znaków, bez nagłówka, w UTF-8.')}
+    }catch{setErr('Sprawdź plik CSV lub XLSX. Przyjmujemy od 1 do '+maxRows+' wierszy o długości do '+maxName+' znaków, bez nagłówka, w UTF-8.')}
   }
   return <section className="sh-editor sh-stack">
     <label className="sh-field">Preferowany rodzaj personalizacji
@@ -97,15 +104,18 @@ function TextOptions({personal:p,patch,qty,resize}:{personal:Personal;patch:(v:P
             onChange={e=>patch({names:names.map((v,j)=>i===j?e.target.value:v)})}/>
         </label>)}
       </div>}
-      <label className="sh-file sh-link"><FileSpreadsheet size={16}/> Importuj napisy z CSV
-        <input type="file" accept=".csv,text/csv" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void load(f)}}/>
+      <label className="sh-file sh-link"><FileSpreadsheet size={16}/> Importuj napisy z CSV lub XLSX
+        <input type="file" accept=".csv,.xlsx,text/csv" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)void load(f)}}/>
       </label>
       <small>Jeden wiersz na sztukę, bez nagłówków. Import zastąpi napisy i ustawi liczbę sztuk.</small>
       {err&&<Notice role="alert">{err}</Notice>}
     </div>
+    <details><summary>Dodatki i wykończenie</summary>
+      <div className="sh-stack-xs">{Object.entries({'Emblemat':['Dyscyplina','Logo klubu','Miejsce na podium'],'Tabliczka':['Złota','Srebrna','Brązowa'],'Wstążka':['Biało-czerwona','Granatowa','Czarna','Złota']}).map(([name,values])=><label key={name} className="sh-field">{name}<select value={p.extras?.[name]||''} onChange={e=>patch({extras:{...p.extras,[name]:e.target.value}})}><option value="">Bez preferencji</option>{values.map(v=><option key={v}>{v}</option>)}</select></label>)}</div>
+      <small>Zgodność dodatków i cenę potwierdzi pracownia.</small></details>
     <Logo value={p.logo} onChange={logo=>patch({logo})}/>
     <div className="sh-stack-xs">
-      <div className="sh-plate">
+      <div className="sh-plate" style={{background:p.extras?.Tabliczka==='Srebrna'?'linear-gradient(130deg,#bbb,#eee,#aaa)':p.extras?.Tabliczka==='Brązowa'?'linear-gradient(130deg,#c88355,#ffce9e,#b87b47)':undefined}}>
         {p.logo&&<img src={p.logo} alt="Logo"/>}
         <p style={{textAlign:p.align,fontFamily:p.font===fonts[1]?'inherit':'Georgia, serif',fontStyle:p.font===fonts[2]?'italic':'normal'}}>{[p.text,names?.[nameIndex]].filter(Boolean).join('\n')||'Twoja dedykacja'}</p>
       </div>
@@ -169,7 +179,7 @@ function VariantList({product,variant,select,ask,counts,set}:{counts:Record<stri
  </div>
 }
 
-function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?:number}){
+function ProductForm({product,sku,editing,rate}:{product:Product;rate?:number;sku?:string;editing?:number}){
   const cart=useCart()
   const router=useRouter()
   const multi=editing===undefined&&product.variants.length>1
@@ -185,7 +195,9 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
   const [variant,setVariant]=useState(product.variants.find(v=>v.sku===sku)??product.variants[0])
   const [qty,setQty]=useState(original?.qty??variant.minQty??1), [note,setNote]=useState(original?.note??'')
   const [expanded,toggle]=useState(!!original?.personal)
+  const [savedProject,saved]=useState('')
   const [personal,setPersonal]=useState<Personal>(original?.personal??initial)
+  useEffect(()=>{if(!original&&new URLSearchParams(location.search).has('projekt')){try{const draft=JSON.parse(sessionStorage.getItem('pmDesign')||'null');if(draft?.id===product.id)setPersonal({...initial,text:draft.text,font:draft.font})}catch{}showBulk(false);toggle(true)}},[product.id,original])
   const [error,setError]=useState('')
   const errorRef=useRef<HTMLDivElement>(null)
   useEffect(()=>{if(error)errorRef.current?.scrollIntoView({block:'center'})},[error])
@@ -214,9 +226,9 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
     if(!quote&&(bulk||variant.stock==='Brak'))return
     if(!form.current?.reportValidity())return
     if(expanded){
-      if(personal.method==='Własne logo'&&!personal.logo&&!note.trim())return setError('Dodaj logo lub opisz je w uwagach.')
+      if(personal.method==='Własne logo'&&!personal.logo&&!Object.values(personal.extras||{}).some(Boolean)&&!note.trim())return setError('Dodaj logo lub opisz je w uwagach.')
       if(personal.names?.some(s=>!s.trim()))return setError('Uzupełnij wszystkie osobne napisy.')
-      if(!personal.names?.length&&!personal.text.trim()&&!personal.logo&&!note.trim())return setError('Wpisz treść, dodaj logo lub opisz pomysł w uwagach.')
+      if(!personal.names?.length&&!personal.text.trim()&&!personal.logo&&!Object.values(personal.extras||{}).some(Boolean)&&!note.trim())return setError('Wpisz treść, dodaj logo lub opisz pomysł w uwagach.')
     }
     const line:Line={id:product.id,sku:variant.sku,qty,price:unitPrice(variant,qty),personal:expanded?personal:undefined,note:note.trim()||undefined}
     setError('')
@@ -232,6 +244,7 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
   const action=editing===undefined?'Dodaj do koszyka':'Zapisz zmiany'
   const unit=unitPrice(variant,qty)
   const price=unit===null?null:unit*qty
+  const subtotal=price==null||expanded&&rate==null?null:price+(expanded?(rate??0)*qty:0)
   const specs=Object.entries(variant.specs)
   return <>
     <div className="sh-product">
@@ -268,7 +281,14 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
             <span className="sh-row"><PenLine size={19}/>Personalizacja</span>
             <span className={'sh-switch '+(expanded?'sh-on':'')}><span/></span>
           </button>
-          {expanded&&<TextOptions personal={personal} patch={patch} qty={qty} resize={resize}/>}
+          {expanded&&<><TextOptions personal={personal} patch={patch} qty={qty} resize={resize}/>
+          <button type="button" className="sh-link" onClick={async()=>{
+           try{
+            const line={id:product.id,sku:variant.sku,qty,price:unit,note,personal:{...personal,logo:undefined}}
+            await shopApi({action:'design',line})
+            saved('Projekt tekstowy zapisany na koncie. Pliki dodasz osobno.')
+           }catch(e){saved((e as Error).message)}
+          }}>Zapisz projekt na koncie</button>{savedProject&&<small role="status">{savedProject} <Link href="/konto">Moje konto →</Link></small>}</>}
         </div>}
         <details open={!!original?.note} className="sh-addnote">
           <summary>Uwagi dla pracowni</summary>
@@ -276,7 +296,8 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
         </details>
         {(qty>1||expanded)&&<div className="sh-stack-xs">
           <div className="sh-between"><span>Produkty ({qty} {variant.pack?'opak.':'szt.'})</span><strong>{price==null?'Do wyceny':money(price)}</strong></div>
-          {expanded&&<div className="sh-between"><span>Personalizacja</span><strong>Do wyceny</strong></div>}
+          {expanded&&<div className="sh-between"><span>Personalizacja {rate!=null&&'· '+money(rate)+' / szt.'}</span><strong>{rate==null?'Do wyceny':money(rate*qty)}</strong></div>}
+          {expanded&&subtotal!=null&&<div className="sh-between"><span>Razem bez dostawy</span><strong>{money(subtotal)}</strong></div>}
         </div>}
         {error&&<div ref={errorRef}><Notice role="alert">{error}</Notice></div>}
         <div className="sh-buy">
@@ -285,7 +306,7 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
         </div>
 
         <div className="sh-stick">
-          <strong>{price===null?'Do wyceny':money(price)}</strong>
+          <strong>{subtotal===null?'Do wyceny':money(subtotal)}</strong>
           <button type="submit" className="sh-btn" disabled={!cart.ready||variant.stock==='Brak'}>{action}</button>
         </div>
         </>}
@@ -310,7 +331,7 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
   </>
 }
 
-export function ProductView({product,sku}:{product:Product;sku?:string}){
+export function ProductView({product,sku,rate}:{product:Product;rate?:number;sku?:string}){
   const cart=useCart()
   const [index,set]=useState<number>()
   useEffect(()=>{
@@ -324,7 +345,7 @@ export function ProductView({product,sku}:{product:Product;sku?:string}){
       <Link href={'/katalog?kategoria='+encodeURIComponent(product.category)}>{product.category}</Link><ChevronRight size={13}/><span>{product.name}</span>
     </Crumbs>
     {index!==undefined&&cart.ready&&edit===undefined&&<Notice role="alert">Pozycja do edycji nie jest już w koszyku. Możesz dodać produkt ponownie.</Notice>}
-    <ProductForm key={product.id+'_'+sku+'_'+edit} product={product} sku={sku} editing={edit}/>
+    <ProductForm rate={rate} key={product.id+'_'+sku+'_'+edit} product={product} sku={sku} editing={edit}/>
   </div>
 }
 

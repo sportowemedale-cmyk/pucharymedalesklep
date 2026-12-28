@@ -1,8 +1,9 @@
+import {siteOrigin} from '../../../lib/siteOrigin'
 import {NextRequest, NextResponse} from 'next/server'
 import {createHmac,randomUUID,timingSafeEqual} from 'node:crypto'
 import {z} from 'zod'
-import {getAdminState, allProducts, getDraftState, updateCatalog, editDraft, recordPrice, StoreError, storageMode} from '../../../lib/store'
-import {stage, csv, productInput, fetchFeed, type ImportReport} from '../../../tools/sync'
+import {sql,getAdminState, allProducts, getDraftState, updateCatalog, editDraft, recordPrice, StoreError, storageMode} from '../../../lib/store'
+import {safeImage,stage, csv, productInput, fetchFeed, type ImportReport} from '../../../tools/sync'
 import {areas,roles,production,delivery,statuses,type Role,type Panel} from '../../../tools/sync-ui'
 
 export const dynamic='force-dynamic'
@@ -87,6 +88,14 @@ export async function GET(req:NextRequest){
     if(params.get('sync')==='1')return await schedule(req)
     const role=session(req)
     const can=(s:string)=>areas[role].includes(s)
+    if(params.has('file')){
+      authorize(role,'orders')
+      if(!sql)return fail('Brak magazynu.')
+      const id=z.uuid().parse(params.get('file'))
+      const [f]=await sql`select f.mime,f.content from pm_files f join pm_test_orders o on o.owner=f.owner where f.id=${id} and o.data->'files' ? ${id} limit 1`
+      if(!f)return fail('Brak załącznika.',404)
+      return new Response(new Uint8Array(f.content),{headers:{...headers,'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="projekt-'+id+(f.mime==='image/png'?'.png':'.pdf')+'"'}})
+    }
     const state=await getAdminState()
     const products=allProducts(state)
     if(params.has('export')){
@@ -115,19 +124,26 @@ export async function GET(req:NextRequest){
       (role!=='production'&&!params.has('personal')||d.items.some(v=>v.personal)))
     if(params.has('due'))drafts.sort((a,b)=>(a.due||a.eventDate||'9999').localeCompare(b.due||b.eventDate||'9999'))
     const variants=products.flatMap(p=>p.variants)
+    const paid=orders.drafts.filter(d=>d.payment==='success'&&d.status!=='Anulowane')
+    const sums=new Map<string,number>()
+    for(const d of paid)for(const v of d.items)sums.set(v.sku,(sums.get(v.sku)||0)+v.qty)
     const payload:Panel={
+      rules:can('catalog')?state.rules:undefined,
+      lastSync:sql?(await sql`select max(at) as at from pm_sync`)[0].at:undefined,
+      stats:can('orders')?{count:paid.length,sum:paid.reduce((n,d)=>n+(d.summary?.sum||0),0),top:[...sums].sort((a,b)=>b[1]-a[1]).slice(0,6)}:undefined,
       role,mode:storageMode,revision:state.revision,draftRevision:orders.revision,feed:!!process.env.TRYUMF_RETAIL_CSV_URL,
       count:products.length,variants:variants.length,unknown:variants.filter(v=>v.price==null).length,photosMissing:variants.filter(v=>!v.image).length,
       categories:new Set(products.map(p=>p.category)).size,archived:products.filter(p=>state.flags[p.id]?.archived).length,
       cms:can('cms')?state.cms:{},history:can('catalog')?state.history.filter(r=>!query||r.sku.toLowerCase().includes(query)).slice(0,150):[],
       audit:can('catalog')?state.audit.slice(0,75):[],products:filtered.slice(page*12,page*12+12).map(product=>({product,flags:state.flags[product.id]})),total:filtered.length,
       draftCount:drafts.length,pending:drafts.filter(d=>d.status==='Nowe').length,
-      drafts:drafts.slice(offset*10,offset*10+10).map(({owner:_,...d})=>d)
+      drafts:drafts.slice(offset*10,offset*10+10).map(({owner:_,...d})=>role==='production'?{...d,contact:undefined}:d)
     }
     return json(payload)
   }catch(error){return problem(error)}
 }
 const cmsSchema=z.object({
+  pages:z.record(z.string().regex(/^[a-z0-9-]+$/),z.string().max(30000)).optional(),hours:z.string().max(200).optional(),heroImage:safeImage.optional(),gallery:z.array(safeImage).max(4).optional(),
   notice:z.string().trim().max(120),heroTitle:z.string().trim().max(95),heroDescription:z.string().trim().max(220),
   contact:z.string().trim().max(1800),faq:z.string().trim().max(8000).refine(s=>!s||s.split('\n').every(v=>v.split('|').length===2&&v.split('|').every(w=>w.trim())))
 }).strict()
@@ -138,8 +154,7 @@ const orderSchema=z.object({
 })
 export async function POST(req:NextRequest){
   try{
-    const origin=req.headers.get('origin')
-    if(!origin||new URL(origin).host!==req.headers.get('host')||req.headers.get('x-pm-panel')!=='1'||!req.headers.get('content-type')?.startsWith('application/json'))
+    if(!siteOrigin(req)||req.headers.get('x-pm-panel')!=='1'||!req.headers.get('content-type')?.startsWith('application/json'))
       return fail('Nieprawidłowe źródło żądania.',403)
     if(Number(req.headers.get('content-length'))>4_100_000)return fail('Zbyt duży plik.',413)
     const body=await req.json().catch(()=>({}))
@@ -180,9 +195,19 @@ export async function POST(req:NextRequest){
       return json({ok:true})
     }
     authorize(role,'catalog')
+    if(body.action==='rules'){
+      const percent=z.number().min(0).max(95)
+      const group=z.record(z.string().max(150).regex(/^[\p{L}0-9 /+-]+$/u),percent)
+      const amount=z.number().int().min(0).max(99999999)
+      const rules=z.object({margin:percent.optional(),category:group,product:group,promo:group,round:amount.optional(),discount:percent.optional(),minimum:amount.optional(),code:z.string().max(50),percent:percent.optional(),shipping:z.record(z.string(),amount),free:amount.optional(),personal:amount.optional()}).strict().parse(body.input)
+      if((rules.code&&!rules.percent)||(!rules.code&&rules.percent))fail('Podaj kod oraz rabat procentowy.')
+      await updateCatalog(rev,state=>{state.rules=rules;return {result:null,message:role+' · Zmiana reguł cen i dostawy'}})
+      return json({ok:true})
+    }
+    if(body.action==='feed')return json({source:await fetchFeed()})
     if(body.action==='preview'||body.action==='import'){
       const source=z.string().parse(body.csv)
-      if(body.action==='preview')return json(stage(await getAdminState(),source,'Podgląd'))
+    if(body.action==='preview')return json(stage(await getAdminState(),source,'Podgląd'))
       return json(await updateCatalog(rev,state=>commitImport(stage(state,source,'CSV'),role+' · CSV',body.prices===true,body.confirmed===true)))
     }
     if(body.action==='product'){
@@ -195,7 +220,7 @@ export async function POST(req:NextRequest){
         if(!old&&products.some(p=>p.variants.some(v=>v.sku.toUpperCase()===sku.toUpperCase())))fail('SKU jest już przypisany.')
         if(!old&&!image)fail('Dodaj zdjęcie nowego wariantu.')
         if(old?.price!==price&&price!=null&&body.prices!==true)fail('Potwierdź detaliczną cenę brutto.')
-        const v={...old,sku,price,label,image,availability,specs:old?.specs??{}}
+        const v={...old,sku,price,label,image,availability,stock:availability===old?.availability?old?.stock:availability.split(' (')[0]||undefined,specs:old?.specs??{}}
         recordPrice(state,old,v,role)
         if(old)p.variants[p.variants.indexOf(old)]=v
         else p.variants.push(v)

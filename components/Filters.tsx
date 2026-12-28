@@ -4,7 +4,7 @@ import {SlidersHorizontal,ChevronRight,LayoutGrid,List,X} from 'lucide-react'
 import {useRef} from 'react'
 import Link from 'next/link'
 import {catPath,type NavGroup,type Params} from '../lib/common'
-const fields:Record<string,string>={kategoria:'Kategoria',rodzaj:'Rodzaj',sport:'Dyscyplina',kolor:'Kolor',material:'Materiał',wysokosc:'Wysokość (cm)',srednica:'Średnica (cm)'}
+const fields:Record<string,string>={kategoria:'Kategoria',rodzaj:'Rodzaj',sport:'Dyscyplina',kolor:'Kolor',material:'Materiał',podstawa:'Materiał podstawy',wysokosc:'Wysokość (cm)',srednica:'Średnica (cm)'}
 const states:Record<string,string>={dostepne:'W magazynie',zamowienie:'Na zamówienie',brak:'Chwilowo brak'}
 const collections:Record<string,string>={nowosci:'Nowości',bestsellery:'Bestsellery','best-price':'Best Price'}
 type Options={facets:Record<string,Record<string,number>>;params:Params;nav:NavGroup[]}

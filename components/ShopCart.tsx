@@ -1,17 +1,19 @@
 'use client'
 
+import {Profile,Payment,type Client} from './Account'
+import {carriers,summary,type Rules} from '../lib/pricing'
 import Link from 'next/link'
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react'
 import {ArrowRight,CheckCircle2,Copy,FileText,Heart,PenLine,Printer,RotateCcw,ShoppingBag,Trash2} from 'lucide-react'
 import type {Line,Personal} from '../types'
 import type {Draft,DraftItem,Proof} from '../lib/store'
 import {availability,unitPrice,changedLines,clientTypes,indexProducts,maxNote,money,total} from '../lib/shopCommon'
-import {Crumbs,Dialog,Logo,Notice,Qty,productLink,shopApi,useCart,useProducts} from './ShopBase'
+import {Crumbs,Dialog,Notice,Qty,productLink,shopApi,useCart,useProducts} from './ShopBase'
 import {Photo} from './Photo'
 import {read,save,useFavorites} from './Favorite'
 
 type Index=ReturnType<typeof indexProducts>
-type DraftResponse = {writable:boolean; drafts:Omit<Draft,'owner'>[]}
+type DraftResponse = {designs?:{id:string;data:Line}[];client?:Client;accounts:boolean;rules:Rules;coupon:boolean;writable:boolean; drafts:Omit<Draft,'owner'>[]}
 type Page='koszyk'|'konto'|'zamowienie'|'wycena'
 const titles={koszyk:'Twój koszyk',konto:'Moje konto',zamowienie:'Podsumowanie zamówienia',wycena:'Zapytanie o wycenę'}
 
@@ -40,10 +42,11 @@ function LoadError({error,reload}:{error:string;reload:()=>void}){
 function TextPreview({p}:{p:Personal|NonNullable<DraftItem['personal']>}){
   return <details className="sh-print-open"><summary>{p.method} · zobacz treść</summary>
     <div className="sh-stack-xs">
+      {'extras' in p&&p.extras&&<p>{Object.entries(p.extras).filter(([,v])=>v).map(row=>row.join(' · ')).join(', ')}</p>}
       {p.text&&<p className="sh-text">{p.text}</p>}
       {p.names&&<ol>{p.names.map((n,i)=><li key={i}>{n}</li>)}</ol>}
       <small>{p.font} · {p.align==='left'?'do lewej':p.align==='right'?'do prawej':'wyśrodkowany'}</small>
-      {typeof p.logo==='string'?<img className="sh-logo" src={p.logo} alt="Twoje logo"/>:p.logo&&<small>Do podglądu użyto logo. Plik pozostał na urządzeniu.</small>}
+      {typeof p.logo==='string'?<img className="sh-logo" src={p.logo} alt="Twoje logo"/>:p.logo&&<small>Logo dołączono do testowego zlecenia.</small>}
     </div>
   </details>
 }
@@ -118,6 +121,7 @@ function CartView({close}:{close?:()=>void}){
     <div>
       {error&&<Notice role="alert">{error}</Notice>}
       <CartRows lines={lines} idx={idx} editable compact={!!close}/>
+      {!close&&lines.some(l=>idx.get(l.sku)?.product.category==='Medale')&&<Link className="sh-link" href="/katalog?kategoria=Wst%C4%85%C5%BCki">Dobierz wstążki do medali →</Link>}
     </div>
     <aside className="sh-stack sh-order">
       {!close&&<h2>Podsumowanie</h2>}
@@ -137,36 +141,38 @@ export function MiniCart({close}:{close:()=>void}){
   return cart.opened?<Dialog close={close} title="Twój koszyk" drawer><CartView close={close}/></Dialog>:null
 }
 
-type FieldProps={label:string;id:string;type?:string;required?:boolean;hint?:string;pattern?:string;max?:number}
-function Field({label,id,type='text',required=false,hint,pattern,max=90}:FieldProps){
+type FieldProps={value?:string;label:string;id:string;type?:string;required?:boolean;hint?:string;pattern?:string;max?:number}
+function Field({label,id,value,type='text',required=false,hint,pattern,max=90}:FieldProps){
   return <label className="sh-field">{label}{required?' *':''}
-    <input name={id} type={type} required={required} placeholder={hint} maxLength={max} autoComplete="off" pattern={pattern}
+    <input defaultValue={value} name={id} type={type} required={required} placeholder={hint} maxLength={max} autoComplete="off" pattern={pattern}
       min={type==='number'?1:undefined} max={type==='number'?9999999:undefined}/>
   </label>
 }
 
-function Contact({quote}:{quote:boolean}){
+function Contact({quote,client,ship,choose}:{quote:boolean;client?:Client;ship:string;choose:(s:string)=>void}){
   const [customer,change]=useState(clientTypes[0])
-  const [ship,choose]=useState('Do ustalenia')
+
   const [invoicing,bill]=useState(false)
   const firm=customer!==clientTypes[0]
   return <>
+    {!client&&<Link className="sh-link" href="/konto">Zaloguj się lub utwórz konto</Link>}
     <fieldset className="sh-stack"><legend>Dane kontaktowe</legend>
-      <small>Używaj danych fikcyjnych. Adresy, imię i nazwisko, nazwa organizacji, NIP, e-mail oraz telefon pozostają w formularzu i nie trafią na serwer.</small>
+      <small>Używaj danych fikcyjnych. Po zatwierdzeniu formularza dane i załączniki zapiszą się na serwerze testowym.</small>
       <label className="sh-field">Rodzaj klienta<select name="client" value={customer} onChange={e=>change(e.target.value)}>{clientTypes.map(t=><option key={t}>{t}</option>)}</select></label>
       <div className="sh-fields">
-        <Field label="Imię i nazwisko" id="person" required hint="Jan Testowy"/>
-        <Field label="E-mail" id="mail" required type="email" hint="test@example.com"/>
-        <Field label="Telefon" id="phone" type="tel" hint="000 000 000" pattern="[+]?[0-9 ]{9,18}"/>
+        <Field label="Imię i nazwisko" id="person" value={client?.profile.person} required hint="Jan Testowy"/>
+        <Field label="E-mail" id="mail" value={client?.email} required type="email" hint="test@example.com"/>
+        <Field label="Telefon" id="phone" value={client?.profile.phone} type="tel" hint="000 000 000" pattern="[+]?[0-9 ]{9,18}"/>
         {(firm||quote)&&<Field label="Nazwa organizacji" id="org" required={firm}/>}
       </div>
     </fieldset>
     {!quote&&<fieldset className="sh-stack"><legend>Dostawa i faktura</legend>
       <label className="sh-field">Preferowany sposób odbioru<select name="shipping" value={ship} onChange={e=>choose(e.target.value)}>
-        <option>Do ustalenia</option><option>Odbiór w Jastrzębiu-Zdroju</option><option>Przesyłka kurierska</option>
+        {carriers.map(c=><option key={c}>{c}</option>)}
       </select></label>
-      {ship==='Przesyłka kurierska'&&<div className="sh-fields">
-        <Field id="address" label="Ulica i numer" required/><Field id="zip" label="Kod pocztowy" hint="00-000" pattern="[0-9]{2}-[0-9]{3}" required/>
+      {ship===carriers[1]&&<Field id="point" label="Kod paczkomatu" required max={40}/>}
+      {ship!==carriers[0]&&<div className="sh-fields">
+        <Field id="address" value={client?.profile.address} label="Ulica i numer" required/><Field id="zip" label="Kod pocztowy" hint="00-000" pattern="[0-9]{2}-[0-9]{3}" required/>
         <Field id="city" label="Miejscowość" required/><Field id="country" label="Kraj" hint="Polska" required/>
       </div>}
       <label className="sh-check"><input name="invoice" type="checkbox" checked={invoicing} onChange={e=>bill(e.target.checked)}/>Chcę otrzymać fakturę</label>
@@ -180,7 +186,7 @@ function Contact({quote}:{quote:boolean}){
 }
 
 function EventFields({quote,hasItem}:{quote:boolean;hasItem:boolean}){
-  const [logo,preview]=useState<string>()
+
   return <fieldset className="sh-stack"><legend>{quote?'Opowiedz o wydarzeniu':'Termin i uwagi'}</legend>
     {quote&&<div className="sh-fields">
       <Field label="Rodzaj wydarzenia" id="event" required hint="np. turniej szkolny"/>
@@ -194,7 +200,6 @@ function EventFields({quote,hasItem}:{quote:boolean;hasItem:boolean}){
       <Field label="Data wydarzenia" id="date" type="date"/>
       <Field label="Preferowany termin odbioru" id="deadline" type="date"/>
     </div>
-    {quote&&<><Logo value={logo} onChange={preview}/><input type="hidden" name="logo" value={logo?'Podgląd na urządzeniu':''}/></>}
     <label className="sh-field">Uwagi do projektu<textarea rows={4} maxLength={maxNote} name="notes" placeholder="Wpisz tylko informacje testowe, bez danych osobowych."/></label>
   </fieldset>
 }
@@ -208,11 +213,14 @@ function Checkout({quote,sku}:{quote:boolean;sku?:string}){
   const [qty,change]=useState<number>()
   const [pending,setPending]=useState(false),[error,setError]=useState(''),[id,saved]=useState('')
   const nonce=useRef('')
+  const [ship,choose]=useState(carriers[0]),[code,apply]=useState(''),[typed,type]=useState(''),[percent,discount]=useState(0)
+  const [payment,pay]=useState<{payment?:string;amount?:number}>({})
   useEffect(()=>{setBasket(!quote||new URLSearchParams(location.search).get('koszyk')==='1')},[quote])
   const search=useProducts(sku?[sku]:cart.lines.map(l=>l.sku))
   const item=sku?search.index.get(sku):null
   const single=item&&sku?(cart.quote?.sku===sku?cart.quote:{id:item.product.id,sku,qty:item.variant.minQty??1,price:item.variant.price}):null
   const lines=single?[{...single,qty:qty??single.qty,price:item?unitPrice(item.variant,qty??single.qty):single.price}]:basket?cart.lines:[]
+  const amounts=summary(lines,{...account.data?.rules,percent},ship,!!code)
   const changed=changedLines(lines,search.index).length>0
   async function submit(e:FormEvent<HTMLFormElement>){
     e.preventDefault()
@@ -229,8 +237,20 @@ function Checkout({quote,sku}:{quote:boolean;sku?:string}){
     setPending(true);setError('')
     try{
       nonce.current ||= crypto.randomUUID()
-      const result=await shopApi<{id:string}>({action:'save',request:nonce.current,test:true,kind:quote?'quote':'order',items,notes,eventDate})
-      saved(result.id)
+      const contact=Object.fromEntries(['person','mail','phone','org','address','zip','city','country','point','buyer','invoiceAddress','recipient','nip','invoice'].map(k=>[k,String(data.get(k)||'').trim()]))
+      if(!quote)contact.shipping=ship
+      const attachments=data.getAll('artwork').filter((f):f is File=>f instanceof File&&f.size>0) as Blob[]
+      for(const line of lines)if(line.personal?.logo)attachments.push(new Blob([Uint8Array.from(atob(line.personal.logo.split(',')[1]),c=>c.charCodeAt(0))],{type:'image/png'}))
+      if(attachments.length>10)throw Error('Dołącz do 10 plików.')
+      const files:string[]=[]
+      for(const file of attachments){
+        if(file.size>3145728)throw Error('Załącznik przekracza 3 MB.')
+        const r=await fetch('/api/files',{method:'POST',headers:{'x-pm-test':'1'},body:file})
+        if(!r.ok)throw Error('Nie udało się dodać załącznika. Sprawdź format i rozmiar.')
+        files.push((await r.json()).id)
+      }
+      const result=await shopApi<{id:string;payment?:string;amount?:number}>({action:'save',contact,files,consent:true,expected:amounts.sum,code,request:nonce.current,test:true,kind:quote?'quote':'order',items,notes,eventDate})
+      pay(result);saved(result.id)
       if(!quote)cart.replace([])
       cart.setQuote()
       window.scrollTo({top:0})
@@ -238,7 +258,7 @@ function Checkout({quote,sku}:{quote:boolean;sku?:string}){
   }
   if(id)return <div className="sh-empty sh-stack">
     <CheckCircle2 size={42}/><h2>{quote?'Zapisano zapytanie testowe':'Zapisano zamówienie testowe'}</h2>
-    <strong>{id}</strong><p>Nie pobrano płatności. Pracownia nie rozpocznie realizacji ani nie wyśle e-maila.</p>
+    <strong>{id}</strong><p>Nie pobrano płatności. Pracownia nie rozpocznie realizacji.</p>{!quote&&<Payment order={id} status={payment.payment} amount={payment.amount}/>}
     <Link className="sh-btn" href="/konto">Przejdź do historii <ArrowRight size={17}/></Link>
   </div>
   if(search.error)return <LoadError error={search.error} reload={search.reload}/>
@@ -249,7 +269,8 @@ function Checkout({quote,sku}:{quote:boolean;sku?:string}){
   return <form className="sh-grid" onSubmit={submit} autoComplete="off">
     <div className="sh-stack">
       <Notice><strong>Tryb testowy</strong><br/>Formularz służy wyłącznie do testów. Wpisuj fikcyjne dane. Nie powstanie zobowiązanie do zapłaty ani zlecenie realizacji.</Notice>
-      <Contact quote={quote}/>
+      {account.data&&<Contact quote={quote} ship={ship} choose={choose} client={account.data.client}/>}
+      {account.data?.accounts&&<label className="sh-field">Projekty graficzne · PNG, JPG, SVG lub PDF do 3 MB<input type="file" name="artwork" multiple accept="image/png,image/jpeg,image/svg+xml,application/pdf"/><small>Grafiki zapiszemy w PNG, pliki PDF ograniczamy do 10 stron. Dołącz tylko materiały testowe.</small></label>}
       <EventFields quote={quote} hasItem={!!lines.length}/>
     </div>
     <aside className="sh-stack sh-order">
@@ -257,7 +278,11 @@ function Checkout({quote,sku}:{quote:boolean;sku?:string}){
       {quote&&!sku&&cart.lines.length>0&&<label className="sh-check"><input type="checkbox" checked={basket} onChange={e=>setBasket(e.target.checked)}/>Dołącz zawartość koszyka</label>}
       {lines.length>0?<><CartRows lines={lines} idx={search.index}/>
         {single&&!single.personal?.names&&<div className="sh-between">{item?.variant.pack?'Liczba opakowań':'Liczba sztuk'} <Qty qty={qty??single.qty} min={item?.variant.minQty} step={item?.variant.qtyStep} setQty={change}/></div>}
-        <Totals lines={lines}/>
+        {quote?<Totals lines={lines}/>:<>
+        {account.data?.coupon&&<div className="sh-stack-xs"><label className="sh-field">Kod rabatowy<input value={typed} onChange={e=>{type(e.target.value);apply('')}}/></label>
+        <button type="button" className="sh-link" onClick={async()=>{try{const r=await shopApi<{percent:number}>({action:'coupon',code:typed});discount(r.percent);apply(typed);setError('')}catch(e){setError((e as Error).message)}}}>{code?'Kod zastosowany':'Zastosuj kod'}</button></div>}
+        {Object.entries({Produkty:amounts.base,Personalizacja:amounts.engraving,Dostawa:amounts.delivery,Rabat:-amounts.discount,'Razem brutto':amounts.sum}).map(([k,v])=><div className="sh-between" key={k}><span>{k}</span><strong>{v==null?'Do wyceny':money(v)}</strong></div>)}
+        </>}
         <Link className="sh-link" href={single?productLink(single):'/koszyk'}>{single?'Wróć do produktu':'Edytuj koszyk'}</Link>
       </>:<p>Opisz rodzaj nagród, liczbę sztuk i zakres personalizacji. Jeśli masz wybrane produkty, możesz dodać je do koszyka i dołączyć tutaj.</p>}
       <small>Pola z gwiazdką są wymagane. W historii zapiszą się dane wydarzenia, wybrane produkty, treść personalizacji, typ klienta, preferencje i uwagi.</small>
@@ -308,6 +333,8 @@ function Account(){
   }
   return <div className="sh-grid">
     <div className="sh-stack">
+      {!!data?.designs?.length&&<><h2>Zapisane projekty</h2>{data.designs.map(({id,data:l})=><div key={id} className="sh-record sh-stack-xs"><strong>{l.sku} · {l.qty} szt.</strong>
+      {l.personal&&<TextPreview p={l.personal}/>}<div className="sh-links"><button onClick={()=>cart.add([l])}>Dodaj projekt do koszyka</button><button onClick={async()=>{try{await shopApi({action:'removeDesign',id});reload()}catch(e){warn((e as Error).message)}}}>Usuń projekt</button></div></div>)}</>}
       <h2>Historia zamówień i wycen</h2>
       {error?<LoadError error={error} reload={reload}/>:!data?<Notice>Pobieranie historii…</Notice>:
         !data.writable?<Notice>Zapis na serwerze jest wyłączony. Nadal możesz korzystać z koszyka i ulubionych na tym urządzeniu.</Notice>:
@@ -316,7 +343,7 @@ function Account(){
           <summary>{d.kind==='order'?'Zamówienie':'Wycena'} · {d.id}<br/><small>{new Date(d.createdAt).toLocaleDateString('pl-PL')} · {d.status}</small></summary>
           <div className="sh-stack">
             <div className="sh-stack-xs">
-              <p>Produkcja · {d.production}</p><p>Dostawa · {d.delivery}</p><p>Płatność · wyłączona</p>
+              <p>Produkcja · {d.production}</p><p>Dostawa · {d.delivery}</p>{d.kind==='order'&&<Payment order={d.id} status={d.payment} amount={d.summary?.sum}/>}
               {d.offerGross!=null&&<p><strong>Wycena testowa · {money(d.offerGross)} brutto</strong></p>}
               {d.eventDate&&<p>Wydarzenie · {d.eventDate}</p>}
               {d.notes&&<p className="sh-text">{d.notes}</p>}
@@ -338,12 +365,19 @@ function Account(){
         </details>)}
     </div>
     <aside className="sh-order sh-stack">
-      <h2>Profil gościa</h2>
-      <p>Wersja testowa bez rejestracji. Historia jest przypisana do tej przeglądarki przez 30 dni od ostatniej wizyty na koncie lub w formularzu.</p>
+      {data?.accounts&&<Profile client={data.client} reload={reload}/>}
+      {data?.client&&<><button className="sh-link" type="button" onClick={()=>{
+        const file=new Blob([JSON.stringify({profile:data.client,projects:data.designs,orders:data.drafts},null,2)],{type:'application/json'})
+        const url=URL.createObjectURL(file),link=document.createElement('a')
+        link.href=url;link.download='moje-dane.json';link.click()
+        setTimeout(()=>URL.revokeObjectURL(url),2000)
+      }}>Pobierz profil, projekty i historię</button>
+      <Link href="/polityka-prywatnosci">Prywatność i usunięcie danych</Link></>}
+      {!data?.client&&<p>Historia gościa jest przypisana do tej przeglądarki przez 30 dni. Zaloguj się przed zamówieniem, aby zapisać je na koncie.</p>}
       <Link className="sh-btn sh-alt" href="/ulubione"><Heart size={17}/>Ulubione</Link>
       <Link className="sh-btn sh-alt" href="/koszyk"><ShoppingBag size={17}/>Twój koszyk</Link>
       <Link className="sh-btn sh-alt" href="/wycena"><FileText size={17}/>Nowa wycena</Link>
-      {confirm?<><Notice>Zakończenie sesji usunie dostęp do tej historii na urządzeniu. Nie będzie można go odzyskać. Koszyk i ulubione pozostaną zapisane.</Notice>
+      {data?.client?<button className="sh-link" onClick={()=>{cart.replace([]);save('pmFavoritesT',[]);void logout()}}>Wyloguj</button>:confirm?<><Notice>Zakończenie sesji usunie dostęp do tej historii na urządzeniu. Nie będzie można go odzyskać. Koszyk i ulubione pozostaną zapisane.</Notice>
         <button className="sh-btn" type="button" onClick={logout}>Zakończ sesję</button>
         <button className="sh-link" type="button" onClick={()=>ask(false)}>Anuluj</button></>:
         <button className="sh-link" type="button" onClick={()=>ask(true)}>Zakończ sesję gościa</button>}

@@ -157,7 +157,7 @@ export function Logo({value,onChange}:{value?:string;onChange:(v?:string)=>void}
       </label>
       {value&&<button type="button" className="sh-link" onClick={()=>onChange(undefined)}>Usuń logo</button>}
     </div>
-    <small>JPG lub PNG do 3 MB. Logo pozostaje na tym urządzeniu i służy wyłącznie do podglądu.</small>
+    <small>JPG lub PNG do 3 MB. Miniatura logo zostanie zapisana po zatwierdzeniu zamówienia testowego.</small>
     {err&&<Notice role="alert">{err}</Notice>}
   </div>
 }

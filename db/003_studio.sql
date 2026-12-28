@@ -8,3 +8,5 @@ CREATE TABLE IF NOT EXISTS pm_files(id uuid primary key default gen_random_uuid(
 CREATE TABLE IF NOT EXISTS pm_test_orders(id text primary key check(id like 'TEST-%'), owner text not null, data jsonb not null, created timestamptz default now());
 CREATE INDEX IF NOT EXISTS by_owner ON pm_test_orders(owner,created desc);
 CREATE TABLE IF NOT EXISTS pm_events(id uuid primary key, order_id text not null references pm_test_orders(id), result text not null, created timestamptz default now());
+CREATE TABLE IF NOT EXISTS pm_designs(id uuid primary key default gen_random_uuid(), client uuid not null references pm_clients(id) on delete cascade, data jsonb not null, created timestamptz not null default now());
+CREATE INDEX IF NOT EXISTS designs_by_client ON pm_designs(client,created desc);

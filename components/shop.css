@@ -15,7 +15,7 @@
 .sh-view {padding:24px 0 clamp(45px,5vw,90px)}
 .sh .sh-crumb {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-bottom:28px}
 .sh-crumb a:hover {color:var(--gold);text-decoration:underline}
-.sh h1,.sh h2 {font-family:'Manrope Variable',sans-serif;line-height:1.19;letter-spacing:-.034em;font-weight:720}
+.sh h1,.sh h2 {font-family:'Inter Variable',sans-serif;line-height:1.19;letter-spacing:-.034em;font-weight:720}
 .sh h1 {font-size:clamp(28px,2.6vw,43px)}
 .sh-view>h1 {margin-bottom:34px}
 .sh h2 {font-size:clamp(21px,1.65vw,27px)}

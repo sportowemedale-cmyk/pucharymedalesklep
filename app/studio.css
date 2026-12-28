@@ -79,7 +79,7 @@ h1,h2,h3{font-weight:620;letter-spacing:-.043em}
  .campaign .keyVisual{inset:auto 0 0 auto;object-position:86% 30%;height:55%;width:100%}
  .scene0 .keyVisual{object-position:88% 40%;height:53%}
  .campaign:before{background:linear-gradient(180deg,#000 42%,#000e 49%,transparent 66%,transparent 81%,#000b)}
- .stageControls{gap:8px;font-size:11px;bottom:18px}.stageControls>button:not(.modelOpen){width:36px;height:36px;background:#0005}.stageControls>span:first-of-type{margin-left:4px}.stageControls>div button{width:19px}.stageControls .modelOpen{padding:8px 12px;font-size:12px}
+ .stageControls{gap:8px;font-size:11px;bottom:18px}.stageControls>button:not(.modelOpen){width:36px;height:36px;background:#0005}.stageControls>span:first-of-type{margin-left:4px}.stageControls>div button{width:24px}.stageControls .modelOpen{padding:8px 12px;font-size:12px}
  .collections{padding-top:30px}.collections .sectionTop{gap:6px;flex-wrap:wrap;margin-bottom:19px}.collections .sectionTop h2{font-size:clamp(21px,5.8vw,30px)}.collections .sectionTop a{gap:5px;font-size:12px}.studioTiles div{border-radius:12px}.studioTiles span{margin:10px 2px}.studioTiles{grid-template-columns:repeat(2,1fr)}.instant{max-width:none;max-height:none;width:100%;height:100dvh;border-radius:0;margin:0}.instant>div{padding:15px;gap:8px}.instant .suggest{padding:12px}.instant .suggest img{width:32px}.instant .suggest b{flex-shrink:0}.instant .suggest button{gap:6px;font-size:13px}
 }
 @media(max-width:380px){.studioHead .pmLogo{width:119px}.studioHead .pmActions{gap:12px}.ctaPair a,.ctaPair a:first-child{font-size:11px;padding:0 11px}.ctaPair a:nth-child(2) svg{display:none}.stageControls .modelOpen{padding:7px 10px;font-size:11px}.collections .sectionTop a{font-size:11px}.collections .sectionTop h2{font-size:20px}.headRow{gap:9px}}
@@ -93,3 +93,28 @@ h1,h2,h3{font-weight:620;letter-spacing:-.043em}
 .pitch em{letter-spacing:-.043em;word-spacing:.07em}
 .studioHead .pmActions a[href="/ulubione"]{display:flex}
 @media(max-width:359px){.studioHead .pmActions a[href="/ulubione"]{display:none}}
+.studioEditor{display:grid;grid-template-columns:1fr 1fr;gap:6%;align-items:center;margin-block:36px}
+.sample{position:relative;background:#edecea;border-radius:20px;overflow:hidden}
+.sample img{width:100%;display:block}
+.plateDemo{position:absolute;bottom:6%;width:80%;left:10%;max-height:86%;overflow:auto;background:linear-gradient(120deg,#bf974c,#fff1bf,#ccab61);box-shadow:0 6px 24px #0003,inset 0 0 0 4px #ffffff5e;text-align:center;padding:5%;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.26;font-size:clamp(18px,1.8vw,28px)}
+.studioEditor .pmTabs{justify-content:flex-start;gap:15px;flex-wrap:wrap}
+.studioEditor .sh{min-width:0}
+.galleryGrid,.guideGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:22px;margin-block:32px}
+.galleryGrid img{display:block;width:100%;aspect-ratio:1.3;object-fit:cover;border-radius:13px;margin-bottom:12px}
+.galleryGrid a,.guideGrid a{font-size:17px;font-weight:600;letter-spacing:-.02em}
+.guideGrid a{background:#f7f7f5;border-radius:14px;padding:24px;min-height:110px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.guideGrid a:hover{background:#f4ead4}
+.info h1{margin-bottom:24px}
+@media(max-width:740px){.studioEditor,.guideGrid{grid-template-columns:1fr;gap:23px}.galleryGrid{gap:15px}.galleryGrid a{font-size:14px}}
+.buildSet label.sh-check{display:flex;align-items:center;font-size:14px}.buildSet label.sh-check input{width:17px;height:17px;accent-color:var(--brand)}
+.studioEditor .sh.sh-stack{display:flex;flex-direction:column;gap:17px}
+.stageControls>div button{min-width:24px}
+@media(max-width:350px){.stageControls{gap:5px}.stageControls>span:first-of-type{margin-left:1px}}
+.catalogIntro{font-size:14px;color:#535355;margin:-10px 0 22px;max-width:76ch}
+.studioModel button[aria-pressed]{display:inline-flex}
+.shopContact{color:white;background:#171717;padding:clamp(23px,5vw,75px);border-radius:18px}
+.shopContact p{margin:18px 0 24px;color:#e5e5e5}
+@media(min-width:950px){.pmSection>.galleryGrid{grid-template-columns:repeat(4,1fr)}}
+@media screen{main:has(.campaign)>.pmSection,main:has(.campaign)>.eventBand{content-visibility:auto;contain-intrinsic-size:auto 440px}}
+@font-face{font-family:'Inter Variable';font-style:normal;font-weight:100 900;font-display:swap;src:url('/fonts/inter-pl.woff2') format('woff2');unicode-range:U+0104-0107,U+0118-0119,U+0141-0144,U+015A-015B,U+0179-017C}
+.pmFoot .pmPrivacy{display:grid;gap:16px;max-width:480px;padding:24px;color:#181818;text-align:left;background:white}.pmFoot .pmPrivacy :is(button,a,p){color:inherit;margin:0}.pmPrivacy label{display:flex;align-items:center;gap:8px}.pmPrivacy input{width:20px;height:20px;accent-color:#86621b}.pmFoot .pmPrivacy .pmBtn{background:#242424;color:#fff;justify-content:center}.pmPrivacy a{text-decoration:underline}

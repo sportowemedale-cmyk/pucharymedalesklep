@@ -2,23 +2,25 @@ import {get, put, BlobPreconditionFailedError} from '@vercel/blob'
 import postgres from 'postgres'
 import {mkdir, open, readFile, rename, writeFile} from 'node:fs/promises'
 import path from 'node:path'
+import {priced,type Rules,type Summary} from './pricing'
 import {cache} from 'react'
 import base from '../catalog.json'
 import type {Product, Variant} from '../types'
 
 export type DraftItem={
   id:string;name:string;image:string;sku:string;qty:number;price:number|null;label:string;note?:string
-  personal?:{method:string;text:string;names?:string[];font:string;align:string;logo?:boolean}
+  personal?:{extras?:Record<string,string>;method:string;text:string;names?:string[];font:string;align:string;logo?:boolean}
 }
 export type Proof={version:number;description:string;at:string;decision?:'accepted'|'changes';message?:string;decidedAt?:string}
 export type Draft={
   id:string;owner:string;kind:'order'|'quote';createdAt:string;items:DraftItem[];notes?:string
+  contact?:Record<string,string>;summary?:Summary;payment?:string;events?:string[];files?:string[];consentAt?:string
   eventDate?:string;offerGross?:number|null;status?:string;production?:string;delivery?:string;proofs?:Proof[]
 }
 export type InternalDraft=Draft & {
   employee?:string;internal?:string;due?:string;history?:string[]
 }
-export type CMS=Partial<Record<'heroTitle'|'heroDescription'|'notice'|'contact'|'faq',string>>
+export type CMS={pages?:Record<string,string>;hours?:string;gallery?:string[];heroImage?:string}&Partial<Record<'heroTitle'|'heroDescription'|'notice'|'contact'|'faq',string>>
 export type PriceChange={sku:string;before:number|null;after:number|null;at:string;origin:string}
 export type CatalogState={
   revision:number
@@ -26,6 +28,7 @@ export type CatalogState={
   flags: Record<string,{locked:boolean;archived:boolean}>
   history: PriceChange[]
   audit: {at:string;message:string}[]
+  rules?:Rules
   cms: CMS
 }
 export type Orders={revision:number; drafts:InternalDraft[]}
@@ -83,7 +86,7 @@ async function read<T extends Data>(scope:Scope):Promise<Snapshot<T>>{
 async function write<T extends Data>(scope:Scope,{data,etag}:Snapshot<T>){
   const revision=data.revision++
   const encoded=JSON.stringify(data)
-  if(Buffer.byteLength(encoded)>16_000_000) throw new StoreError('Osiągnięto limit danych wersji testowej.',413)
+  if((!sql||scope==='catalog')&&Buffer.byteLength(encoded)>16_000_000) throw new StoreError('Osiągnięto limit danych wersji testowej.',413)
   if(sql){
     await sql.begin(async tx=>{
       const body=scope==='drafts'?{revision:data.revision}:JSON.parse(encoded)
@@ -135,8 +138,10 @@ const publicCatalog=cache(async()=>{
 export async function getProducts():Promise<Product[]>{
   const state=await publicCatalog()
   if(!state)return (base as unknown as Product[]).map(p=>({...p,variants:p.variants.map(v=>({...v,price:null,tiers:undefined,net:undefined,pieceGross:undefined,stock:undefined,availability:undefined}))}))
-  return allProducts(state).filter(p=>!state.flags[p.id]?.archived)
+  return allProducts(state).filter(p=>!state.flags[p.id]?.archived).map(p=>priced(p,state.rules||{},!!state.flags[p.id]?.locked))
 }
+export async function personalRate(){return (await publicCatalog())?.rules?.personal}
+export async function getRules():Promise<Rules>{const state=await publicCatalog();if(!state)throw new StoreError("Katalog jest niedostępny.",503);return state.rules||{}}
 export async function getCMS():Promise<CMS>{return (await publicCatalog())?.cms??{}}
 export function recordPrice(state:CatalogState,old:Variant|undefined,v:Variant,origin:string){
   if((old?.price??null)!==v.price){
@@ -157,7 +162,7 @@ export async function updateCatalog<T>(revision:number,fn:(s:CatalogState)=>{mes
 export const getDraftState=async()=>(await read<Orders>('drafts')).data
 function toPublic(d:InternalDraft):Draft{
   const {id,owner,kind,createdAt,items,notes,eventDate,status,production,delivery,proofs,offerGross}=d
-  return {id,owner,kind,createdAt,items,notes,eventDate,status,production,delivery,proofs,offerGross}
+  return {id,owner,kind,createdAt,items,notes,eventDate,status,production,delivery,proofs,offerGross,contact:d.contact,summary:d.summary,payment:d.payment,files:d.files,consentAt:d.consentAt}
 }
 export async function draftsByOwner(owner:string):Promise<Draft[]>{
   if(!owner)return []

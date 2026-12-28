@@ -101,6 +101,7 @@ export function stage(state:CatalogState,text:string,origin:string):ImportReport
       for(const field of ['availability','ean','label','image'] as const){
         const value=row[field]
         if(value)v[field]=value
+        if(field==="availability"&&value&&value!==old?.availability)v.stock=value.split(" (")[0]
       }
       if(row.retail_gross_pln){
         v.price=parsePrice(row.retail_gross_pln)
