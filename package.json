@@ -1,5 +1,5 @@
 {
-  "name": "sklep",
+  "name": "puchary-i-medale",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
@@ -15,7 +15,11 @@
     "lint": "eslint app lib components tools",
     "pg": "node tools/pg.mjs",
     "import": "node --env-file-if-exists=.env.local tools/load.mjs",
-    "preview": "node tools/pg.mjs && next start -H 0.0.0.0 -p 3000"
+    "preview": "node tools/pg.mjs && next start -H 0.0.0.0 -p 3000",
+    "check": "npm run typecheck && npm test && npm run lint",
+    "e2e": "node --env-file=.env.local tests/commerce.mjs && node -e \"setTimeout(()=>{},61000)\" && node --env-file=.env.local tests/edges.mjs",
+    "backup": "node --env-file-if-exists=.env.local tools/backup.mjs",
+    "media": "node tools/media.mjs"
   },
   "keywords": [],
   "author": "",
@@ -35,6 +39,7 @@
     "next": "^16.5.3",
     "nodemailer": "^11.4.1",
     "papaparse": "^5.7.2",
+    "pdf-lib": "^1.17.1",
     "postgres": "^4.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -45,11 +50,17 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@embedded-postgres/linux-x64": "^19.0.0-beta.20",
     "@playwright/test": "^1.66.1",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
     "lighthouse": "^13.9.1",
     "tsx": "^4.23.16"
+  },
+  "optionalDependencies": {
+    "@embedded-postgres/linux-x64": "^19.0.0-beta.20"
+  },
+  "private": true,
+  "engines": {
+    "node": "24.x"
   }
 }

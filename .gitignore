@@ -13,3 +13,7 @@ next-env.d.ts
 .cache/
 test-results/
 catalog.next.json
+# Nowe pliki katalogowe przechowuj poza historią repozytorium.
+public/produkty/
+Asortyment-Tryumf.csv
+*.dump

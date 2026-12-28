@@ -69,3 +69,20 @@ for(const params of filters){
  }
 }
 console.log('Tryumf · alternatywne wartości filtrów i liczby modeli OK')
+for(const [q,cat] of [['złoty puchar do 100 zł','Puchary'],['medal piłka nożna','Medale'],['puchar 40 cm','Puchary'],['medale dla dzieci','Medale'],['medal 50 mm','Medale']]){
+ const result=search(data,{q})
+ assert.ok(result.count>0,q)
+ for(const card of result.products){
+  assert.equal(card.category,cat)
+  const v=data.find(p=>p.id===card.id)!.variants.find(v=>v.sku===card.sku)!
+  if(q.includes('40 cm'))assert.equal(v.specs['Wysokość [cm]'],'40')
+  if(q.includes('50 mm'))assert.equal(v.specs['Średnica [cm]'],'5')
+  if(q.includes('100 zł'))assert.ok(v.price&&v.price<=10000)
+ }
+ console.log(q,result.count)
+}
+
+import {merchantFeed} from '../lib/merchant'
+const merchant=merchantFeed(data,'https://example.com')
+if(!merchant.includes('<g:id>2100B</g:id>')||!merchant.includes('<g:price>349.90 PLN</g:price>')||merchant.includes('<g:id>9261B-K</g:id>'))throw Error('Sprawdź eksport Merchant')
+console.log('Merchant ·',merchant.split('<item>').length-1,'pozycji w teście lokalnym')

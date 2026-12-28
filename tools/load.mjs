@@ -6,12 +6,13 @@ const file=process.env.TRYUMF_SNAPSHOT||'catalog.json'
 const text=z.string().trim().min(1)
 const product=z.object({id:text.regex(/^[a-z0-9-]+$/),name:text,category:text,variants:z.array(z.object({sku:text,price:z.number().int().positive().nullable(),specs:z.record(z.string(),z.string()),image:z.string(),label:z.string()}).passthrough()).min(1)}).passthrough()
 const rows=z.array(product).min(1).parse(JSON.parse(readFileSync(file,'utf8')))
-const models=rows.map(({variants,...data},position)=>({id:data.id,position,data,active:true}))
+const models=rows.map((row,position)=>{const data={...row,variants:undefined};return {id:row.id,position,data,active:true}})
 const skus=rows.flatMap(p=>p.variants.map((v,position)=>({sku:v.sku,model:p.id,position,data:v})))
 const photos=new Set(rows.flatMap(p=>[p.cover,...p.family||[],...p.variants.flatMap(v=>[v.image,...v.images||[]])]).filter(Boolean))
 const missing=[...photos].filter(p=>!/^\/produkty\/[a-zA-Z0-9_.-]+$/.test(p)||!existsSync('public'+p))
 const ids=new Set(models.map(m=>m.id)),keys=new Map(skus.map(v=>[v.sku,v.model]))
 if(missing.length||keys.size!==skus.length||ids.size!==models.length)throw Error('Duplikaty lub braki plików '+missing.slice(0,5))
+if(!process.env.DATABASE_URL)throw Error('Ustaw DATABASE_URL.')
 const db=postgres(process.env.DATABASE_URL,{max:1,prepare:false})
 try{
  if(apply)for(const name of ['001_storage','003_studio'])await db.unsafe(readFileSync('db/'+name+'.sql','utf8'))
@@ -38,7 +39,7 @@ Wczytano do PostgreSQL ${report.models} z ${rows.length} wykrytych modeli, ${rep
 
 Bez ceny całego modelu – ${report.noPrice}, bez ceny wariantu – ${report.noPriceSKU}. Bez zdjęcia modelu – ${report.noImage}. Warianty bez zdjęcia własnego (${errors.length}) – ${errors.join(', ')||'brak'}. Wycofania względem poprzedniej bazy – ${removed.length}. Szczegóły w pm_sync.
 
-Źródłem jest zapis publicznego polskiego katalogu z repozytorium (27.12.2026), a nie nowy odczyt hurtowni. Nie potwierdzono aktualności cen brutto, dostępności ani odsetka pokrycia bieżącej oferty. HTTP 403 na stronie, robots.txt oraz sitemap.xml. Brak dokumentacji API, aktualnego eksportu partnera i dostępu do B2B. Ceny netto nie zastępują detalicznych.
+Źródło danych to lokalna migawka. Zapis bazy nie potwierdza bieżącej dostępności ani aktualności cennika. Ceny netto nie zastępują detalicznych. Porównanie ze źródłem opisano w [raporcie](RESEARCH.md).
 `)
  }
 }finally{await db.end()}
