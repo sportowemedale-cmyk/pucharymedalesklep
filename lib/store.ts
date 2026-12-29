@@ -43,7 +43,10 @@ export const storageMode=process.env.DATABASE_URL?'postgres':process.env.BLOB_RE
   process.env.PM_FILE_TESTS==='1'&&!process.env.VERCEL?'test':'readonly'
 export const sql=storageMode==='postgres'?postgres(process.env.DATABASE_URL!,{max:2,idle_timeout:15,connect_timeout:6,prepare:false}):null
 const testDir=path.join(process.cwd(),'.next','.pm-test')
-const filename=(scope:Scope)=>(scope==='catalog'?'pracownia/tryumf1/':'pracownia/v1/')+scope+'.json'
+// A preview must never edit the existing site's orders or catalogue.
+const filename=(scope:Scope)=>process.env.VERCEL_ENV==='preview'
+  ? 'pracownia/premium-preview-v1/'+scope+'.json'
+  : (scope==='catalog'?'pracownia/tryumf1/':'pracownia/v1/')+scope+'.json'
 const file=(scope:Scope)=>path.join(testDir,scope+'.json')
 const defaults=(scope:Scope):Data=>scope==='catalog'
   ? {revision:0,changes:{},flags:{},history:[],audit:[],cms:{}}
