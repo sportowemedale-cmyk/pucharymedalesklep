@@ -6,4 +6,4 @@
 - Na stronie startowej priorytet ma czytelność i czas pierwszego obrazu. WebGL pobieramy po wyborze 3D. Obiekty przedstawiają kategorię. Dokładne odwzorowanie każdego SKU wymaga dokumentacji lub plików modeli od dostawcy.
 - Opłaty są w groszach. Sprzedawca decyduje o marżach, stawce personalizacji, kosztach przewoźników i promocjach. Ręczne korekty modelu mają pierwszeństwo. Weryfikacja dostępności przy zapisie nie rezerwuje stanu.
 - PUBLIC_INDEX=no, Merchant oraz identyfikatory analityczne wyłączone. Wyjątki w ocenie SEO są jawne w raporcie. Plan wdrożeniowy zakłada zachowanie hosta www, dopóki właściciel nie zdecyduje inaczej.
-- Nie udostępniamy nowych commitów w publicznym repozytorium. Materiał do przeniesienia zawiera ZIP i pakiet Git względem 826a15e. Wcześniej śledzone pliki produktów pozostają w archiwum roboczym. Nowe zdjęcia kierujemy poza Git.
+- Na prośbę właściciela używamy osobnej gałęzi feature/sklep-premium w istniejącym repozytorium pucharymedalesklep. Gałąź main pozostaje bez zmian. Nowe zdjęcia produktów, dane klientów i sekrety pozostają poza Git.

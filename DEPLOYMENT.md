@@ -2,7 +2,7 @@
 
 ## Co jest dostępne
 
-Bieżąca gałąź feature/sklep-premium służy do testów. Wersja lokalna korzysta z osobnej bazy PostgreSQL i obsługuje wyłącznie rekordy TEST. Wcześniejszy projekt Vercel pucharymedalesklep i domeny pozostają bez zmian. Repozytorium źródłowe jest publiczne. Nowe commity są lokalne. Zawartość ZIP nie zawiera sekretów, bazy klientów ani środowiska uruchomieniowego.
+Bieżąca gałąź feature/sklep-premium służy do testów. Wersja lokalna korzysta z osobnej bazy PostgreSQL i obsługuje wyłącznie rekordy TEST. Wcześniejszy projekt Vercel pucharymedalesklep i domeny pozostają bez zmian. Repozytorium źródłowe jest publiczne. Kod wersji premium jest na osobnej gałęzi feature/sklep-premium. Zawartość ZIP nie zawiera sekretów, bazy klientów ani środowiska uruchomieniowego.
 
 ### Linux, Node 24 i PostgreSQL
 
@@ -17,7 +17,7 @@ Skorzystaj z [README](README.md). Pakiet opcjonalny z PostgreSQL działa na Linu
 ## GitHub i Vercel
 
 - ZIP można rozpakować do czystego folderu. Plik zmian Git wymaga repozytorium z historią zawierającą commit 826a15e. Z katalogu lokalnego klonu użyj `git bundle verify /ścieżka/Zmiany.bundle` i następnie `git fetch /ścieżka/Zmiany.bundle refs/heads/feature/sklep-premium:refs/heads/feature/sklep-premium`. Przejdź do nowej gałęzi przez `git switch feature/sklep-premium`. Nie zastępuj własnej gałęzi o tej samej nazwie.
-- Przed udostępnieniem gałęzi na GitHub sprawdź zgody na publiczną dystrybucję źródeł i plików. Wersja bazowa zawiera obrazy w historii. Preferowany jest prywatny projekt z oddzielnym magazynem mediów. Przed wysłaniem sprawdź diff, brak .env i poufnych danych. W repozytorium docelowym wykonaj przegląd zmian przed scaleniem.
+- Przed każdą kolejną publikacją na GitHub sprawdź zgody na publiczną dystrybucję źródeł i plików. Wersja bazowa zawiera obrazy w historii. Preferowany jest prywatny projekt z oddzielnym magazynem mediów. Przed wysłaniem sprawdź diff, brak .env i poufnych danych. W repozytorium docelowym wykonaj przegląd zmian przed scaleniem.
 - Workflow w .github/workflows/ci.yml na żądanie lub przy PR do main instaluje zależności, tworzy bazę tymczasową, importuje dane, sprawdza typy, testy, lint, build, awarię bazy i checkout. Nie publikuje sklepu. Sprawdź limit bezpłatnych minut przed uruchomieniem. Na GitHub nie wykonano runu.
 - [Vercel Hobby](https://vercel.com/docs/plans/hobby) jest przeznaczony do osobistych zastosowań niekomercyjnych. Dla sklepu najpierw uzgodnij plan komercyjny lub inny hosting. W vercel.json wyłączono automatyczne wdrożenia Git. Przygotuj osobny projekt odbiorowy z ochroną dostępu, ustaw Next.js, Node 24, npm ci i npm run build. Sekrety trzymaj w ustawieniach danego środowiska. Zadbaj o lokalizację bazy blisko funkcji, osobny proces dla importów i magazyn zdjęć. Pełnego katalogu mediów nie wysyłaj w pakiecie funkcji.
 - Przed zmianą ruchu wykonaj testy z [raportu](QA_REPORT.md) na bezpiecznej kopii. Sprawdź rozmiar i czas funkcji, limity załączników, optymalizację zdjęć, monitoring, koszty, retencję i wysyłkę poczty. Nie kopiuj kont, plików ani rekordów TEST do produkcji.
