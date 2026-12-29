@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import {ArrowRight,ChevronRight,PenLine,Trophy,UsersRound} from 'lucide-react'
 import {Hero,Featured} from '../components/Home'
+import {modelCount} from '../components/catalogLabels'
 import {FAQ} from '../components/Info'
 import {catPath,categoryPaths,summarize} from '../lib/common'
 import {getCMS} from '../lib/store'
@@ -16,7 +17,7 @@ export default async function Home(){
  <Hero title={cms.heroTitle} description={cms.heroDescription}/>
  <section className="wrap shopCategories"><div className="sectionTop"><h2>Wybierz kategorię nagród</h2><Link className="pmMore" href="/katalog">Wszystkie produkty <ArrowRight/></Link></div>
  <div className="tileGrid">{['Puchary','Medale','Statuetki','Statuetki szklane','Dyplomy','Wstążki','Figurki','Akcesoria'].map(name=><Link key={name} href={catPath(name)}>
- <img alt="" src={categoryPaths[name]} width="230" height="200"/><strong>{name}</strong><span>{cats.find(c=>c.name===name)?.count} modeli <ArrowRight/></span>
+ <img alt="" src={categoryPaths[name]} width="230" height="200"/><strong>{name}</strong><span>{modelCount(cats.find(c=>c.name===name)?.count ?? 0)} <ArrowRight/></span>
  </Link>)}</div>
  <div className="helpLine"><Link href="/zestaw"><Trophy/>Skompletuj zestaw na zawody<ChevronRight/></Link><Link href="/personalizacja"><PenLine/>Grawer i personalizacja<ChevronRight/></Link><Link href="/dla-firm-i-klubow"><UsersRound/>Dla firm i klubów<ChevronRight/></Link></div>
  </section>

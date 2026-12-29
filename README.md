@@ -36,36 +36,38 @@ mkdir -p test-results
 
 Przed zmianami ręcznymi w panelu polecenie `python tests/verify_snapshot.py http://127.0.0.1:3000` porówna wszystkie karty na działającym serwerze z lokalnym plikiem danych oraz sprawdzi wybrane fotografie. Jako argument można też podać adres wdrożenia.
 
-## Katalog Tryumf
+## Aktualizacja oferty
 
-[Oferta](https://pucharymedalesklep.vercel.app/katalog) pochodzi z polskiej wersji [Tryumf](https://tryumf.com/). Import z 27 grudnia 2026 r. obejmuje 1 769 kart i 5 906 wariantów. Źródłami są publiczne strony, menu kategorii, mapa witryny i galerie. Plik `catalog.json` zawiera dane, a `public/produkty` zawiera zdjęcia. Nie trzeba po raz kolejny pobierać oferty, żeby uruchomić sklep.
+[Oferta](https://pucharymedalesklep.vercel.app/katalog) zawiera 1 869 kart z 6 116 symbolami. Wersja bazowa pochodzi z 29 grudnia 2026 r. W pliku `catalog.json` kwoty są w groszach. Cena opakowania odnosi się do jednej jednostki handlowej, a w panelu kwoty podaje się w złotych. Identyfikator wariantu zachowuje ukośniki oraz znak plus.
 
-- `sku` wskazuje konkretny wariant. Wielkość liter, znaki plus i ukośniki mają znaczenie dla identyfikacji i eksportu.
-- W pliku `price` oznacza grosze brutto, `net` grosze netto, a `pack` cenę za jedną jednostkę handlową. Wielkość opakowania znajdziesz w parametrach wariantu. W panelu ceny wpisuje się w złotych.
-- Dostępność i ceny dotyczą momentu odczytu. Przed przyjęciem zamówienia trzeba potwierdzić je u dostawcy. Automatyczna synchronizacja jest wyłączona.
-- `source` prowadzi do karty dostawcy. Pola `image` i `images` dotyczą wybranego wariantu, a `cover` i `family` serii. Powiązania z usługami i pasującymi etui korzystają z identyfikatorów lokalnych kart.
+### Codzienna synchronizacja
 
-### Aktualizacja danych
+- Vercel Cron wywołuje `GET /api/partner` raz dziennie w godzinie 05 UTC. Hobby może przesunąć wykonanie w obrębie tej godziny. Właściciel może też użyć przycisku „Odśwież ofertę” w przeglądzie panelu. Widoczne są czas odczytu źródła, liczby symboli i historia operacji.
+- Używane sekrety produkcyjne to `TRYUMF_USER`, `TRYUMF_PASS`, `CRON_SECRET` oraz istniejący prywatny magazyn. Dostawca udostępnił zwykły FTP. Podczas testu serwer odrzucił negocjację TLS. Po udostępnieniu FTPS lub SFTP przez dostawcę zmień transport i dane dostępowe. Nie umieszczaj plików wejściowych ani haseł w publicznym repozytorium.
+- Import pobiera wyłącznie pięć wskazanych plików z katalogu DANE. Dopasowanie następuje po symbolu oraz identyfikatorze magazynowym. Zduplikowane wiersze z wielu stron katalogu nie sumują stanu. Wykorzystywana jest cena detaliczna brutto, zgodna z kwotą netto i VAT. Dla kodu kreskowego pierwszeństwo ma GTIN z GETIN. Dostępność pochodzi z `stany_mag.csv`. Przy wartości co najmniej 100 sklep pokazuje dostępność bez sugerowania dokładnej liczby.
+- Aktualizacja obsługuje ceny, stany, kody i dodawanie kart. Zablokowane modele pozostają bez zmian. Brakująca cena nie usuwa ostatniej potwierdzonej wartości. Produkty poza aktualnym wykazem pozostają w ofercie z dostępnością wymagającą potwierdzenia. Symbol bez karty, nazwy i ceny nie tworzy nowej pozycji. Zdjęcia i szczegółowe parametry dodaje się z kolejnych katalogów.
+- Odrzucenie niespójnego pliku, zmiana podczas pobierania lub przekroczenie limitu odchylenia ceny o 30% wstrzymuje publikację całej partii. Ostatni poprawny zestaw pozostaje dostępny. Zapisy cen i stanów są wersjonowane razem z katalogiem w prywatnym magazynie. Ręczne korekty cen, które mają pozostać bez zmian, zabezpiecz blokadą importu.
 
-Do przygotowania nowego odczytu użyj oddzielnej kopii projektu, Pythona 3.12, curl i zależności Node. Ustaw nowe, puste katalogi docelowe dla nowej wersji. Pobieranie korzysta z pamięci podręcznej i można je wznowić. Sprawdź najpierw, czy menu w `tools/tryumf-menu.json` oraz układ kart produktów nadal odpowiadają witrynie. Przejrzyj błędy z `failed.log`, braki w pliku `tryumf-missing-galleries.json`, liczbę modeli, wariantów, ceny opakowań oraz zmiany dostępności przed zastąpieniem obecnych danych. W razie ograniczenia dostępu skrypt przerywa pobieranie.
+### Ponowne przygotowanie katalogu bazowego
+
+Pliki wejściowe trzymaj w oddzielnym katalogu roboczym poza repozytorium. Do odtworzenia importu użyj bazowego `catalog.json` z wersji 826a15e jako `base.json`, pięciu plików z FTP, katalogu `photos` z zatwierdzonymi plikami WebP i mapy `pics.json` przypisującej SKU do lokalnych ścieżek zdjęć. W poleceniu podaj rzeczywistą datę modyfikacji pliku stanów z serwera w UTC. Przed zamianą bazy porównaj nowy plik z aktualnym katalogiem i historią zmian panelu.
 
 ```sh
-python -m pip install lxml Pillow
-export TRYUMF_CACHE=.cache/nowy/katalog TRYUMF_IMAGES=.cache/nowy/zdjecia
-export REPORT=.cache/nowy/Asortyment-Tryumf.csv
-python tools/fetch.py
-python tools/tryumf_store.py
-python tools/tryumf_galleries.py --fetch
-python tools/tryumf_store.py
-python tools/pack_tryumf.py
-npm test
+python tools/partner-files.py /dane/Katalog_2026.xlsx /dane/Katalog.xml /dane
+npx tsx tools/partner-catalog.ts /dane 2026-12-29T16:45:03.000Z catalog.next.json
+npx tsx tools/partner-test.ts /dane
+python tests/help.py http://127.0.0.1:3000
 ```
 
-Drugie przeliczenie danych uwzględnia aktualizacje stanów z kart poszczególnych wariantów. Do odtworzenia istniejącego zapisu z kompletem stron i zdjęć można pominąć `fetch.py` i uruchomić `tryumf_galleries.py` bez `--fetch`. Plik CSV służy do porównania sklepu ze źródłem i zawiera odnośniki do zdjęć. W panelu używaj eksportu z panelu. Testy liczebności są oparte na ostatnim sprawdzonym odczycie. Zmiany liczebności wymagają kontroli. Poprzedni import STS jest archiwalny.
+Skrypt porównuje zestawy symboli i pobiera ceny z XML w przypadku komórek zapisanych w Excelu jako daty. Testy liczebności dotyczą odczytu z 29 grudnia 2026 r. Test `verify_snapshot.py` porównuje dokładną treść plików, więc stosuj go przed pierwszą synchronizacją, która może zmienić stany i daty. Wersje statyczne w poprzednich gałęziach pozostają w archiwum.
+
+### Formularz wiadomości
+
+W sekcji FAQ i na stronie kontaktowej testowe zgłoszenia trafiają do prywatnej skrzynki właściciela. Zakładka „Wiadomości” pozwala otworzyć odpowiedź w programie pocztowym albo usunąć zgłoszenie. Sklep nie wysyła automatycznych wiadomości. Wersja testowa ma limit 200 zgłoszeń. Skrzynka dopuszcza do 30 zgłoszeń w 10 minut i do 3 z jednego adresu. W panelu treści edytujesz pytania w układzie `pytanie | odpowiedź`. Widoczne są maksymalnie cztery.
 
 ## Dane i publikacja
 
-Wersja testowa korzysta z prywatnego Vercel Blob. Zmiany katalogu i szkice mają oddzielne obiekty z kontrolą wersji. Ograniczenia testowe wynoszą 500 szkiców łącznie, 30 na gościa oraz 16 MB na dokument. Brak podłączenia magazynu oznacza tryb odczytu. Do utrzymania systemu poza testami potrzebne będą kopie zapasowe, polityka retencji i monitoring. Wariant PostgreSQL wymaga uruchomienia db/001_storage.sql przed ustawieniem DATABASE_URL. Skrypt db/002_commerce.sql przygotowuje strukturę przyszłej bazy relacyjnej. Przeniesienie zapisów z Blob i przejście na tabele commerce to odrębne zadania.
+Wersja testowa korzysta z prywatnego Vercel Blob. Zmiany katalogu i szkice mają oddzielne obiekty z kontrolą wersji. Ograniczenia testowe wynoszą 500 szkiców łącznie, 30 na gościa oraz 16 MB na dokument. Brak podłączenia magazynu oznacza tryb odczytu. Do utrzymania systemu poza testami potrzebne będą kopie zapasowe, polityka retencji i monitoring. Wariant PostgreSQL wymaga uruchomienia db/001_storage.sql i db/003_contacts.sql przed ustawieniem DATABASE_URL. Skrypt db/002_commerce.sql przygotowuje strukturę przyszłej bazy relacyjnej. Przeniesienie zapisów z Blob i przejście na tabele commerce to odrębne zadania.
 
 Wdrożenie wykonano bezpośrednio przez API Vercel. Projekt pucharymedalesklep przyjmuje standardową kompilację Next.js. Repozytorium zawiera pełny catalog.json. Kolejne zmiany wymagają ponownego wdrożenia, ponieważ automatyczne powiązanie GitHub z Vercel nie zostało włączone.
 

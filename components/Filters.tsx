@@ -6,7 +6,7 @@ import Link from 'next/link'
 import {catPath,type NavGroup,type Params} from '../lib/common'
 const fields:Record<string,string>={kategoria:'Kategoria',rodzaj:'Rodzaj',sport:'Dyscyplina',kolor:'Kolor',material:'Materiał',wysokosc:'Wysokość (cm)',srednica:'Średnica (cm)'}
 const states:Record<string,string>={dostepne:'W magazynie',zamowienie:'Na zamówienie',brak:'Chwilowo brak'}
-const collections:Record<string,string>={nowosci:'Nowości',bestsellery:'Bestsellery','best-price':'Best Price'}
+import {collectionLabels} from './catalogLabels'
 type Options={facets:Record<string,Record<string,number>>;params:Params;nav:NavGroup[]}
 export function Filters({facets,params,nav}:Options){
  const router=useRouter(),drawer=useRef<HTMLDialogElement>(null)
@@ -44,12 +44,12 @@ export function Filters({facets,params,nav}:Options){
  </>
  return <>
  <aside className="filterSide">{panel(false)}</aside>
- <dialog ref={drawer} className="mobileFilters" onClick={e=>{if(e.target===drawer.current||(e.target as Element).closest('a'))drawer.current?.close()}}>
+ <dialog ref={drawer} aria-label="Kategorie i filtry" className="mobileFilters" onClick={e=>{if(e.target===drawer.current||(e.target as Element).closest('a'))drawer.current?.close()}}>
  <div className="filterSide"><button className="dialogClose" aria-label="Zamknij filtry" onClick={()=>drawer.current?.close()}><X/></button>{panel(true)}
  <button className="pmBtn primary" type="submit" form="mobilePrice">Pokaż wyniki</button></div></dialog>
  <div className="resultTools">
  <div className="toolRow">
- <button className="filtersBtn" onClick={()=>drawer.current?.showModal()}><SlidersHorizontal size={17}/> Filtry</button>
+ <button className="filtersBtn" aria-haspopup="dialog" onClick={()=>drawer.current?.showModal()}><SlidersHorizontal size={17}/> Filtry</button>
  <div className="viewSwitch">
  <button aria-label="Galeria" aria-pressed={params.widok!=='lista'} onClick={()=>change({widok:''})}><LayoutGrid size={18}/><span>Galeria</span></button>
  <button aria-label="Lista" aria-pressed={params.widok==='lista'} onClick={()=>change({widok:'lista'})}><List size={18}/><span>Lista</span></button>
@@ -58,6 +58,6 @@ export function Filters({facets,params,nav}:Options){
  <label>Na stronie<select aria-label="Na stronie" value={params.ile||'24'} onChange={e=>change({ile:e.target.value})}>{[12,24,48,96].map(v=><option key={v}>{v}</option>)}</select></label>
  <label>Sortowanie<select aria-label="Sortowanie" value={params.sort||''} onChange={e=>change({sort:e.target.value})}><option value="">Polecane</option><option value="symbol">Symbol A–Z</option><option value="az">Nazwa A–Z</option><option value="za">Nazwa Z–A</option><option value="nowosci">Nowości</option><option value="cena">Cena rosnąco</option><option value="malejaco">Cena malejąco</option></select></label>
  </div>
- {active.length>0&&<div className="filterChips">{active.map(([k,v])=><button key={k} onClick={()=>change({[k]:''})}>{k==='sekcja'?collections[v!]||v:k==='stan'?states[v!]||v:k==='od'||k==='do'?k+' '+v+' zł':k==='wysokosc'||k==='srednica'?fields[k]+' '+v:v}<X size={14}/></button>)}<Link href="/katalog">Wyczyść filtry</Link></div>}
+ {active.length>0&&<div className="filterChips">{active.map(([k,v])=><button key={k} onClick={()=>change({[k]:''})}>{k==='sekcja'?Object.hasOwn(collectionLabels,v!)?collectionLabels[v!]:v:k==='stan'?states[v!]||v:k==='od'||k==='do'?k+' '+v+' zł':k==='wysokosc'||k==='srednica'?fields[k]+' '+v:v}<X size={14}/></button>)}<Link href="/katalog">Wyczyść filtry</Link></div>}
  </div></>
 }

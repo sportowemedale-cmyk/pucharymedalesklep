@@ -1,3 +1,4 @@
+import {withPartner,type SavedFeed} from './partner-sync'
 import {get, put, BlobPreconditionFailedError} from '@vercel/blob'
 import postgres from 'postgres'
 import {mkdir, open, readFile, rename, writeFile} from 'node:fs/promises'
@@ -21,6 +22,7 @@ export type InternalDraft=Draft & {
 export type CMS=Partial<Record<'heroTitle'|'heroDescription'|'notice'|'contact'|'faq',string>>
 export type PriceChange={sku:string;before:number|null;after:number|null;at:string;origin:string}
 export type CatalogState={
+  partner?:SavedFeed
   revision:number
   changes: Record<string, Product>
   flags: Record<string,{locked:boolean;archived:boolean}>
@@ -29,8 +31,11 @@ export type CatalogState={
   cms: CMS
 }
 type Orders={revision:number; drafts:InternalDraft[]}
-type Data=CatalogState|Orders
-type Scope='catalog'|'drafts'
+type Contact={id:string;createdAt:string;name?:string;email:string;message:string}
+type Inbox={revision:number;messages:Contact[]}
+export type ContactPage=Inbox & {page:number;size:number;total:number}
+type Data=CatalogState|Orders|Inbox
+type Scope='catalog'|'drafts'|'contacts'
 type Snapshot<T>={data:T;etag?:string}
 export class StoreError extends Error{
   constructor(message:string, public status=400){super(message)}
@@ -44,7 +49,7 @@ const filename=(scope:Scope)=>(scope==='catalog'?'pracownia/tryumf1/':'pracownia
 const file=(scope:Scope)=>path.join(testDir,scope+'.json')
 const defaults=(scope:Scope):Data=>scope==='catalog'
   ? {revision:0,changes:{},flags:{},history:[],audit:[],cms:{}}
-  : {revision:0,drafts:[]}
+  : scope==='contacts'?{revision:0,messages:[]}:{revision:0,drafts:[]}
 
 async function read<T extends Data>(scope:Scope):Promise<Snapshot<T>>{
   let data:T|undefined, etag:string|undefined
@@ -101,7 +106,7 @@ async function write<T extends Data>(scope:Scope,{data,etag}:Snapshot<T>){
 }
 
 export function allProducts(state:CatalogState){
-  const map=new Map((base as unknown as Product[]).map(p=>[p.id,p]))
+  const map=new Map(withPartner(base as unknown as Product[],state).map(p=>[p.id,p]))
   for(const p of Object.values(state.changes))map.set(p.id,p)
   return [...map.values()]
 }
@@ -187,4 +192,39 @@ export async function decideProof(owner:string,id:string,version:number,decision
     d.production=decision==='accepted'?'Zaakceptowane':'Do poprawy'
     ;(d.history??=[]).unshift(p.decidedAt+' · Projekt '+version+' · '+d.production)
   })
+}
+
+export async function saveContact(input:Pick<Contact,'name'|'email'|'message'>,attempts=3):Promise<void>{
+  const snapshot=await read<Inbox>('contacts')
+  const {messages}=snapshot.data
+  const now=Date.now()
+  // Sprawdzaj limity również w magazynie współdzielonym przez instancje Vercel.
+  const recent=messages.filter(m=>Date.parse(m.createdAt)>now-600_000)
+  if(recent.length>=30||recent.filter(m=>m.email.toLowerCase()===input.email.toLowerCase()).length>=3)
+    throw new StoreError('Zbyt wiele zgłoszeń. Spróbuj ponownie za 10 minut.',429)
+  if(messages.length>=200)throw new StoreError('Skrzynka testowa jest pełna.',503)
+  messages.unshift({...input,id:crypto.randomUUID(),createdAt:new Date(now).toISOString()})
+  try{await write('contacts',snapshot)}catch(error){
+    if(error instanceof StoreError&&error.status===409&&attempts>1){
+      await new Promise(resolve=>setTimeout(resolve,25))
+      return saveContact(input,attempts-1)
+    }
+    throw error
+  }
+}
+
+export async function getContactPage(requested:number):Promise<ContactPage>{
+  const {revision,messages}=(await read<Inbox>('contacts')).data
+  const total=messages.length,size=10
+  const page=Math.max(0,Math.min(Math.floor(requested)||0,Math.ceil(total/size)-1))
+  return {revision,total,size,page,messages:messages.slice(page*size,(page+1)*size)}
+}
+
+export async function deleteContact(id:string,revision:number){
+  const snapshot=await read<Inbox>('contacts')
+  if(snapshot.data.revision!==revision)throw conflict()
+  const index=snapshot.data.messages.findIndex(m=>m.id===id)
+  if(index<0)throw new StoreError('Nie znaleziono wiadomości.',404)
+  snapshot.data.messages.splice(index,1)
+  await write('contacts',snapshot)
 }

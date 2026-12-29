@@ -1,13 +1,13 @@
 'use client'
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react'
-import {ArrowRight,ChevronLeft,ChevronRight,Download,FileUp,LockKeyhole,LogOut,Plus,Printer,RotateCw,Search,X} from 'lucide-react'
+import {ArrowRight,ChevronLeft,ChevronRight,Download,FileUp,LockKeyhole,LogOut,Mail,Plus,Printer,RotateCw,Search,Trash2,X} from 'lucide-react'
 import Link from 'next/link'
-import type {CMS} from '../../lib/store'
+import type {CMS,ContactPage} from '../../lib/store'
 import type {ImportReport} from '../../tools/sync'
 import {areas,categories,statuses,delivery,production,type Panel} from '../../tools/sync-ui'
 import './admin.css'
 
-const tabs=['Przegląd','Produkty','Import CSV','Zlecenia','Treści','Historia cen'] as const
+const tabs=['Przegląd','Produkty','Import CSV','Zlecenia','Wiadomości','Treści','Historia cen'] as const
 const roleNames={owner:'Właściciel',admin:'Administrator',editor:'Redakcja',production:'Produkcja',orders:'Obsługa zamówień'}
 const storages:Record<string,string>={postgres:'PostgreSQL',blob:'Prywatny magazyn Vercel',readonly:'Tylko odczyt',test:'Lokalny zapis testowy'}
 const date=(v:string)=>new Date(v).toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'})
@@ -100,12 +100,35 @@ function DraftForm({draft:d,send,role,readOnly}:{draft:Draft;send:Send;role:stri
     {!!d.history?.length&&<details><summary>Historia zlecenia</summary>{d.history.map((h,i)=><p key={i}>{h}</p>)}</details>}
   </>
 }
-function Pages({page,count,size,onPage}:{page:number;count:number;size:number;onPage:(page:number)=>void}){
+function Pages({page,count,size,onPage,disabled}:{page:number;count:number;size:number;onPage:(page:number)=>void;disabled?:boolean}){
   if(count<=size&&!page)return null
-  return <div className="pa-bar"><button disabled={!page} onClick={()=>onPage(page-1)} aria-label="Poprzednia strona"><ChevronLeft size={17}/></button>
+  return <div className="pa-bar"><button disabled={disabled||!page} onClick={()=>onPage(page-1)} aria-label="Poprzednia strona"><ChevronLeft size={17}/></button>
     <span>Strona {page+1} z {Math.ceil(count/size)}</span>
-    <button disabled={(page+1)*size>=count} onClick={()=>onPage(page+1)} aria-label="Następna strona"><ChevronRight size={17}/></button>
+    <button disabled={disabled||(page+1)*size>=count} onClick={()=>onPage(page+1)} aria-label="Następna strona"><ChevronRight size={17}/></button>
   </div>
+}
+function Inbox({inbox,disabled,send,onPage}:{inbox:ContactPage;disabled:boolean;send:Send;onPage:(n:number)=>void}){
+  return <section>
+    <h2>Wiadomości z formularza ({inbox.total})</h2>
+    <p>{inbox.total?'Tylko właściciel widzi te zgłoszenia testowe. Przycisk „Odpowiedz” otwiera program pocztowy.':'Nie ma jeszcze wiadomości.'}</p>
+    {inbox.messages.map(m=><article key={m.id} className="pa-contact">
+      <div className="pa-bar">
+        <div>
+          <strong>{m.name||m.email}</strong>
+          {m.name&&<p>{m.email}</p>}
+          <small><time dateTime={m.createdAt}>{date(m.createdAt)}</time></small>
+        </div>
+        <div className="pa-tools">
+          <a className="pa-btn" href={'mailto:'+encodeURIComponent(m.email).replace('%40','@')}><Mail size={16}/>Odpowiedz</a>
+          <button disabled={disabled} onClick={()=>{
+            if(window.confirm('Trwale usunąć tę wiadomość ze skrzynki?'))send('deleteContact',{id:m.id,revision:inbox.revision})
+          }}><Trash2 size={16}/>Usuń</button>
+        </div>
+      </div>
+      <pre>{m.message}</pre>
+    </article>)}
+    <Pages page={inbox.page} count={inbox.total} size={inbox.size} onPage={onPage} disabled={disabled}/>
+  </section>
 }
 function Content({cms,send,disabled}:{cms:CMS;send:Send;disabled:boolean}){
   return <form className="pa-grid" onSubmit={e=>send('cms',{input:Object.fromEntries(fields(e))})}>
@@ -113,7 +136,7 @@ function Content({cms,send,disabled}:{cms:CMS;send:Send;disabled:boolean}){
     <label className="pa-wide">Tytuł strony głównej<input name="heroTitle" maxLength={95} defaultValue={cms.heroTitle}/></label>
     <label className="pa-wide">Wprowadzenie<textarea name="heroDescription" maxLength={220} defaultValue={cms.heroDescription}/></label>
     <label className="pa-wide">Dodatkowe informacje na stronie kontaktowej<textarea name="contact" maxLength={1800} defaultValue={cms.contact}/></label>
-    <label className="pa-wide">FAQ · w każdym wierszu jedno pytanie i odpowiedź rozdzielone znakiem |<textarea name="faq" maxLength={8000} rows={6} defaultValue={cms.faq}/></label>
+    <label className="pa-wide">FAQ · wpisz po jednej parze „pytanie | odpowiedź” w każdym wierszu. Na stronie pojawią się pierwsze cztery pytania.<textarea name="faq" maxLength={8000} rows={6} defaultValue={cms.faq}/></label>
     <p>Puste pola przywracają tekst domyślny.</p><button disabled={disabled} className="pa-solid">Zapisz treści</button>
   </form>
 }
@@ -164,17 +187,23 @@ export default function Admin(){
   const [query,setQuery]=useState(new URLSearchParams())
   const [row,setRow]=useState<Row|'new'>()
   const [draft,setDraft]=useState<Draft>()
+  const [inbox,setInbox]=useState<ContactPage>()
   const seq=useRef(0)
-  async function load(params=query){
+  function clearSession(){
+    setRow(undefined);setDraft(undefined);setInbox(undefined);setData(undefined);setTab('Przegląd')
+  }
+  async function load(params=query,contactPage?:number){
     const ref=++seq.current
     setBusy(true);setError('');setQuery(params)
     try{
-      const res=await fetch('/api/admin?'+params,{cache:'no-store'})
+      const url=contactPage===undefined?'/api/admin?'+params:'/api/admin?contacts=1&page='+contactPage
+      const res=await fetch(url,{cache:'no-store'})
       const json=await res.json()
       if(ref!==seq.current)return
-      if(res.status===401){setData(undefined);setRow(undefined);setDraft(undefined);return}
+      if(res.status===401||(contactPage!==undefined&&res.status===403)){clearSession();return}
       if(!res.ok)throw new Error(json.error)
-      setData(json)
+      if(contactPage===undefined)setData(json)
+      else setInbox(json)
     }catch(e){if(ref===seq.current)setError(e instanceof Error?e.message:'Błąd połączenia.')}
     finally{if(ref===seq.current)setBusy(false)}
   }
@@ -190,11 +219,20 @@ export default function Admin(){
       const res=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','x-pm-panel':'1'},
         body:JSON.stringify({action,revision:action==='draft'?data?.draftRevision:data?.revision,...params})})
       const result=await res.json()
-      if(!res.ok){if(res.status===401){setRow(undefined);setDraft(undefined);setData(undefined)}throw new Error(result.error)}
+      if(!res.ok){
+        if(res.status===401||(action==='deleteContact'&&res.status===403))clearSession()
+        throw new Error(result.error)
+      }
       if(action==='preview')return result
+      if(action==='logout'||action==='login'){clearSession();await load(new URLSearchParams());return}
       setRow(undefined);setDraft(undefined)
-      if(action==='logout'||action==='login'){setTab('Przegląd');setData(undefined);await load(new URLSearchParams());return}
-      setMessage(action==='import'?'Import zakończony. Zmienione warianty '+result.updated+', dodane '+result.added+'.':'Zapisano zmiany.')
+      if(action==='deleteContact'){
+        setMessage('Usunięto wiadomość.')
+        setInbox(undefined)
+        await load(query,inbox?.page??0)
+        return
+      }
+      setMessage(action==='partner'?'Zaktualizowano ofertę. Liczba wariantów dostawcy '+result.count+'.':action==='import'?'Import zakończony. Zmienione warianty '+result.updated+', dodane '+result.added+'.':'Zapisano zmiany.')
       await load()
     }catch(e){setError(e instanceof Error?e.message:'Błąd połączenia.')}
     finally{setBusy(false)}
@@ -236,18 +274,28 @@ export default function Admin(){
   }
   return <div className="pa pa-screen">
     <div className="pa-bar"><div><p>{roleNames[data.role]} · Wersja testowa</p><h1>Panel pracowni</h1></div>
-      <div className="pa-tools"><button aria-label="Odśwież" disabled={busy} onClick={()=>void load()}><RotateCw size={17}/></button>
+      <div className="pa-tools"><button aria-label="Odśwież" disabled={busy} onClick={()=>void load(query,tab==='Wiadomości'?inbox?.page??0:undefined)}><RotateCw size={17}/></button>
       <button disabled={busy} onClick={()=>void send('logout',{})}><LogOut size={15}/>Wyloguj</button></div>
     </div>
-    <nav>{tabs.filter((_,i)=>!i||allowed.includes(i===4?'cms':i===3?'orders':'catalog')).map(t=>
-      <button key={t} aria-current={tab===t?'page':undefined} onClick={()=>{setTab(t);setMessage('');setError('')}}>{t}</button>)}</nav>
+    <nav>{tabs.filter(t=>t==='Wiadomości'?data.role==='owner':t==='Przegląd'||allowed.includes(t==='Treści'?'cms':t==='Zlecenia'?'orders':'catalog')).map(t=>
+      <button key={t} aria-current={tab===t?'page':undefined} disabled={busy&&(tab==='Wiadomości'||t==='Wiadomości')} onClick={()=>{
+        setTab(t);setMessage('');setError('');setInbox(undefined)
+        if(t==='Wiadomości')void load(query,0)
+      }}>{t}</button>)}</nav>
     {message&&<div role="status" className="pa-note">{message}</div>}
     {!row&&!draft&&alert}
     {data.mode==='readonly'&&<div className="pa-note">Tryb odczytu. Zapis wymaga połączenia z bazą lub prywatnym magazynem.</div>}
     {tab==='Przegląd'&&<>
       <div className="pa-metrics">{metrics.map(([key,n])=><div key={key}><p>{key}</p><strong>{n}</strong></div>)}</div>
+      {data.partner&&allowed.includes('catalog')&&<section>
+        <div className="pa-bar"><h2>Synchronizacja z Tryumf</h2>
+          {data.role==='owner'&&<button type="button" className="pa-solid" disabled={disabled} onClick={()=>send('partner',{})}><RotateCw size={16}/>Odśwież ofertę</button>}
+        </div>
+        <p>Codziennie aktualizujemy ceny detaliczne i dostępność. Zablokowane modele pozostają bez zmian.</p>
+        {data.partnerReport&&<p>Stan magazynu z {date(data.partnerReport.at)} · {data.partnerReport.count} wariantów w ofercie dostawcy · {data.partnerReport.unmatched} symboli bez karty · {data.partnerReport.missing} wariantów sklepu bez nowego stanu.</p>}
+      </section>}
       <section><h2>Środowisko testowe</h2>
-        <p>Magazyn danych · {storages[data.mode]}<br/>Źródło CSV · {data.feed?'skonfigurowane':'import ręczny'}<br/>Sprzedaż i płatności · wyłączone</p>
+        <p>Magazyn danych · {storages[data.mode]}<br/>Źródło CSV · {data.partner?'automatyczne':data.feed?'skonfigurowane':'import ręczny'}<br/>Sprzedaż i płatności · wyłączone</p>
         {allowed.includes('catalog')&&<><h2>Ostatnie działania w katalogu</h2>
           {data.audit.length?data.audit.map((a,i)=><p key={i}>{date(a.at)} · {a.message}</p>):<p>Nie zapisano jeszcze zmian w panelu.</p>}</>}
       </section>
@@ -279,6 +327,9 @@ export default function Admin(){
       </button>)}
       <Pages page={Number(query.get('draftPage'))} count={data.draftCount} size={10} onPage={draftPage=>filters({draftPage})}/>
     </section>}
+    {tab==='Wiadomości'&&data.role==='owner'&&(inbox
+      ?<Inbox inbox={inbox} send={send} disabled={disabled} onPage={page=>void load(query,page)}/>
+      :busy&&<p role="status">Wczytywanie wiadomości…</p>)}
     {tab==='Treści'&&<section key={data.revision}><h2>Treści sklepu</h2><Content cms={data.cms} send={send} disabled={disabled}/></section>}
     {tab==='Historia cen'&&<section>
       <h2>Ostatnie zmiany cen brutto</h2>

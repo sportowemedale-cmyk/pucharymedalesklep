@@ -14,31 +14,31 @@
 ## Wdrożenie i dane
 
 - **GOTOWE I PRZETESTOWANE** — aplikacja Next.js 16.5.3, React, TypeScript, App Router, CSS i Next Image. Adres Vercel odpowiada przez HTTPS. Sklep korzysta z oferty Tryumf.
-- **GOTOWE I PRZETESTOWANE** — katalog bazowy jest odczytywany na serwerze z `catalog.json`. Prywatny Vercel Blob przechowuje dwa oddzielne dokumenty ze zmianami katalogu i szkicami zleceń. Przy zapisie aplikacja kontroluje wersję dokumentu. Obowiązuje limit 500 szkiców łącznie, 30 na gościa i 16 MB na dokument. Koszyk, ulubione i zapisany zestaw pozostają na urządzeniu.
+- **GOTOWE I PRZETESTOWANE** — katalog bazowy jest odczytywany na serwerze z `catalog.json`. Prywatny Vercel Blob przechowuje oddzielne dokumenty ze zmianami katalogu, wiadomościami i szkicami zleceń. Przy zapisie aplikacja kontroluje wersję dokumentu. Obowiązuje limit 500 szkiców łącznie, 30 na gościa i 16 MB na dokument. Koszyk, ulubione i zapisany zestaw pozostają na urządzeniu.
 - **ZAIMPLEMENTOWANE — WYMAGA TESTÓW** — migracje SQL dla magazynu dokumentów i schematu handlowego sprawdzone lokalnie w PGlite. Weryfikacja schematu wykazała 41 tabel. PostgreSQL nie jest podłączony do Vercel. Przejście na relacyjne zamówienia, migracja danych i testy równoczesnych zapisów są przed nami.
 - **WYMAGA KONFIGURACJI** — publikacja odbyła się bezpośrednio przez Vercel. GitHub zawiera gałęzie `main` i `feat/tryumf-store`. Automatycznych wdrożeń po zmianach w GitHubie nie włączono. Dotychczasowa strona firmy i rekordy DNS pozostały bez zmian.
 
-## Katalog Tryumf
+## Oferta i synchronizacja
 
-[Oferta sklepu](https://pucharymedalesklep.vercel.app/katalog) odzwierciedla polską witrynę [Tryumf](https://tryumf.com/) z 27 grudnia 2026 r. Zestawienie liczy każdą kartę w jej głównym dziale. Nawigacja pozwala też znaleźć ten sam produkt w innych pasujących kategoriach, kolekcjach, dyscyplinach i na wyprzedaży.
+W dniu 29 grudnia 2026 r. połączono dotychczasowe karty z magazynem i cennikami dostawcy, katalogiem XML, arkuszem XLSX i zdjęciami z Dysku Google. Każdy model jest liczony w jednym głównym dziale. Nawigacja pozwala też odnaleźć ten sam produkt w innych kategoriach.
 
 | Dział główny | Karty | Warianty |
 |---|---:|---:|
-| Puchary | 335 | 2 117 |
-| Medale | 404 | 1 885 |
-| Statuetki | 282 | 660 |
-| Statuetki szklane | 208 | 528 |
-| Akcesoria | 162 | 235 |
-| Figurki | 189 | 220 |
+| Puchary | 342 | 2 140 |
+| Medale | 434 | 1 964 |
+| Statuetki | 283 | 661 |
+| Statuetki szklane | 210 | 536 |
+| Akcesoria | 217 | 329 |
+| Figurki | 192 | 223 |
 | Wstążki | 164 | 164 |
-| Dyplomy | 11 | 75 |
+| Dyplomy | 13 | 77 |
 | Trofea | 14 | 22 |
-| **Razem** | **1 769** | **5 906** |
+| **Razem** | **1 869** | **6 116** |
 
-- Dostawca podaje ceny brutto i netto dla 5 904 wariantów, w tym 352 sprzedawanych w opakowaniach handlowych. Nieaktywne warianty 9261B-K i 9261C-K nie mają ceny. Stan magazynowy i ceny są danymi z dnia odczytu.
-- 8 845 plików WebP obejmuje zdjęcia główne, ujęcia poszczególnych wariantów oraz fotografie serii. Osiem wariantów nie ma indywidualnej fotografii. Dla HG42, 9261B-K i 9261C-K dostępna jest fotografia modelu. Cztery krążki D9 w wersji COLOR i BUTTON/(1-99) nie mają zdjęcia w źródle.
-- 217 kart prowadzi do odpowiednich modeli z usługą. 283 warianty mają odnośnik do pasującego etui. [Przykład M65](https://pucharymedalesklep.vercel.app/produkt/m65?sku=M65A) pokazuje oba przejścia.
-- Aktualizacje w panelu są zapisywane pod osobną ścieżką `pracownia/tryumf1/catalog.json` w prywatnym Vercel Blob. Dotychczasowe szkice pozostają w archiwum klienta.
+- W XML i arkuszu było po 4 533 unikalnych symboli. Na FTP były dodatkowo trzy puchary 7264. Łącznie 4 536 wariantów ma stan od dostawcy. Pierwsze wywołanie na Vercel zakończyło się pomyślnie. Harmonogram i ręczne odświeżanie opisano w instrukcji.
+- 4 504 warianty mają detaliczne ceny FTP, 32 ceny uzupełniono z XML. 351 cen w Excelu zapisano jako daty. Ceny pochodzą z cenników i XML. Wcześniejsze ceny pozostawiono dla 1 578 wariantów z dostępnością do potwierdzenia. Dwa wyłączone warianty 9261B-K i 9261C-K są bez ceny. Sam wykaz stanów zawiera też 813 symboli bez kart produktów.
+- Sklep ma 8 944 lokalne pliki zdjęć. Brak potwierdzonego zdjęcia dla 11 symboli z serii D9/W/COLOR, 7264, AG1-12/CUS, VL/CUS i GT600/G. Na kartach tych produktów klient widzi informację o braku fotografii.
+- [FAQ](https://pucharymedalesklep.vercel.app/#faq) zawiera cztery rozwijane odpowiedzi i formularz. Na [stronie kontaktu](https://pucharymedalesklep.vercel.app/kontakt) działa ten sam formularz. Wyłącznie właściciel ma dostęp do skrzynki.
 
 ## Funkcje i sprawdzone adresy
 
@@ -64,13 +64,9 @@ Status odnosi się do zakresu podanego w danym wierszu. Test wersji publicznej o
 
 ## Kontrola jakości
 
-- Powtórzenie importu z zapisanego odczytu dało identyczne pliki JSON i CSV. Po wdrożeniu porównano wszystkie 1 769 kart wraz z wariantami na Vercel i 101 plików zdjęć z lokalnymi kopiami. Sprawdzono także liczbę kart w 12 kategoriach i kolekcjach.
-- Na stronie publicznej sprawdzono wyszukiwanie, ulubione, koszyk, filtry mobilne, zmianę wariantu, galerie i zestawy na zawody. Próbne wysłanie zamówienia testowano lokalnie.
-
-- Porównano 5 904 komplety cen, jednostek i stanów z kartami dostawcy. Zweryfikowano unikalność 5 906 kodów w CSV i dekodowanie 8 845 plików WebP.
-- Test wyszukiwania sprawdza wszystkie kody w wynikach i podpowiedziach, w tym symbole z ukośnikiem i znakiem plus. Testy przeglądarkowe obejmują porównywanie modeli, zamawianie różnych rozmiarów razem, przejście do personalizacji i z powrotem, zmianę zdjęcia, wybór opakowania, powiększenie galerii oraz mobilne filtry ceny i koloru.
-- Lokalnie przeszły testy ulubionych, filtrowania, sortowania, paginacji, konfiguratora zestawów, personalizacji, zamówienia testowego, wyceny i historii gościa.
-- Przeszły testy importu CSV, ról panelu, kontroli TypeScript i kompilacji produkcyjnej. ESLint zgłasza 12 ostrzeżeń i 0 błędów.
+- Po synchronizacji sprawdzono 1 869 kart wraz z wariantami i 135 plików zdjęć na Vercel. Różnice względem zapisu bazowego obejmowały tylko odczyt czasu i sześć zmian dostępności.
+- Testy sprawdziły wszystkie 6 116 kodów SKU. W publicznym sklepie sprawdzono też wyszukiwanie po GTIN, katalog, urządzenia mobilne, galerie, wybór rozmiarów i opakowań, porównanie, ulubione, personalizację, zestawy, koszyk, FAQ i walidację formularzy.
+- Lokalne testy obejmują zapis zgłoszeń, uprawnienia skrzynki, usuwanie, limity, import CSV i synchronizację. Wykonano kontrolę TypeScript i kompilację na Vercel. ESLint zgłasza 12 ostrzeżeń i 0 błędów.
 
 ## Obsługa, decyzje i koszty
 

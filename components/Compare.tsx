@@ -1,6 +1,6 @@
 'use client'
 import Link from 'next/link'
-import {Scale,X} from 'lucide-react'
+import {ArrowRight,Scale,X} from 'lucide-react'
 import {save,useStored} from './Favorite'
 import {Photo} from './Photo'
 import {money,productLink} from '../lib/common'
@@ -24,7 +24,7 @@ export function Comparison(){
  const specs=Array.from(new Set(list.flatMap(s=>Object.keys(index.get(s)?.variant.specs??{})))).filter(k=>k!=='Wariant')
  return <main className="wrap pmSection">
  <div className="sectionTop"><h1>Porównanie produktów</h1>{list.length>0&&<button onClick={()=>save(store,[])}>Wyczyść</button>}</div>
- {loading||error?<p>{error||'Wczytywanie…'}</p>:!list.length?<div className="emptyBox"><Scale/><p>Wybierz ikonę wagi na karcie produktu. Możesz porównać do czterech wariantów.</p><Link href="/katalog" className="pmBtn primary">Wybierz produkty</Link></div>:
+ {loading||error?<p>{error||'Wczytywanie…'}</p>:!list.length?<div className="emptyBox"><Scale aria-hidden/><h2>Wybierz produkty do porównania</h2><p>Użyj ikony wagi na karcie produktu. Możesz porównać maksymalnie cztery warianty.</p><Link href="/katalog" className="pmBtn primary">Przejdź do katalogu <ArrowRight/></Link></div>:
  <div className="compareBox"><table><thead><tr><th>Produkt</th>{list.map(s=>{
  const item=index.get(s)
  return <th key={s}><button aria-label={'Usuń '+s} onClick={()=>save(store,list.filter(k=>k!==s))}><X size={18}/></button>{item?<Link href={productLink(item.product.id,s)}><Photo alt="" src={item.variant.image||item.product.cover}/>{item.variant.title||item.product.name}</Link>:s+' · niedostępny'}</th>})}</tr></thead>

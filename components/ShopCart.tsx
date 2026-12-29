@@ -311,7 +311,7 @@ function Account(){
       <h2>Historia zamówień i wycen</h2>
       {error?<LoadError error={error} reload={reload}/>:!data?<Notice>Pobieranie historii…</Notice>:
         !data.writable?<Notice>Zapis na serwerze jest wyłączony. Nadal możesz korzystać z koszyka i ulubionych na tym urządzeniu.</Notice>:
-        !data.drafts.length?<Empty>Brak zapisanych testów</Empty>:
+        !data.drafts.length?<Empty>Nie masz jeszcze zamówień ani wycen</Empty>:
         data.drafts.map(d=><details key={d.id} className="sh-record">
           <summary>{d.kind==='order'?'Zamówienie':'Wycena'} · {d.id}<br/><small>{new Date(d.createdAt).toLocaleDateString('pl-PL')} · {d.status}</small></summary>
           <div className="sh-stack">

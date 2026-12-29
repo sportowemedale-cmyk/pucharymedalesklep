@@ -240,7 +240,7 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
         <div className="sh-stack-xs">
           <div className="sh-kicker">{product.category} {product.subcategory&&product.subcategory!==product.category?' / '+product.subcategory:''}</div>
           <h1>{product.variants.length>1&&variant.title?variant.title:product.name}</h1>
-          <small>Symbol {variant.sku} {variant.ean&&' · EAN '+variant.ean} · Tryumf</small>
+          <small>Symbol {variant.sku} {variant.ean&&' · EAN '+variant.ean}</small>
 
         </div>
         {(product.serviceId||variant.caseId)&&<div className="matchLinks">
@@ -248,7 +248,7 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
           {variant.caseId&&<Link href={productLink({id:variant.caseId,sku:variant.specs['Pasuje do etui']})}>Pasujące etui {variant.specs['Pasuje do etui']}<ChevronRight size={16}/></Link>}
         </div>}
         {multi&&canCustomize&&<div className="orderMode"><button type="button" aria-pressed={bulk} onClick={()=>showBulk(true)}>Warianty ({product.variants.length})</button><button type="button" aria-pressed={!bulk} onClick={()=>{if(bulk&&counts[variant.sku])resize(counts[variant.sku]);showBulk(false);toggle(true)}}><PenLine size={16}/> Personalizacja</button></div>}
-        <small>Ceny orientacyjne · stan z {product.updated?new Date(variant.stockAt||product.updated).toLocaleDateString('pl-PL',{timeZone:'Europe/Warsaw'}):'ostatniej aktualizacji'} do potwierdzenia</small>
+        <small>{variant.stockAt?'Stan magazynowy z '+new Date(variant.stockAt).toLocaleDateString('pl-PL',{timeZone:'Europe/Warsaw'}):'Dostępność potwierdzimy po zapytaniu'}</small>
         {bulk?<VariantList product={product} variant={variant} select={select} ask={ask} counts={counts} set={setCounts}/>:<>
         <div className="sh-cost sh-stack-xs">
           {variant.price!==null?<div className="sh-price">{money(unit)} <small>{variant.pack?'brutto / opak. '+variant.specs.Opakowanie:'brutto / szt.'}</small></div>:

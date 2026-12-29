@@ -21,13 +21,13 @@ async function check(){
  assert.ok(search(all,{q:'puchar do 50 zł'}).products.every(v=>v.price!==null&&v.price<=5000))
  const idx=indexProducts(all)
  const option=(sku:string)=>idx.get(sku)!.variant
- assert.equal(all.length,1769)
- assert.equal(idx.size,5906)
+ assert.equal(all.length,1869)
+ assert.equal(idx.size,6116)
  assert.equal(all.flatMap(p=>p.variants).filter(v=>v.price===null).length,2)
  const paths=new Set<string>()
  let missing=0
  for(const p of all){
-  assert.ok(p.source?.startsWith('https://tryumf.com/'))
+  assert.ok(p.id.startsWith('pm-')||p.source?.startsWith('https://tryumf.com/'))
   for(const path of [p.cover,...p.family??[]])if(path)paths.add(path)
   for(const v of p.variants){
    assert.ok(v.price===null? v.stock==='Brak':Number.isInteger(v.price)&&v.price>0&&v.net&&v.net>0)
@@ -36,8 +36,8 @@ async function check(){
    for(const path of [v.image,...v.images??[]])if(path)paths.add(path)
   }
  }
- assert.equal(missing,8)
- assert.equal(paths.size,8845)
+ assert.equal(missing,11)
+ assert.equal(paths.size,8944)
  assert.equal(all.filter(p=>p.family?.length).length,312)
  assert.equal(option('3163B').images?.length,2)
  assert.equal(all.filter(p=>!p.cover&&!p.variants.some(v=>v.image)).length,5)

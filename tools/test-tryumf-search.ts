@@ -22,7 +22,7 @@ for(const p of data){
   checked++
  }
 }
-assert.equal(checked,5906)
+assert.equal(checked,6116)
 for(const [q,sku] of [
  ['MC6001 AG S+', 'MC6001/AG-S+'],
  ['mc6001 ag s+ V3', 'MC6001/AG-S+_V3'],

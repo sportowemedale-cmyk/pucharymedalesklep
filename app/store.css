@@ -305,3 +305,53 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
 .matchLinks a{display:inline-flex;align-items:center;gap:6px;color:var(--brand);border-radius:5px;border:1px solid var(--gold-edge);padding:7px 10px;font-weight:650;font-size:13px}
 .matchLinks a:hover{background:var(--gold-tint)}
 @media(max-width:480px){.matchLinks a{font-size:12px;padding:6px 7px;gap:4px}}
+
+/* Menu, wyszukiwarka i puste listy */
+.pmHead { box-shadow: 0 1px 0 #16161b0d }
+.pmSearch .suggest { padding: 18px 22px; box-shadow: 0 12px 30px #22212c14; overflow-wrap: anywhere }
+.suggest strong { display: block; color: var(--muted); font-size: 13px; margin-bottom: 4px }
+.suggest :is(button,a):last-child { border-bottom: none; padding-bottom: 3px }
+.suggest :is(button,a) > svg, .suggest a { color: var(--brand) }
+.suggest img, .suggest b { flex-shrink: 0 }
+.suggest small { color: var(--muted) }
+.navRow > div > button { color: inherit; min-width: 22px }
+.navRow > div { gap: 0 }
+.navRow button svg, .mobileNav summary svg { transition: transform .18s ease }
+.mega { box-shadow: 0 16px 35px #18121d12; border-top: 1px solid var(--line) }
+.mega .subLinks { gap: 4px 18px }
+.subLinks a { padding-block: 7px; font-weight: 580 }
+.allMenu a { justify-content: flex-end; text-align: center; padding: 8px; border-radius: 8px }
+.allMenu a:hover { background: var(--gold-tint) }
+.mobileNav { overscroll-behavior: contain }
+.mobileNav > div { padding: 0 20px 30px }
+.mobileNav .sectionTop { position: sticky; top: 0; background: white; margin-bottom: 10px; padding-block: 8px; z-index: 1 }
+.mobileNav .sectionTop button { display: grid; place-items: center; width: 42px; height: 42px; background: var(--paper); border-radius: 50% }
+.mobileNav .pmLogo { width: min(154px, 60%) }
+.mobileNav a.mobileCatalog { background: var(--gold-fill); color: var(--gold-ink); padding: 13px 15px; border-radius: 7px; gap: 10px; margin-bottom: 7px; font-weight: 740 }
+.mobileCatalog svg:last-child { margin-left: auto }
+.mobileNav summary::-webkit-details-marker { display:none }
+.mobileNav details[open] summary, .mobileNav details a:first-of-type { color: var(--brand); font-weight: 740 }
+.mobileNav details[open] summary svg { transform: rotate(180deg) }
+.mobileNav details a { font-size: 14px; font-weight: 550; margin-left: 14px }
+.mobileTools { padding-top: 14px }
+.mobileTools a:not(.pmLogo) { border: none; padding-block: 10px; font-size: 14px; color: #50515a }
+.emptyBox, .sh .sh-empty { padding: clamp(32px, 4vw, 60px) 20px; border: 1px solid var(--line); border-radius: 12px; gap: 16px }
+.emptyBox > svg, .sh-empty > svg:first-child { width: 64px; height: 64px; padding: 16px; border-radius: 50%; background: var(--gold-tint); color: var(--brand) }
+.emptyBox h2 { font-size: clamp(21px,1.65vw,27px); text-wrap: balance }
+.emptyBox p { max-width: 52ch; color: var(--muted); line-height: 1.65; text-wrap: pretty }
+.emptyBox > .pmBtn, .sh-empty > .sh-btn { margin-top: 5px }
+.pmBtn { text-align: center }
+.pmBtn:disabled:hover { transform: none }
+@media (max-width: 760px) {
+ .pmSearch .suggest { padding: 14px 16px }
+ .pmSearch input { font-size: 16px }
+ .pmSearch input::placeholder { font-size: 14px }
+ .mobileLinks { padding: 0 0 4px }
+ .mobileLinks a { display: flex; align-items: center; min-height: 36px }
+ .mobileLinks a+a { border: 0; position: relative }
+ .mobileLinks a+a::before { content: ''; position: absolute; left: 0; height: 12px; width: 1px; background: var(--line) }
+ .pmActions a, .pmActions button, .mobileToggle { min-height: 40px; justify-content: center }
+ .pmActions i { top: 1px }
+ .info .heroActions .pmBtn, .setSummary .pmBtn { font-size: 14px; min-height: 46px; padding: 10px 14px }
+ .info .heroActions .pmBtn { flex: 1 1 160px }
+}

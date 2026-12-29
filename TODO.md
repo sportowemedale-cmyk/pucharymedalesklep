@@ -6,7 +6,7 @@ Stan wyjściowy opisuje [raport](./PROJECT_STATUS.md). Polecenia wdrożeniowe, f
 
 | Zadanie i kryterium ukończenia | Zależności | Status |
 |---|---|---|
-| 1. Potwierdzić dostępność, zasady opodatkowania i terminy realizacji dla oferty Tryumf. Uzyskać brakujące zdjęcia ośmiu wariantów. | Aktualna informacja od dostawcy | WYMAGA POTWIERDZENIA |
+| 1. Potwierdzić dostępność, zasady opodatkowania i terminy realizacji dla oferty Tryumf. Uzyskać brakujące zdjęcia 11 wariantów i wyjaśnić 813 kodów magazynowych bez kart. | Aktualna informacja od dostawcy | WYMAGA POTWIERDZENIA |
 | 2. Uzgodnić obsługę nieaktywnych wariantów 9261B-K i 9261C-K oraz jednostek handlowych. Ustalić końcowe rozliczanie projektów, zdobień i dodatkowych usług. | Zasady przyjmowania zamówień | WYMAGA POTWIERDZENIA |
 | 3. Wybrać plan dopuszczający handel, bazę, region, retencję, budżet i usługodawców. Rozdzielić testy od produkcji i ograniczyć dostęp pracowników. | Decyzja o kosztach i dostępy do usług | WYMAGA DANYCH OD WŁAŚCICIELA |
 | 4. Przejść z dokumentów testowych na transakcje PostgreSQL. Obsłużyć równoległe aktualizacje, ponowienie zapisu, kopie zapasowe, odtwarzanie, dziennik operacji i monitoring. Oddzielić próbne zlecenia od prawdziwych. | 3, sprawdzone migracje lokalne | NIEZAIMPLEMENTOWANE |
@@ -21,8 +21,8 @@ Stan wyjściowy opisuje [raport](./PROJECT_STATUS.md). Polecenia wdrożeniowe, f
 
 ## P1 · Obsługa katalogu, klientów i pracowni
 
-- [ ] **WYMAGA KONFIGURACJI** — podłączyć zatwierdzone źródło CSV i harmonogram po P0.1–2. Zweryfikować próbny raport, blokady, historię cen i reakcję na brak danych. Przy zmianie katalogu bazowego porównać ręczne nadpisania.
-- [ ] **NIEZAIMPLEMENTOWANE** — po otrzymaniu dokumentacji partnera dodać cykliczne aktualizacje stanów i zdjęć, raport odrzuconych rekordów, alerty oraz wycofanie importu. Zachować lokalne zdjęcia i kontrolę poprawności plików przy aktualizacjach.
+- [ ] Po potwierdzeniu przez dostawcę możliwości użycia FTPS lub SFTP przełączyć połączenie z FTP i wymienić dane dostępowe. Monitorować wykonanie zadań dziennych.
+- [ ] Uzgodnić źródło kolejnych zdjęć i reguły automatycznej akceptacji. Dodać powiadomienia o wstrzymanym imporcie oraz historię wycofywania całych partii.
 - [ ] **NIEZAIMPLEMENTOWANE** — uzupełnić brakujące opisy na podstawie specyfikacji, dostępne EAN, kompatybilność dodatków, dane producenta i ustawienia graweru. Rozwinąć filtry po uzupełnieniu informacji.
 - [ ] **NIEZAIMPLEMENTOWANE** — po P0.4–5 i P0.9 dodać konta klientów, odzyskiwanie dostępu, adresy, historię zamówień i powtórzenie zakupu. Wdrożyć indywidualne logowanie personelu z dodatkowym uwierzytelnieniem.
 - [ ] **NIEZAIMPLEMENTOWANE** — po P0.6 i P0.9 dodać ofertę B2B z ważnością, PDF, rabatami, akceptacją i konwersją w zamówienie. Po P0.10 dodać obsługę dodatkowych formatów grafik, arkuszy oraz kolejkę produkcyjną.

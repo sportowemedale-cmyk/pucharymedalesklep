@@ -84,7 +84,7 @@ export function SetBuilder({options,sports}:{options:CardData[];sports:string[]}
  {sum!==null&&Number(cfg.budget)>0&&<p>{sum>Number(cfg.budget)*100?'Przekroczony budżet':'W ramach budżetu'} · bez personalizacji i dostawy</p>}
  {cfg.budget&&sum===null&&<p>Pracownia porówna koszt z podanym budżetem po potwierdzeniu cen.</p>}
  <small>Przed realizacją trzeba potwierdzić dostępność, zgodność wstążek, personalizację i dostawę. Zmiana stylu przywraca sugerowane produkty i ilości.</small>
- <button className="pmBtn" disabled={blocked||!cart.ready} onClick={()=>cart.add(lines)}>Dodaj zestaw do koszyka <ShoppingBag/></button>
+ <button className="pmBtn primary" disabled={blocked||!cart.ready} onClick={()=>cart.add(lines)}>Dodaj zestaw do koszyka <ShoppingBag/></button>
  <div className="setChecks"><button onClick={remember}><Save size={16}/> Zapisz zestaw</button><button onClick={()=>print()}><Printer size={16}/> Drukuj / PDF</button></div>
  {message&&<p role="status"><Check size={17}/> {message}</p>}</div>
  </div></div></main>

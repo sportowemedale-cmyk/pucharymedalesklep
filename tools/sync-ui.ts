@@ -11,6 +11,7 @@ export const areas={
   owner:['catalog','orders','cms'],admin:['catalog','orders','cms'],orders:['orders'],production:['orders'],editor:['cms']
 }
 export type Panel={
+  partner?:boolean;partnerReport?:import('../lib/partner').Report
   role:Role;mode:string;revision:number;draftRevision:number;feed:boolean
   count:number;variants:number;unknown:number;photosMissing:number;categories:number;archived:number
   cms:CMS;history:CatalogState['history'];audit:CatalogState['audit']

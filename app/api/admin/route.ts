@@ -1,10 +1,14 @@
+import {configured} from '../../../lib/partner-ftp'
+import {syncPartner} from '../../../lib/partner-run'
 import {NextRequest, NextResponse} from 'next/server'
 import {createHmac,randomUUID,timingSafeEqual} from 'node:crypto'
 import {z} from 'zod'
-import {getAdminState, allProducts, getDraftState, updateCatalog, editDraft, recordPrice, StoreError, storageMode} from '../../../lib/store'
+import {getAdminState, allProducts, getDraftState, updateCatalog, editDraft, recordPrice, StoreError, storageMode, getContactPage, deleteContact} from '../../../lib/store'
 import {stage, csv, productInput, fetchFeed, type ImportReport} from '../../../tools/sync'
 import {areas,roles,production,delivery,statuses,type Role,type Panel} from '../../../tools/sync-ui'
 
+export const maxDuration=150
+export const preferredRegion='fra1'
 export const dynamic='force-dynamic'
 export const runtime='nodejs'
 const prod=process.env.NODE_ENV==='production'
@@ -70,6 +74,7 @@ function commitImport(report:ImportReport,origin:string,prices:boolean,confirmed
 async function schedule(req:NextRequest){
   const key=process.env.CRON_SECRET
   if(!enabled(key)||!same(req.headers.get('authorization')||'','Bearer '+key))return json({error:'Brak dostępu.'},401)
+  if(configured())return json(await syncPartner())
   const before=await getAdminState()
   try{
     const source=await fetchFeed()
@@ -86,6 +91,10 @@ export async function GET(req:NextRequest){
     const params=req.nextUrl.searchParams
     if(params.get('sync')==='1')return await schedule(req)
     const role=session(req)
+    if(params.has('contacts')){
+      if(role!=='owner')return fail('Brak uprawnień.',403)
+      return json(await getContactPage(Number(params.get('page'))))
+    }
     const can=(s:string)=>areas[role].includes(s)
     const state=await getAdminState()
     const products=allProducts(state)
@@ -116,7 +125,7 @@ export async function GET(req:NextRequest){
     if(params.has('due'))drafts.sort((a,b)=>(a.due||a.eventDate||'9999').localeCompare(b.due||b.eventDate||'9999'))
     const variants=products.flatMap(p=>p.variants)
     const payload:Panel={
-      role,mode:storageMode,revision:state.revision,draftRevision:orders.revision,feed:!!process.env.TRYUMF_RETAIL_CSV_URL,
+      role,mode:storageMode,revision:state.revision,draftRevision:orders.revision,feed:!!process.env.TRYUMF_RETAIL_CSV_URL,partner:configured(),partnerReport:can('catalog')?state.partner?.report:undefined,
       count:products.length,variants:variants.length,unknown:variants.filter(v=>v.price==null).length,photosMissing:variants.filter(v=>!v.image).length,
       categories:new Set(products.map(p=>p.category)).size,archived:products.filter(p=>state.flags[p.id]?.archived).length,
       cms:can('cms')?state.cms:{},history:can('catalog')?state.history.filter(r=>!query||r.sku.toLowerCase().includes(query)).slice(0,150):[],
@@ -150,7 +159,16 @@ export async function POST(req:NextRequest){
       return res
     }
     const role=session(req)
+    if(body.action==='deleteContact'){
+      if(role!=='owner')return fail('Brak uprawnień.',403)
+      await deleteContact(z.uuid().parse(body.id),revision.parse(body.revision))
+      return json({ok:true})
+    }
     const rev=revision.parse(body.revision)
+    if(body.action==='partner'){
+      if(role!=='owner')return fail('Brak uprawnień.',403)
+      return json(await syncPartner(rev))
+    }
     if(body.action==='draft'){
       authorize(role,'orders')
       const input=orderSchema.parse(body.input)

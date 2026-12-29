@@ -44,5 +44,5 @@ export function total(lines: Pick<Line,'qty'|'price'>[]) {
 }
 
 export function availability(v:Variant) {
-  return v.availability ? v.availability + ' · stan do potwierdzenia' : 'Dostępność do potwierdzenia'
+  return v.availability || 'Dostępność do potwierdzenia'
 }
