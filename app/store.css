@@ -70,11 +70,7 @@
 .eventBand img{width:100%;height:350px;object-fit:cover;object-position:center 45%}
 .eventBand div{padding:6% 9%}
 .eventBand p{margin:15px 0 24px;font-size:16px;max-width:34em}
-.pmFoot{background:#1c1c23}
-.pmFoot .pmLogo{width:178px}
-.pmFoot .footCols>div:nth-child(2){grid-template-columns:repeat(2,1fr);column-gap:23px}
-.pmFoot .footCols>div:nth-child(2) strong{grid-column:span 2}
-.pmFoot a:hover{color:var(--gold-hover)}
+
 .compareBox{overflow:auto}
 .compareBox table{border-collapse:collapse;font-size:14px;width:100%;text-align:left}
 .compareBox th,.compareBox td{padding:15px;min-width:175px;border-bottom:1px solid var(--line);max-width:290px}
@@ -269,7 +265,7 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
  .bulkRow img,.bulkRow .noimage{width:37px;height:49px}.bulkRow b{font-size:13px}.bulkRow,.bulkBox p{font-size:12px}
  .sh .bulkRow small,.bulkHead{font-size:11px}
  .orderMode button{font-size:13px}
- .pmFoot .footCols>div:nth-child(2){grid-column:span 2}.pmFoot .footCols>div:nth-child(3){grid-column:span 2}
+
 }
 @media(max-width:680px){
  .bannerInner{min-height:128vw;align-items:flex-start}

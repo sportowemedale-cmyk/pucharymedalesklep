@@ -1,8 +1,9 @@
 import Link from 'next/link'
-import {ArrowRight,ChevronRight,PenLine,Trophy,UsersRound} from 'lucide-react'
+import {ArrowRight,BookOpen,Building2,ChevronRight,Gift,GraduationCap,Medal,PenLine,Phone,MapPin,Trophy,UsersRound} from 'lucide-react'
 import {Hero,Featured} from '../components/Home'
 import {Studio} from '../components/Studio'
-import {Gallery,FAQ} from '../components/Info'
+import {Gallery} from '../components/Gallery'
+import {FAQ} from '../components/Info'
 import {catPath,summarize} from '../lib/common'
 import {getCMS} from '../lib/store'
 import {products,disciplines} from '../lib/catalog'
@@ -25,12 +26,30 @@ export default async function Home(){
  <section id="brief" className="wrap eventBand"><img width="560" height="700" loading="lazy" alt="Zawodniczka z medalem odbiera puchar" src="/tryumf/event.webp"/><div><h2>Nagrody na Twoje zawody</h2><p>Podaj liczbę konkurencji, miejsc i zawodników. Dobierzemy liczbę pucharów, medali, wstążek i dyplomów oraz podliczymy koszt zestawu.</p><Link prefetch={false} className="pmBtn primary" href="/zestaw">Stwórz zestaw <ArrowRight/></Link></div></section>
  <section className="wrap pmSection"><div className="sectionTop"><h2>Znajdź swoją dyscyplinę</h2><Link prefetch={false} className="pmMore" href="/dyscypliny">Wszystkie <ArrowRight/></Link></div><div className="sportLinks">{['Piłka nożna','Siatkówka','Koszykówka','Biegi','Pływanie','Kolarstwo','Tenis ziemny','Szachy'].filter(s=>sport.includes(s)).map(s=><Link prefetch={false} key={s} href={'/katalog?sport='+encodeURIComponent(s)}>{s}<ChevronRight size={17}/></Link>)}</div></section>
  <section id="pracownia" className="wrap pmSection"><Studio/></section>
- <section id="okazje" className="wrap pmSection"><h2>Wybierz okazję</h2><div className="guideGrid">{[['dla-szkol','Szkoły i przedszkola'],['dla-firm','Gale, jubileusze i podziękowania'],['dla-organizatorow','Turnieje i biegi'],['dla-klubow','Sport klubowy'],['indywidualne','Prezenty indywidualne'],['blog','Poradniki']].map(([k,v])=><Link prefetch={false} key={k} href={'/'+k}>{v}<ArrowRight/></Link>)}</div></section>
- <section className="wrap pmSection"><div id="o-nas" className="sectionTop"><h2>Pracownia w Jastrzębiu-Zdroju</h2><Link prefetch={false} href="/pracownia" className="pmMore">Poznaj nas <ArrowRight/></Link></div>
- <p>Wybierz nagrodę, prześlij tekst i logo, a następnie uzgodnij z nami projekt oraz termin odbioru.</p>
- <div id="realizacje"><Gallery images={cms.gallery}/></div><Link prefetch={false} href="/realizacje" className="pmMore">Realizacje i przykłady z oferty Tryumf <ArrowRight/></Link>
+ <section id="okazje" className="wrap pmSection">
+  <h2>Wybierz okazję</h2>
+  <div className="occasions">{([
+   ['dla-szkol','Szkoły i przedszkola',GraduationCap],
+   ['dla-firm','Gale i jubileusze',Building2],
+   ['dla-organizatorow','Turnieje i biegi',Medal],
+   ['dla-klubow','Sport klubowy',UsersRound],
+   ['indywidualne','Prezenty indywidualne',Gift],
+   ['blog','Poradniki',BookOpen]
+  ] as const).map(([k,v,Icon])=><Link prefetch={false} key={k} href={'/'+k}><Icon/>{v}<ChevronRight size={17}/></Link>)}</div>
+ </section>
+ <section id="realizacje" className="wrap pmSection">
+  <div className="sectionTop"><h2>Galeria nagród Tryumf</h2><Link prefetch={false} className="pmMore" href="/realizacje">Cała galeria <ArrowRight/></Link></div>
+  <Gallery images={cms.gallery}/>
  </section>
  <FAQ text={cms.faq}/>
- <section id="kontakt" className="wrap pmSection shopContact"><h2>Porozmawiajmy o nagrodach</h2><p>ul. Gagarina 100, Jastrzębie-Zdrój · {cms.hours||'Pon.–pt. 08:00–20:00, sob. 09:00–14:00'}</p><div className="ctaPair"><a href="tel:+48667281723">667 281 723</a><Link prefetch={false} href="/kontakt">Kontakt i dojazd <ArrowRight size={17}/></Link><Link id="katalog" prefetch={false} href="/katalogi">Katalog PDF <ArrowRight size={17}/></Link></div></section>
+ <section id="kontakt" className="shopContact">
+  <img src="/tryumf/wide2.webp" alt="" loading="lazy" decoding="async"/>
+  <div className="wrap" id="o-nas">
+   <Link href="/pracownia" className="workshopAddress"><MapPin size={17}/>Pracownia w Jastrzębiu-Zdroju</Link>
+   <h2>Porozmawiajmy <em>o nagrodach</em></h2>
+   <p>Opowiedz nam o wydarzeniu. Pomożemy dobrać nagrody, zaplanować grawer i ustalić termin odbioru.</p>
+   <div className="ctaPair"><a href="tel:+48667281723"><Phone size={17}/>667 281 723</a><Link prefetch={false} href="/kontakt">Kontakt i dojazd <ArrowRight size={17}/></Link></div>
+  </div>
+ </section>
  </main>
 }

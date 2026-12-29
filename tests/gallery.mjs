@@ -1,0 +1,61 @@
+import {chromium,expect} from '@playwright/test'
+const root=process.env.URL||'http://localhost:3000'
+const b=await chromium.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium',args:['--no-sandbox']})
+try{
+ for(const width of [390,1440]){
+  const p=await b.newPage({viewport:{width,height:844},hasTouch:true,locale:'pl-PL'})
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  p.setDefaultTimeout(7500)
+  const visit=async path=>{
+   const r=await p.goto(root+path,{waitUntil:'networkidle'})
+   expect(r.status()).toBe(200)
+   expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBe(width)
+  }
+  await visit('/')
+  const photos=p.locator('.galleryPhoto')
+  await expect(photos).toHaveCount(4)
+  await photos.first().click()
+  const modal=p.locator('.galleryView')
+  await expect(modal).toBeVisible()
+  await p.keyboard.press('ArrowLeft')
+  await expect(modal.locator('small')).toContainText('8 / 8')
+  await modal.getByRole('button',{name:'Następne zdjęcie'}).click()
+  await expect(modal.locator('small')).toContainText('1 / 8')
+  const surface=modal.locator('.galleryImage')
+  await surface.dispatchEvent('touchstart',{touches:[{identifier:1,clientX:240,clientY:100}]})
+  await surface.dispatchEvent('touchend',{changedTouches:[{identifier:1,clientX:80,clientY:100}]})
+  await expect(modal.locator('small')).toContainText('2 / 8')
+  await p.keyboard.press('Escape')
+  await expect(modal).not.toBeVisible()
+  await expect(photos.first()).toBeFocused()
+  const questions=p.locator('#faq summary')
+  await expect(questions).toHaveCount(5)
+  await questions.first().click()
+  await expect(p.locator('#faq details p').first()).toBeVisible()
+  await questions.nth(1).click()
+  await expect(p.locator('#faq details[open]')).toHaveCount(1)
+  await p.locator('.footLegal>button').click()
+  await expect(p.locator('footer dialog')).toBeVisible()
+  await p.keyboard.press('Escape')
+  await p.locator('.backTop').click()
+  await expect.poll(()=>p.evaluate(()=>window.scrollY)).toBe(0)
+  await visit('/realizacje')
+  await expect(photos).toHaveCount(8)
+  const urls=new Set()
+  for(const image of await photos.locator('img').all()){
+   await image.scrollIntoViewIfNeeded()
+   const [src,size]=await image.evaluate(async i=>{await i.decode();return [i.src,i.naturalWidth]})
+   expect(size).toBeGreaterThanOrEqual(800)
+   expect(src).toContain('/tryumf/')
+   urls.add(src)
+  }
+  expect(urls.size).toBe(8)
+  await visit('/faq')
+  await expect(questions).toHaveCount(9)
+  await expect(p.locator('main h1')).toHaveCount(1)
+  expect(errors).toEqual([])
+  console.log(width,'px – galeria, gesty, FAQ i stopka OK')
+  await p.close()
+ }
+}finally{await b.close()}

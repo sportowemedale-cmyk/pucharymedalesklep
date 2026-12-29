@@ -40,3 +40,18 @@ Drugie przeliczenie danych uwzględnia aktualizacje stanów z kart poszczególny
 W bazowej historii Git jest 8 845 WebP. Kolejne zdjęcia są ignorowane przez Git. Przed wdrożeniem przenieś zasoby do własnego magazynu z zachowaniem ścieżek /produkty/. Wskaż jego adres HTTPS bez końcowego ukośnika w PRODUCT_MEDIA_ORIGIN. Reguła Next.js obsługuje wtedy te adresy przez zewnętrzny magazyn. Nowy import nadal wymaga lokalnej kopii do walidacji. Przy budowaniu paczki wdrożeniowej wyłącz public/produkty dopiero po sprawdzeniu magazynu. Nie kasuj historii współdzielonego repozytorium.
 
 `npm run media` przygotowuje dodatkowe wersje AVIF w .cache/media. Ponowienie pomija gotowe pliki. MEDIA_DIR i MEDIA_LIMIT sterują ścieżką i liczbą. Ustaw negocjację formatu i Vary na Accept po stronie magazynu lub CDN. Do tego czasu sklep podaje lokalne WebP.
+
+### Galeria nagród Tryumf
+
+Na stronie głównej są cztery zdjęcia, a na stronie `/realizacje` i w widoku powiększenia jest osiem. Kafelki otwierają zdjęcia, podpisy prowadzą do kategorii. Zdjęcia producenta są przechowywane lokalnie w `public/tryumf`. W panelu treści można podmienić pierwsze cztery obrazy. Test galerii i FAQ na uruchomionej stronie wykonuje `node tests/gallery.mjs`.
+
+| Plik | Oryginał Tryumf |
+| --- | --- |
+| galeria/smoki.webp | [Medale-Tryumf-przykladowa-realizacja-2.jpg](https://medal.tryumf.com/wp-content/uploads/2021/02/Medale-Tryumf-przykladowa-realizacja-2.jpg) |
+| mob1.webp | [trio-trophies-embla.webp](https://b.assecobs.com/accounts/tryumf/stock/subpages/home-logged/trio-trophies-embla.webp) |
+| mob0.webp | [statuetki-embla-hero.webp](https://b.assecobs.com/accounts/tryumf/stock/subpages/home-logged/statuetki-embla-hero.webp) |
+| galeria/drakens.webp | [statuetki-na-zamowienie-drakens-ilawa.webp](https://trofeadlaciebie.pl/wp-content/uploads/2023/03/statuetki-na-zamowienie-drakens-ilawa.webp) |
+| galeria/polmaraton.webp | [Sniezny-Polmaraton-pod-Gorke-3.jpg](https://medal.tryumf.com/wp-content/uploads/2021/03/Sniezny-Polmaraton-pod-Gorke-3.jpg) |
+| galeria/litery.webp | [Medale-Tryumf-przykladowa-realizacja-1.jpg](https://medal.tryumf.com/wp-content/uploads/2021/02/Medale-Tryumf-przykladowa-realizacja-1.jpg) |
+| galeria/azur.webp | [Medale-Tryumf-przykladowa-realizacja-3.jpg](https://medal.tryumf.com/wp-content/uploads/2021/02/Medale-Tryumf-przykladowa-realizacja-3.jpg) |
+| galeria/piramida.webp | [Medale-Tryumf-przykladowa-realizacja-9.jpg](https://medal.tryumf.com/wp-content/uploads/2021/02/Medale-Tryumf-przykladowa-realizacja-9.jpg) |

@@ -119,7 +119,7 @@ function Content({cms,send,disabled}:{cms:CMS;send:Send;disabled:boolean}){
     <label className="pa-wide">Tekst strony (pierwszy akapit jest też opisem SEO)<textarea rows={7} maxLength={30000} value={texts[slug]||''} onChange={e=>set({...texts,[slug]:e.target.value})}/></label>
     <label className="pa-wide">Godziny otwarcia<input name="hours" defaultValue={cms.hours} maxLength={200}/></label>
     <label className="pa-wide">Zdjęcie główne (ścieżka lokalna)<input name="heroImage" defaultValue={cms.heroImage}/></label>
-    {['Medale','Szkło','Dyplomy','Trofea'].map((m,i)=><label key={m}>Realizacje · {m}<input name="picture" defaultValue={cms.gallery?.[i]} placeholder="/firma/…"/></label>)}
+    {['Medale','Puchary','Statuetki','Trofea'].map((m,i)=><label key={m}>Realizacje · {m}<input name="picture" defaultValue={cms.gallery?.[i]} placeholder="/firma/…"/></label>)}
     <label className="pa-wide">Pasek informacyjny<input name="notice" maxLength={120} defaultValue={cms.notice}/></label>
     <label className="pa-wide">Tytuł strony głównej<input name="heroTitle" maxLength={95} defaultValue={cms.heroTitle}/></label>
     <label className="pa-wide">Wprowadzenie<textarea name="heroDescription" maxLength={220} defaultValue={cms.heroDescription}/></label>

@@ -1,21 +1,41 @@
 import type {CMS} from '../lib/store'
 import {Studio} from './Studio'
 import Link from 'next/link'
-import {ArrowRight} from 'lucide-react'
+import {Gallery} from './Gallery'
+import {ArrowRight,Plus} from 'lucide-react'
 import {addr,email,map} from '../lib/common'
 export function Workshop(){return <section className="wrap pmSection workshop"><img width="560" height="700" src="/tryumf/event.webp" alt="Puchary i personalizowane trofea" loading="lazy"/><div><div className="eyebrow">Jastrzębie-Zdrój</div><h2>Twoja treść na nagrodzie</h2><p>Imię zawodnika, logo klubu, wynik biegu. W pracowni przy ul. Gagarina 100 dobieramy metodę znakowania do powierzchni nagrody. Wybierz model i sprawdź układ tekstu przed wyceną.</p><Link prefetch={false} className="pmBtn" href="/personalizacja">Poznaj możliwości <ArrowRight/></Link></div></section>}
-export function FAQ({text}:{text?:string}){
- const faq=text?text.split('\n').map(l=>l.split('|')):[
- ['Jak znaleźć produkt Tryumf?', 'Wpisz kod z katalogu, np. 2100B, albo nazwę dyscypliny. Na karcie modelu porównasz zdjęcia, rozmiary i ceny poszczególnych wariantów.'],
- ['Co obejmuje cena?', 'Podajemy orientacyjne ceny brutto i netto z oferty Tryumf. Przy kartonach cena dotyczy całego opakowania. Aktualną dostępność i koszt dodatkowej personalizacji oraz dostawy potwierdza pracownia.'],
- ['Jak przygotować grawer?','Wybierz produkt, a następnie wpisz tekst personalizacji. Najczęściej wystarczą nazwa zawodów, miejsce i data. Przed produkcją trzeba sprawdzić, czy napis zmieści się na wybranym modelu.'],
- ['Czy mogę dodać logo?','Tak. Zdjęcie JPG lub PNG posłuży do podglądu. Sposób znakowania i plik produkcyjny uzgodnij z pracownią.'],
- ['Ile potrwa realizacja?','Podaj datę wydarzenia i liczbę nagród. Pracownia sprawdzi dostępność oraz czas potrzebny na przygotowanie projektu i znakowanie.'],
- ['Jak skompletować nagrody dla klubu lub szkoły?','W konfiguratorze zestawu podaj liczbę konkurencji i miejsc. Szczegóły faktury, dane nabywcy i odbiorcy ustalimy indywidualnie.'],
- ['Jak uzgodnić dostawę lub odbiór?','Skontaktuj się z pracownią przy ul. Gagarina 100 w Jastrzębiu-Zdroju. Dostępne sposoby dostawy i termin odbioru wymagają potwierdzenia.'],
- ['Jak zatwierdzić projekt?','W koncie gościa otwórz zapisany projekt i sprawdź treść. Jeśli otrzymasz wersję do zatwierdzenia, możesz zgłosić poprawki. Wersja testowa nie uruchamia produkcji.'],
- ['Gdzie zgłosić reklamację lub zwrot?','Skontaktuj się z pracownią pod adresem biuro.stsmedia@gmail.com. Personalizacja nie wyłącza praw reklamacyjnych.']]
- return <section className="wrap pmSection pmFaq" id="faq"><h2>Najczęstsze pytania</h2>{faq.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>
+const questions=[
+ ['Ile trwa przygotowanie nagród?','Termin zależy od dostępności modeli, liczby sztuk i sposobu znakowania. Podaj datę zawodów i liczbę nagród, a potwierdzimy, kiedy będą gotowe.'],
+ ['Czy mogę dodać logo i własny napis?','Tak. Na karcie produktu wpisz treść i dodaj logo w formacie JPG lub PNG do podglądu. Do grawerowania najlepiej przygotować też plik wektorowy PDF lub SVG.'],
+ ['Co obejmuje cena w katalogu?','Przy każdym wariancie znajdziesz orientacyjną cenę brutto i netto. W przypadku kartonów jest to cena całego opakowania. Koszt personalizacji i dostawy potwierdzimy w wycenie.'],
+ ['Jak dobrać zestaw dla klubu lub szkoły?','W konfiguratorze zestawu wpisz liczbę konkurencji, miejsc i zawodników. Przy nagrodach drużynowych uwzględnij też rezerwowych. Dane do faktury ustalimy osobno.'],
+ ['Czy nagrody można odebrać osobiście?','Odbiór przy ul. Gagarina 100 w Jastrzębiu-Zdroju uzgodnij z pracownią. Jeśli wolisz wysyłkę, podaj miejscowość i kod pocztowy, a sprawdzimy koszt i termin dostawy.'],
+ ['Jak znaleźć konkretny model Tryumf?','Wpisz kod z katalogu, np. 2100B, w wyszukiwarce sklepu. Na karcie produktu porównasz zdjęcia, rozmiary i ceny wariantów.'],
+ ['Co wpisać na tabliczce pucharu?','Zacznij od nazwy zawodów. W kolejnych wierszach dodaj kategorię, zajęte miejsce i datę. Sprawdzimy, czy tekst zmieści się na wybranej tabliczce.'],
+ ['Jak zatwierdzić projekt?','W koncie gościa otwórz zapisany projekt. Kiedy otrzymasz wersję do zatwierdzenia, sprawdź pisownię nazwisk i daty. Możesz jeszcze zgłosić poprawki. Wersja testowa nie uruchamia produkcji.'],
+ ['Gdzie zgłosić reklamację lub zwrot?','Napisz na adres biuro.stsmedia@gmail.com. Podaj numer zamówienia i opisz sprawę. Personalizacja nie ogranicza prawa do reklamacji.']
+]
+export function FAQ({text,standalone=false}:{text?:string;standalone?:boolean}){
+ const custom=text?.split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(([q,a])=>q&&a)
+ const faq=custom?.length?custom:questions
+ const Heading=standalone?'h1':'h2'
+ const limit=standalone?faq.length:5
+ return <section className="pmFaq" id="faq">
+  <div className="wrap faqBody">
+   <div className="faqIntro">
+    <Heading>Najczęstsze <em>pytania</em></Heading>
+    <p>Potrzebujesz pomocy przy wyborze nagród lub przygotowaniu graweru?</p>
+    <Link prefetch={false} href="/kontakt">Zapytaj pracownię <ArrowRight size={18}/></Link>
+   </div>
+   <div className="faqList">
+    {faq.slice(0,limit).map(([q,a],i)=><details key={i} name="pytania">
+     <summary>{q}<Plus size={19} aria-hidden="true"/></summary><p>{a}</p>
+    </details>)}
+    {limit<faq.length&&<Link prefetch={false} href="/faq">Wszystkie pytania ({faq.length}) <ArrowRight size={17}/></Link>}
+   </div>
+  </div>
+ </section>
 }
 export const guides:Record<string,string[]>={
  'puchary-na-turniej':['Jak wybrać puchary na turniej piłkarski?', 'Rozpisz kategorie wiekowe i liczbę miejsc. Przy czterech kategoriach i trzech nagradzanych drużynach potrzebujesz dwunastu pucharów. W jednej serii porównaj trzy wysokości. Sprawdź, czy najmniejsza podstawa pomieści nazwę turnieju.', 'Osobno zaplanuj nagrody dla bramkarza, strzelca i zawodnika turnieju. Jeśli wszyscy gracze mają dostać medal, policz pełne składy z rezerwowymi. Przed wysłaniem listy sprawdź pisownię nazw klubów.'],
@@ -31,7 +51,7 @@ export const pages:Record<string,string[]>={
  'pracownia':['Nasza pracownia','Dobieramy materiał, wymiary tabliczki i technikę znakowania. Prześlij treść oraz logo i podaj datę wydarzenia. Po sprawdzeniu wykonalności uzgodnimy projekt, koszt i termin odbioru.'],
  'grawerowanie':['Grawerowanie w Jastrzębiu-Zdroju','Na tabliczce pucharu umieść nazwę wydarzenia, kategorię i miejsce. Przy szkle warto sprawdzić kontrast logotypu na jasnym i ciemnym tle. Materiał oraz dostępną powierzchnię potwierdzimy dla konkretnego modelu.'],
  'partner':['Oficjalny Złoty Partner Tryumf','Współpracujemy z Tryumf jako Złoty Partner. Pomagamy porównać warianty nagród dostępnych w katalogu dostawcy, dopasować dodatki i uzgodnić znakowanie w naszej pracowni.'],
- 'realizacje':['Realizacje i personalizacja','Wybierz materiał lub rodzaj nagrody. Zdjęcia z dotychczasowej strony przedstawiają przykłady z oferty Tryumf.'],
+ 'realizacje':['Galeria nagród Tryumf','Zobacz, jak wyglądają różne wykończenia medali, pucharów i statuetek na zdjęciach producenta Tryumf.'],
  'dla-szkol':['Nagrody dla szkół i przedszkoli','Przygotuj listę klas i konkurencji. Połącz medale za udział w dniu sportu z dyplomami za osiągnięcia i pucharami dla zwycięskich zespołów.'],
  'dla-firm':['Nagrody dla firm i samorządów','Na galę, jubileusz lub podziękowanie proponujemy szkło, drewno i akryl. Przygotuj logo, nazwiska i nazwy stanowisk. Przy wielu wyróżnieniach prześlij listę w arkuszu.'],
  'dla-klubow':['Puchary dla klubów sportowych','Zaplanuj osobne trofea dla drużyn i statuetki dla zawodników. Sprawdź rozmiary jednej serii oraz miejsce na herb klubu.'],
@@ -52,12 +72,15 @@ export const pages:Record<string,string[]>={
 }
 export function Info({page,cms}:{page:string;cms:CMS}){
  const [title,...content]=pages[page],lines=cms.pages?.[page]?.trim()?cms.pages[page].split('\n'):page==='kontakt'&&cms.hours?[...content.slice(0,2),cms.hours]:content,custom=page.startsWith('dla-')||['personalizacja','indywidualne','grawerowanie'].includes(page)
- return <main className="wrap pmSection info"><h1>{title}</h1>{page==='personalizacja'&&<Studio/>}{page==='faq'&&<FAQ text={cms.faq}/>}
+ if(page==='faq')return <main><FAQ text={cms.faq} standalone/>{lines.length>0&&<div className="wrap info">{lines.map(t=><p key={t}>{t}</p>)}</div>}</main>
+ if(page==='realizacje')return <main className="wrap pmSection galleryPage">
+  <h1>{title}</h1>{lines.map(t=><p key={t}>{t}</p>)}
+  <Gallery images={cms.gallery} full/>
+  <Link prefetch={false} className="pmMore" href="/wycena">Zapytaj o wycenę <ArrowRight/></Link>
+ </main>
+ return <main className="wrap pmSection info"><h1>{title}</h1>{page==='personalizacja'&&<Studio/>}
  {page==='blog'&&<div className="guideGrid">{Object.entries(guides).map(([k,[t]])=><Link prefetch={false} key={k} href={'/'+k}>{t}<ArrowRight/></Link>)}</div>}
  {page==='katalogi'&&<a href="/assets/katalog-tryumf-2026.pdf" className="pmBtn" download>Pobierz katalog 2026 · PDF, 18 MB</a>}
- {page==='realizacje'&&<Gallery images={cms.gallery}/>}
  {['regulamin','zwroty','reklamacje','polityka-prywatnosci','cookies','dostawa-i-platnosci'].includes(page)&&<small>Wersja robocza do weryfikacji przed rozpoczęciem sprzedaży</small>}{lines.map(t=><p key={t}>{t}</p>)}{page==='kontakt'&&<><p>{cms.contact}</p><a className="pmMore" href={map}>Wyznacz trasę <ArrowRight/></a></>}{Object.hasOwn(guides,page)&&<div className="heroActions"><Link prefetch={false} className="pmBtn" href="/zestaw">Zaplanuj zestaw</Link><Link prefetch={false} href="/blog">Wszystkie poradniki</Link></div>}
  {custom?<div className="heroActions"><Link prefetch={false} className="pmBtn" href={page==='personalizacja'?'/katalog':'/zestaw'}>{page==='personalizacja'?'Wybierz produkt':'Skompletuj zestaw'}</Link><Link prefetch={false} href="/wycena" className="pmBtn outline">Poproś o wycenę</Link></div>:<p><a href="tel:+48667281723">667 281 723</a> · <a href={'mailto:'+email}>{email}</a></p>}</main>
 }
-
-export function Gallery({images}:{images?:string[]}){return <div className="galleryGrid">{[['medals','Medale okolicznościowe','Medale'],['glass','Szkło z dedykacją','Statuetki szklane'],['diploma','Dyplomy i grawertony','Dyplomy'],['themed','Trofea tematyczne','Statuetki']].map(([img,name,cat],i)=><Link prefetch={false} key={img} href={'/katalog?kategoria='+encodeURIComponent(cat)}><img alt={name} loading="lazy" src={images?.[i]||'/firma/tryumf-'+img+'.webp'}/>{name} <ArrowRight size={17}/></Link>)}</div>}
