@@ -1,14 +1,16 @@
+import re
 import sys
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:3000"
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path="/usr/bin/chromium", args=["--no-sandbox"])
-    c = b.new_context(viewport={"width": 1366, "height": 920})
+    c = b.new_context(locale="pl-PL", viewport={"width": 1366, "height": 920})
     p = c.new_page()
-    p.set_default_timeout(12000)
+    p.set_default_timeout(30000)
+    p.set_default_navigation_timeout(90000)
     p.on("pageerror", lambda e: print("error", str(e)[:300]))
     p.on(
         "console",
@@ -34,7 +36,8 @@ with sync_playwright() as pw:
                 issues.append(w)
             if w == 390:
                 p.screenshot(path=id + "-m.png")
-        print("overflow", id, issues)
+        assert not issues, (id, issues)
+        print("OK", id)
         p.set_viewport_size({"width": 1366, "height": 920})
 
     def button(text):
@@ -45,11 +48,13 @@ with sync_playwright() as pw:
 
     try:
         p.goto(url + "/produkt/2100", wait_until="networkidle")
+        p.locator('main form[data-ready="true"]').wait_for()
         snap("detail")
-        p.locator(".orderMode button").nth(1).click()
-        p.locator(".sh-options button").nth(1).click()
-        assert "2100B" in p.url
-        p.locator(".sh-editor textarea").fill("Puchar Testów")
+        p.locator('[data-sku="2100B"] .sh-qty button').last.click()
+        expect(p).to_have_url(re.compile("sku=2100B"))
+        p.locator(".sh-personalize").click()
+        p.locator(".sh-editor textarea").first.fill("Puchar Testów")
+        p.locator(".sh-editor details > summary").first.click()
         p.locator('[type="file"][accept*="csv"]').set_input_files(
             {
                 "name": "test.csv",
@@ -71,18 +76,43 @@ with sync_playwright() as pw:
         p.reload(wait_until="networkidle")
         p.locator(".sh-view .sh-cartline").wait_for()
         snap("cart")
-        link("Edytuj")
+        p.get_by_role("link", name=re.compile("^Edytuj ")).press("Enter")
         p.locator(".sh-names input").nth(2).fill("Brąz")
         button("Zapisz zmiany")
         p.locator(".sh-view .sh-cartline").wait_for()
-        button("Powiel")
+        p.get_by_role("button", name=re.compile("^Powiel ")).press("Enter")
         p.locator(".sh-view .sh-cartline").nth(1).wait_for()
+        p.get_by_role("button", name=re.compile("^Usuń ")).last.press("Enter")
+        expect(p.locator(".sh-view .sh-cartline")).to_have_count(1)
+        undo = p.get_by_role("button", name="Cofnij usunięcie")
+        expect(undo).to_be_focused()
+        undo.press("Enter")
+        expect(p.locator(".sh-view .sh-cartline")).to_have_count(2)
         link("Przejdź do zamówienia")
         p.locator("[name=person]").fill("Jan Testowy")
         p.locator("[name=mail]").fill("test@example.com")
-        p.locator(".sh-order input[type=checkbox]").check()
+        p.locator("[name=shipping]").select_option(label="Przesyłka kurierska")
+        p.locator("[name=address]").fill("Testowa 1")
+        p.locator("[name=zip]").fill("00-000")
+        p.locator("[name=city]").fill("Testowo")
+        p.locator("[name=country]").fill("Polska")
         snap("checkout")
-        button("Zapisz zamówienie testowe")
+        button("Przejdź do podsumowania")
+        expect(p.locator("#order-title")).to_be_focused()
+        expect(p.locator("dl")).to_contain_text("Testowa 1")
+        button("Popraw dane")
+        expect(p.locator("[name=address]")).to_have_value("Testowa 1")
+        p.locator("[name=address]").fill("Testowa 2")
+        button("Przejdź do podsumowania")
+        expect(p.locator("dl")).to_contain_text("Testowa 2")
+        p.locator("[name=consent]").check()
+        snap("review")
+        with p.expect_request(
+            lambda r: r.url.endswith("/api/shop") and r.method == "POST"
+        ) as order:
+            button("Zapisz zamówienie testowe")
+        for private in ["Jan Testowy", "test@example.com", "Testowa 2", "Testowo"]:
+            assert private not in order.value.post_data
         link("Przejdź do historii")
         p.locator(".sh-record > summary").first.click()
         snap("account")
@@ -97,14 +127,15 @@ with sync_playwright() as pw:
         }
         for k, v in quote.items():
             p.locator("[name=" + k + "]").fill(v)
-        p.locator(".sh-order input[type=checkbox]").check()
+        p.locator("[name=consent]").check()
         button("Zapisz zapytanie testowe")
         link("Przejdź do historii")
         p.locator(".sh-record > summary").nth(1).wait_for()
         p.reload(wait_until="networkidle")
-        assert p.locator(".sh-record > summary").count() == 2
+        expect(p.locator(".sh-record > summary")).to_have_count(2, timeout=30000)
         other = b.new_context().new_page()
         other.goto(url + "/konto", wait_until="networkidle")
+        other.get_by_role("heading", name="Nie masz jeszcze zamówień ani wycen").wait_for()
         assert other.locator(".sh-record").count() == 0
         print("OK")
     except Exception as e:

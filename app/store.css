@@ -41,7 +41,7 @@
 .bannerCopy p{font-size:clamp(16px,1.27vw,22px);line-height:1.55;max-width:27em;margin:19px 0 26px;font-weight:500;text-wrap:pretty}
 .banner1,.banner2{background:#161720;color:white}
 .banner1 em,.banner2 em{color:#ffd992}
-.pmBtn.primary,.pmBtn.gold,.sh .sh-btn:not(.sh-alt),.sh-switch.sh-on{background:var(--gold-fill);color:var(--gold-ink);font-weight:740}
+.pmBtn.primary,.pmBtn.gold,.sh .sh-btn:not(.sh-alt){background:var(--gold-fill);color:var(--gold-ink);font-weight:740}
 .bannerCopy .pmBtn{padding:14px 25px;min-height:50px;gap:24px;font-size:15px}
 .bannerButtons{position:absolute;bottom:22px;left:0;display:flex;align-items:center;gap:4px;padding:3px 6px;border-radius:25px;background:#ffffffed;color:#262630;box-shadow:0 2px 9px #1111}
 .bannerButtons button{width:33px;height:33px;display:grid;place-items:center}
@@ -149,35 +149,6 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
 .mobileFilters{margin:0;height:100dvh;max-height:none;width:min(380px,94vw);background:white;overscroll-behavior:contain}
 .mobileFilters .filterSide{border:0}
 .mobileFilters .primary{position:sticky;bottom:0;margin-top:18px;width:100%}
-.sh-view .sh-product{grid-template-columns: minmax(0, .87fr) minmax(0,1.35fr);gap:4%}
-.visualPanel{position:sticky;top:118px}
-.sh-view .visualPanel .sh-gallery{position:relative;top:auto}
-.sh .visualPanel .sh-mainpic{height:clamp(360px,36vw,570px);background:white;border:1px solid var(--line);border-radius:11px}
-.visualPanel>.sh-between{padding:16px 3px;gap:12px}
-.visualPanel .compareAction{font-weight:620;font-size:13px}
-.sh .sh-detail h1{font-size:clamp(25px,2.4vw,36px);line-height:1.15}
-.sh .sh-detail.sh-stack{gap:14px}
-.orderMode{display:flex;padding:4px;background:var(--paper);border-radius:8px;gap:4px}
-.orderMode button{flex:1;padding:12px 4px;line-height:1.2;font-size:14px;font-weight:690;border-radius:6px}
-.orderMode button[aria-pressed=true]{color:var(--brand);box-shadow:0 2px 6px #10101e12;background:white}
-.bulkBox p{font-size:14px;color:#565761}
-.bulkRow,.bulkHead{display:grid;grid-template-columns:minmax(0,1fr) 120px 77px;gap:15px;align-items:center;padding:11px 13px;border-bottom:1px solid var(--line);font-size:14px}
-.bulkHead{background:var(--paper);font-size:12px;margin-top:16px;border-radius:6px 6px 0 0;font-weight:660}
-.bulkHead span+span,.bulkRow>div{text-align:right}
-.bulkHead span:last-child{text-align:center}
-.bulkRow>button:first-child{display:flex;text-align:left;gap:14px;align-items:center}
-.bulkRow img,.bulkRow .noimage{width:63px;height:76px;object-fit:contain;mix-blend-mode:multiply;flex-shrink:0}
-.bulkRow .noimage{font-size:10px}
-.bulkRow b,.bulkRow small,.bulkTotal small,.bulkBox .sh-stick small{display:block}
-.bulkRow b{font-size:15px;font-variant-numeric:tabular-nums}
-.bulkRow.isActive{background:var(--gold-tint);box-shadow:inset 3px 0 var(--brand)}
-.bulkRow:hover{background:#faf9f5}
-.sh .bulkRow input{width:100%;height:42px;padding:4px 5px;text-align:center;border-radius:6px;font-size:16px;background:white}
-.sh .bulkRow input::placeholder{color:#71717a}
-.bulkAsk{color:var(--brand);font-weight:650;font-size:13px}
-.bulkTotal{display:flex;justify-content:space-between;align-items:center;padding-top:14px}
-.bulkTotal strong{font-size:21px}
-.sh .sh-options [aria-pressed=true]{background:var(--gold-tint);color:var(--deep);border-color:var(--brand);box-shadow:none}
 .sh .sh-info p{max-width:48em}
 .pmBtn:focus-visible,a:focus-visible,button:focus-visible{outline-color:var(--brand)}
 @media(min-width:1770px){.bannerButtons{bottom:8%}.bannerCopy{margin-left:-3%}}
@@ -194,9 +165,6 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
  .viewSwitch span{display:none}.viewSwitch button{padding-inline:11px}
  .tileGrid{grid-template-columns:repeat(4,1fr)}.tileGrid img{height:130px}
  .tileGrid a{font-size:15px}.helpLine a{font-size:13px}
- .sh-view .sh-product{grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:3%}
- .bulkRow,.bulkHead{grid-template-columns:minmax(0,1fr) 100px 64px;gap:10px;padding:8px}
- .bulkRow img,.bulkRow .noimage{width:45px;height:60px}
 }
 @media(max-width:1080px){
  .pmNav{display:none}.mobileToggle{display:block}
@@ -214,10 +182,6 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
  .shopList{display:block}.shopList>aside{display:none}.resultTools{margin-bottom:14px}
  .filtersBtn{display:flex;color:white;background:var(--ink)}.helpLine a{font-size:12px;gap:5px}
  .pmHead .wrap{gap:2.5%}.pmActions{gap:19px}
- .sh-view .sh-product{grid-template-columns:minmax(0,.7fr) minmax(0,1.5fr)}
- .sh .visualPanel .sh-mainpic{height:32vw}
- .visualPanel>.sh-between{flex-wrap:wrap}
- .bulkRow>button:first-child{gap:7px}.bulkRow{font-size:13px}
  .bannerCopy{padding-block:20px 55px}.bannerInner{min-height:47vw}
  .bannerCopy h1{font-size:4.8vw}.bannerCopy p{font-size:14px}
  .topline a:nth-last-child(3){display:none}
@@ -257,18 +221,6 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
  .rows .cardPhoto{grid-row:span 2;width:100%;max-width:none;aspect-ratio:.7}
  .rows .cardBuy{width:100%}.rows .cardPhoto img{height:80%}
  .pages{gap:5px}.pages a{padding:8px 11px}
- .sh-view .sh-product{display:block}
- .visualPanel{position:relative;top:0}.sh .visualPanel .sh-mainpic{height:clamp(220px,62vw,335px);padding:4%}
- .sh .visualPanel .sh-thumbrow{margin-top:5px}.sh .visualPanel .sh-thumbrow button{width:52px;height:58px}
- .visualPanel>.sh-between{padding-block:10px;flex-wrap:nowrap}
- .sh-view .sh-detail.sh-stack{gap:10px}.sh .sh-detail h1{font-size:24px}
- .sh .sh-detail .sh-kicker{display:none}
- .sh .bulkTotal{display:none}.sh .bulkBox .sh-stick strong{font-size:16px}
- .sh .sh-stick .sh-btn{padding:10px 12px;font-size:13px}.sh .sh-stick small{font-size:11px}
- .bulkRow,.bulkHead{grid-template-columns:minmax(0,1fr) 76px 51px;gap:6px;padding:10px 5px}
- .bulkRow img,.bulkRow .noimage{width:37px;height:49px}.bulkRow b{font-size:13px}.bulkRow,.bulkBox p{font-size:12px}
- .sh .bulkRow small,.bulkHead{font-size:11px}
- .orderMode button{font-size:13px}
  .pmFoot .footCols>div:nth-child(2){grid-column:span 2}.pmFoot .footCols>div:nth-child(3){grid-column:span 2}
 }
 @media(max-width:680px){
@@ -290,15 +242,8 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
  .pmHead .pmLogo{width:132px}.pmHead .wrap{gap:2px 11px}
  .mobileLinks{font-size:11px}
  .shopCategories .sectionTop h2{font-size:19px}
- .sh .bulkRow input{padding:2px}.bulkRow>button:first-child{gap:4px}
 }
-@media(max-width:360px){.pmHead .pmLogo{width:118px}.pmActions{gap:11px}.shopCategories .sectionTop h2{font-size:17px}.mobileLinks a{padding-inline:7px}.bulkRow img{width:30px}.sh .bulkRow small{font-size:10px}.productCard .price{font-size:15px}}
-@media(min-width:961px){
- body .sh.sh-view .sh-product{grid-template-columns:minmax(0,.82fr) minmax(0,1.32fr);gap:4%}
- .sh .bulkTotal{position:sticky;bottom:0;background:white;z-index:3;box-shadow:0 -6px 12px #29292e08;padding:13px;border:1px solid var(--line);border-radius:8px;margin-top:8px}
-}
-@media(min-width:761px) and (max-width:960px){body .sh.sh-view .sh-product{grid-template-columns:minmax(0,.7fr) minmax(0,1.5fr);gap:3%}}
-@media(max-width:760px){body .sh.sh-view .sh-product{display:block}}
+@media(max-width:360px){.pmHead .pmLogo{width:118px}.pmActions{gap:11px}.shopCategories .sectionTop h2{font-size:17px}.mobileLinks a{padding-inline:7px}.productCard .price{font-size:15px}}
 .familyCaption{position:absolute;bottom:15px;left:15px;pointer-events:none;background:#fff;color:#5a5962;padding:4px 8px;border:1px solid var(--line);font-size:11px;border-radius:4px}
 
 .matchLinks{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
@@ -314,7 +259,7 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
 .suggest :is(button,a) > svg, .suggest a { color: var(--brand) }
 .suggest img, .suggest b { flex-shrink: 0 }
 .suggest small { color: var(--muted) }
-.navRow > div > button { color: inherit; min-width: 22px }
+.navRow > div > button { color: inherit; min-width: 25px; min-height: 44px }
 .navRow > div { gap: 0 }
 .navRow button svg, .mobileNav summary svg { transition: transform .18s ease }
 .mega { box-shadow: 0 16px 35px #18121d12; border-top: 1px solid var(--line) }
@@ -355,3 +300,5 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
  .info .heroActions .pmBtn, .setSummary .pmBtn { font-size: 14px; min-height: 46px; padding: 10px 14px }
  .info .heroActions .pmBtn { flex: 1 1 160px }
 }
+@media(min-width:1200px){.navRow > div > button{min-width:32px}}
+@media(max-height:570px){.pmHead{position:relative}html{scroll-padding-top:12px}}

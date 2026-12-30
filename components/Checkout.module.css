@@ -1,0 +1,318 @@
+/* Shared by the cart, guest checkout, quote form and order history. */
+.flow {
+  --muted: #50525b;
+  --control: #84858d;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.flow :is(small, :global(.sh-notice), :global(.sh-crumb), :global(.sh-text), :global(.sh-links)) {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.flow :global(.sh-link), .flow :global(.sh-links) :is(button,a), .flow details > summary {
+  font-size: 1rem;
+  min-height: 44px;
+  color: var(--deep);
+}
+.flow :global(.sh-btn) {
+  min-height: 54px;
+  font-size: 1.125rem;
+  padding-inline: 16px;
+}
+.flow :global(.sh-btn.sh-alt) { border-color: var(--control) }
+.flow :is(button, input, select, summary, textarea, a):focus-visible {
+  outline: 3px solid #6c4600;
+  outline-offset: 3px;
+}
+.flow :global(.sh-qty) :is(button,input):focus-visible { outline-offset: -3px }
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: clamp(24px, 3vw, 40px);
+}
+.heading h1:focus { outline: none }
+.steps {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.steps li {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.steps li + li::before {
+  content: '';
+  width: 22px;
+  height: 1px;
+  background: #b7b7bf;
+}
+.steps span {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--control);
+  font-weight: 750;
+}
+.steps [aria-current] { color: var(--ink); font-weight: 800 }
+.steps [aria-current] span {
+  background: var(--gold-fill);
+  color: var(--gold-ink);
+  border-color: var(--gold-fill);
+}
+.done span {
+  background: var(--gold-tint);
+  border-color: var(--gold-edge);
+  color: var(--deep);
+}
+.layout {
+  display: grid;
+  align-items: start;
+  gap: clamp(28px, 4vw, 72px);
+  grid-template-columns: minmax(0, 1.65fr) minmax(370px, 1fr);
+}
+.flow .order {
+  display: grid;
+  gap: 18px;
+  padding: clamp(22px, 2.15vw, 36px);
+  border-radius: 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.order :global(.sh-links) { justify-content: space-between }
+.totals {
+  display: grid;
+  gap: 10px;
+  font-size: 1.0625rem;
+}
+.totals > div {
+  display: flex;
+  gap: 2px 12px;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.sum {
+  padding-bottom: 12px;
+  border-bottom: 1px solid #d5d6dc;
+  font-weight: 700;
+}
+.sum span span { display: block; font-size: 1rem; color: var(--muted); font-weight: 520 }
+.sum strong { font-size: 1.45rem; line-height: 1.3; font-variant-numeric: tabular-nums }
+.totals p, .hint {
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.52;
+}
+.hint strong { color: var(--ink) }
+.undo {
+  display: flex;
+  gap: 6px 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--gold-tint);
+}
+.rows { container-type: inline-size }
+.flow .rows .line {
+  grid-template-columns: clamp(96px, 16%, 132px) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px clamp(18px, 2vw, 32px);
+  padding-block: 22px 14px;
+  color: var(--ink);
+  font-size: 1.0625rem;
+}
+.tile {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  height: 148px;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 1rem;
+}
+.tile img {
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.product { display: grid; gap: 4px }
+.product a { width: fit-content; font-size: 1.25rem; font-weight: 760; line-height: 1.35 }
+.product a:hover { text-decoration: underline; text-underline-offset: 4px }
+.product p, .variant span, .cost span {
+  color: var(--muted);
+  font-size: 1rem;
+}
+.variant {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  align-items: baseline;
+}
+.variant strong { color: var(--deep); font-weight: 750; font-size: 1.125rem }
+.pricing, .detail, .actions { grid-column: 2 }
+.pricing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.cost { display: grid; text-align: right; font-variant-numeric: tabular-nums }
+.cost strong { font-size: 1.25rem; line-height: 1.35 }
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px clamp(14px, 1.75vw, 28px);
+}
+.actions :is(button, a) {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--deep);
+  font-weight: 650;
+  font-size: 1rem;
+  min-height: 44px;
+}
+.actions .remove { margin-left: auto; color: #803822 }
+.actions :is(button, a):hover { text-decoration: underline; text-underline-offset: 4px }
+.detail { display: grid; gap: 8px; font-size: 1rem }
+.preview {
+  background: var(--gold-tint);
+  padding: 10px 16px 4px;
+  border-radius: 8px;
+  font-size: 1rem;
+}
+.preview > strong { color: var(--deep) }
+.preview p, .note { white-space: pre-wrap }
+.flow .preview summary {
+  padding: 10px 0;
+  margin-bottom: 0;
+  cursor: pointer;
+}
+.flow .preview ol { font-size: 1rem; margin-block: 4px 10px }
+.preview details[open] { padding-bottom: 10px }
+.flow :is(:global(.sh-field), :global(.sh-check)) {
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+.flow :global(.sh-field) :is(input, select, textarea) {
+  min-height: 50px;
+  font-size: 1.0625rem;
+  border: 1px solid var(--control);
+  color: var(--ink);
+}
+.flow :global(.sh-field) [aria-invalid=true] { border-color: #9c3017 }
+.flow :is(input, textarea)::placeholder { color: #64656e; opacity: 1 }
+.flow :global(.sh-check) { padding-block: 9px; gap: 12px }
+.flow :global(.sh-check) input { height: 25px; width: 25px; margin: 1px 0; accent-color: var(--deep) }
+.flow :global(.sh-check) a { display: inline; text-decoration: underline; text-underline-offset: 3px }
+.flow fieldset legend { font-size: 1.375rem; font-weight: 740 }
+.flow fieldset :global(.sh-fields) { gap: 20px }
+.error { color: #932d0e; font-weight: 650; font-size: 1rem }
+.review { padding-top: 24px }
+.review dl { margin-bottom: 0 }
+.review dl div {
+  display: grid;
+  grid-template-columns: minmax(8em, 1fr) 2fr;
+  gap: 4px 16px;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+}
+.review dt { color: var(--muted) }
+.review dd { margin: 0; font-weight: 650; white-space: pre-wrap }
+/* The drawer keeps the next action in sight without a second scroll area. */
+:global(.sh.sh-drawer):has(.flow) { width: min(100%, 540px) }
+.drawer > div { padding: 0 clamp(16px, 4vw, 28px) }
+.drawer .rows .line {
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 7px 16px;
+  padding-block: 14px 8px;
+}
+.drawer .rows .line:first-child { border-top: 0 }
+.drawer .tile { height: 102px; padding: 5px }
+.drawer .product a { font-size: 1.125rem }
+.drawer .order {
+  padding: 16px clamp(16px, 4vw, 28px) max(env(safe-area-inset-bottom), 4px);
+  gap: 6px;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+.drawer .totals { gap: 4px; padding-bottom: 6px }
+.drawer .sum { padding-bottom: 0; border: 0 }
+.drawer .sum span span { display: inline }
+@media (min-height: 620px) {
+  .drawer .order { position: sticky; bottom: 0; box-shadow: 0 -7px 20px #11111b0b }
+  .drawer .rows :is(button, a, input, summary) { scroll-margin-block: 100px 260px }
+}
+@media (min-width: 1021px) and (min-height: 850px) {
+  .layout > .order:not(:has(.rows)) { position: sticky; top: 125px }
+}
+@media (max-width: 1020px) {
+  .layout { grid-template-columns: 100% }
+  .layout > .order { padding: 24px }
+}
+@media (max-width: 740px) {
+  .flow { font-size: 1.0625rem }
+  .heading { display: grid; gap: 16px }
+  .flow :global(.sh-crumb) { font-size: .9375rem }
+  .layout > .order { padding: 18px 16px }
+  .flow :global(.sh-btn) { font-size: 1.0625rem; padding-inline: 12px }
+  .steps { gap: 8px; justify-content: space-between; font-size: .9375rem }
+  .steps li { gap: 5px }
+  .steps li + li::before { display: none }
+  .steps span { width: 28px; height: 28px }
+  .review dl div { grid-template-columns: 100% }
+  .flow .rows .line { padding-block: 16px 10px }
+}
+@media (max-width: 380px) {
+  .steps li { flex-direction: column }
+  .flow :global(.sh-btn) { font-size: 1rem }
+  .sum > span span { display: inline }
+  .sum strong { font-size: 1.25rem }
+}
+@container (max-width: 34rem) {
+  .flow .rows .line {
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 9px 14px;
+  }
+  .tile { height: 94px; padding: 4px; grid-row: 1 }
+  .product a { font-size: 1.125rem }
+  .variant { gap: 0 10px }
+  .variant strong { font-size: 1.0625rem }
+  .pricing, .detail, .actions { grid-column: 1 / -1 }
+  .cost strong { font-size: 1.125rem }
+}
+@container (max-width: 23rem) {
+  .flow .rows .line { grid-template-columns: 64px minmax(0, 1fr); column-gap: 10px }
+  .actions { display: grid; grid-template-columns: auto auto; justify-content: space-between }
+  .actions .remove { grid-column: 2; grid-row: 1 }
+  .actions a:not(:first-child), .actions button:nth-child(3) { grid-column: 1; grid-row: 2 }
+  .actions button:nth-child(2) { justify-self: end }
+  .cost { margin-left: auto }
+}
+@media print {
+  .layout { display: block }
+  .heading, .flow .rows .line, .preview, .flow .order { break-inside: avoid }
+  .steps, .actions { display: none }
+  .flow .order { margin-top: 18px; padding: 0; border: none; position: static }
+  .flow .rows .line { padding-block: 12px }
+  .flow .preview ol { overflow: visible; max-height: none }
+}

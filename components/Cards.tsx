@@ -1,34 +1,114 @@
 'use client'
-import {useEffect,useRef,useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
 import Link from 'next/link'
-import {ArrowRight,ChevronRight,Eye,Heart,X} from 'lucide-react'
-import {Favorite,read,save,useFavorites} from './Favorite'
+import {ArrowRight, ChevronRight, Eye, Heart, X} from 'lucide-react'
+import {Favorite, read, save, useFavorites} from './Favorite'
 import {Compare} from './Compare'
 import {collectionLabels} from './catalogLabels'
 import {Photo} from './Photo'
-import {type CardData,money,productLink,inStock,stockLabel} from '../lib/common'
-export function Cards({items}:{items:CardData[]}){
- const [hover,hoverOn]=useState('')
- const [active,view]=useState<CardData>(),ref=useRef<HTMLDialogElement>(null)
- useEffect(()=>{if(active)ref.current?.showModal()},[active])
- return <div className="cards">{items.map(p=><article key={p.id} className="productCard" onMouseEnter={()=>hoverOn(p.id)} onMouseLeave={()=>hoverOn('')}>
-  <Link href={productLink(p.id,p.sku)} prefetch={false}>
-   <div className="cardPhoto"><Photo src={p.image} alt={p.name}/>{hover===p.id&&p.second&&<Photo className="second" src={p.second} alt=""/>}{(p.isNew||p.bestseller||p.bestPrice||p.sale)&&<span className="tag">{p.sale?'Wyprzedaż':p.bestseller?'Bestseller':p.bestPrice?collectionLabels['best-price']:'Nowość'}</span>}</div>
-   <div className="cardInfo">
-   <small className="cardMeta">{p.sku}</small><h3>{p.name}</h3>
-   <div className={'cardStatus '+(inStock(p)?'ok':'')}>{stockLabel(p)}</div></div>
-   <div className="cardBuy">
-   <div className="price">{p.from&&<span className="priceFrom">od</span>}{money(p.price)} {p.price!==null&&<small>/{p.pack?'op.':'szt.'}</small>}</div>
-   {p.net!=null&&<small>{p.from?'od ':''}{money(p.net)} netto</small>}
-   <span className="variantsLink">{p.count>1?p.count+' '+(p.count%10>=2&&p.count%10<=4&&!(p.count%100>=12&&p.count%100<=14)?'warianty':'wariantów'):'Zobacz produkt'}<ChevronRight size={16}/></span></div>
-  </Link>
-  <Compare sku={p.sku}/><Favorite id={p.id}/><button type="button" className="peek" aria-label="Szybki podgląd" onClick={()=>view(p)}><Eye size={19}/></button>
- </article>)}
- <dialog ref={ref} aria-label={active?.name} className="pmDialog" onClick={e=>{if(e.target===ref.current)ref.current.close()}} onClose={()=>view(undefined)}>
- {active&&<div className="quick"><button className="dialogClose" aria-label="Zamknij" onClick={()=>ref.current?.close()}><X/></button><Photo src={active.image} alt={active.name} loading="eager"/><div><p>{[active.category,active.subcategory].filter(Boolean).join(' / ')}</p><h2>{active.name}</h2><p>{active.symbol||active.sku} {active.sku===active.label?'':' · '+active.label}</p><p>{money(active.price)} · {active.availability||'Dostępność do potwierdzenia'}</p><Link className="pmBtn primary" onClick={()=>ref.current?.close()} href={productLink(active.id,active.sku)}>Wybierz wariant <ArrowRight/></Link></div></div>}
- </dialog>
+import {type CardData, money, productLink, inStock, stockLabel} from '../lib/common'
+import type {Product, Variant} from '../types'
+import styles from './Browse.module.css'
+
+export type BrowseCard = CardData & {
+ detail?: string
+ units?: string
+ choice?: 'rozmiary' | 'kolory' | 'warianty'
+}
+
+const plurals = new Intl.PluralRules('pl-PL')
+function variantCount(count: number) {
+ return count + (plurals.select(count) === 'few' ? ' warianty' : ' wariantów')
+}
+
+function Price({item, units, from}: {item: Pick<Variant, 'price' | 'pack'>; units?: string; from?: boolean}) {
+ return <div className={'price ' + styles.price}>
+  <span>{from && <span className="priceFrom">od </span>}{money(item.price)}</span>
+  {item.price != null && <small>{item.pack ? 'brutto za opakowanie' + (units ? ' (' + units + ')' : '') : 'brutto za szt.'}</small>}
  </div>
 }
+
+function QuickView({item, close}: {item: BrowseCard; close: () => void}) {
+ const [model, setModel] = useState<Product>()
+ const [sku, setSku] = useState(item.sku)
+ useEffect(() => {
+  if (item.count === 1 && !item.pack) return
+  const ac = new AbortController()
+  fetch('/api/products?full=1&ids=' + encodeURIComponent(item.id), {signal: ac.signal})
+   .then(r => r.ok ? r.json() : null)
+   .then(data => {if (data?.products?.[0]?.id === item.id) setModel(data.products[0])})
+   .catch(() => {}) // The original card and product link remain usable offline.
+  return () => ac.abort()
+ }, [item])
+ const selected = model?.variants.find(v => v.sku === sku)
+ const current = selected || item
+ const multiple = item.count > 1
+ return <div className={'quick ' + styles.quick}>
+  <button type="button" className="dialogClose" aria-label="Zamknij podgląd" onClick={close}><X/></button>
+  <Photo src={current.image || item.image} alt={current.label} loading="eager"/>
+  <div>
+   <small>{[item.category, item.subcategory].filter(Boolean).join(' / ')}</small>
+   <h2>{model?.name || item.name}</h2>
+   {multiple && model ? <label>Sprawdź wariant
+    <select value={sku} onChange={e => setSku(e.target.value)}>
+     {model.variants.map(v => <option key={v.sku} value={v.sku}>{v.label}{v.sku !== v.label && ' · ' + v.sku}</option>)}
+    </select>
+   </label> : current.label !== current.sku && <span>{current.label}</span>}
+   <div aria-live="polite" aria-atomic="true" className={styles.quickInfo}>
+    <small>Symbol {current.symbol || current.sku}</small>
+    <Price item={current} units={selected?.specs.Opakowanie || item.units}/>
+    {current.price != null && current.net != null && <small>{money(current.net)} netto</small>}
+    <span className={'cardStatus ' + (inStock(current) ? 'ok' : '')}>{current.availability || stockLabel(current)}</span>
+   </div>
+   {multiple && <p>Na stronie produktu możesz dodać do koszyka kilka {item.choice === 'rozmiary' ? 'rozmiarów' : 'wariantów'} naraz.</p>}
+   <Link className="pmBtn primary" onClick={close} href={productLink(item.id, current.sku)}>Przejdź do produktu <ArrowRight/></Link>
+  </div>
+ </div>
+}
+
+export function Cards({items}: {items: BrowseCard[]}) {
+ const [hover, hoverOn] = useState('')
+ const [active, view] = useState<BrowseCard>()
+ const ref = useRef<HTMLDialogElement>(null)
+ useEffect(() => {if (active) ref.current?.showModal()}, [active])
+
+ return <div className={'cards ' + styles.cards}>
+  {items.map(p => {
+   const tag = p.sale ? 'Wyprzedaż' : p.bestseller ? 'Bestseller' : p.bestPrice ? collectionLabels['best-price'] : p.isNew ? 'Nowość' : ''
+   const variants = p.count > 1 ? variantCount(p.count) : ''
+   return <article key={p.id} className={'productCard ' + styles.card}
+    onMouseEnter={() => hoverOn(p.id)} onMouseLeave={() => hoverOn('')}>
+    <Link href={productLink(p.id, p.sku)} prefetch={false}>
+     <div className="cardPhoto">
+      <Photo src={p.image} alt=""/>
+      {hover === p.id && p.second && <Photo className="second" src={p.second} alt=""/>}
+      {tag && <span className="tag">{tag}</span>}
+     </div>
+     <div className="cardInfo">
+      <h3>{p.name}</h3>
+      {(p.detail || variants) && <div className={styles.details}>{[p.detail, variants].filter(Boolean).join(' · ')}</div>}
+      <div className={styles.meta}>
+       <small className="cardMeta">{p.sku}</small>
+       <span className={'cardStatus ' + (inStock(p) ? 'ok' : '')}>{stockLabel(p)}</span>
+      </div>
+     </div>
+     <div className="cardBuy">
+      <Price item={p} from={p.from} units={p.units}/>
+      <span className="variantsLink">{p.count > 1 ? 'Wybierz ' + (p.choice || 'warianty') : 'Zobacz produkt'}<ChevronRight size={17}/></span>
+     </div>
+    </Link>
+    <Compare sku={p.sku}/><Favorite id={p.id}/>
+    <button type="button" className="peek" aria-label={'Szybki podgląd ' + p.name + ' ' + p.sku}
+     aria-haspopup="dialog" title="Szybki podgląd" onClick={() => view(p)}><Eye size={20}/></button>
+   </article>
+  })}
+  <dialog ref={ref} aria-label={active?.name} className={'pmDialog ' + styles.preview}
+   onClick={e => {if (e.target === e.currentTarget) e.currentTarget.close()}} onClose={() => view(undefined)}>
+   {active && <QuickView item={active} close={() => ref.current?.close()}/>}
+  </dialog>
+ </div>
+}
+
 export function Saved({recent}:{recent?:string}){
  const fav=useFavorites().join(','),[list,fill]=useState<CardData[]|null>(null)
  useEffect(()=>{

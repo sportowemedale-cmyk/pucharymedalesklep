@@ -105,6 +105,9 @@ export async function POST(req:NextRequest) {
         return reply({error:'Katalog lub cena uległy zmianie. Wróć do koszyka i sprawdź pozycje.'},409)
       }
       const {product,variant}=match
+      if(body.kind==='order'&&variant.stock==='Brak'){
+        return reply({error:'Wariant '+variant.sku+' jest chwilowo niedostępny. Zmień go w koszyku lub poproś o wycenę.'},409)
+      }
       if(l.personal?.names && (l.personal.names.length!==l.qty||l.personal.names.some(n=>!n.trim()))){
         return reply({error:'Liczba indywidualnych napisów nie zgadza się z liczbą sztuk.'},400)
       }

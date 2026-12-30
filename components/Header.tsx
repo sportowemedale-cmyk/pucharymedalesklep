@@ -43,6 +43,7 @@ function Top({nav,sport,notice}:{nav:NavGroup[];sport:string[];notice?:string}){
  const compared=useCompared()
  const {lines,open,opened,close}=useCart(),[menu,toggle]=useState(''),favorite=useFavorites(),path=usePathname(),drawer=useRef<HTMLDialogElement>(null)
  const count=lines.reduce((n,x)=>n+x.qty,0)
+ const amount=count>0&&lines.every(l=>l.price!=null)?money(lines.reduce((a,l)=>a+l.qty*l.price!,0)):''
  const navRef=useRef<HTMLElement>(null)
  const [mobile,setMobile]=useState(false)
  useEffect(()=>{
@@ -67,10 +68,12 @@ function Top({nav,sport,notice}:{nav:NavGroup[];sport:string[];notice?:string}){
   <button type="button" aria-label="Otwórz menu" aria-haspopup="dialog" aria-controls="shop-menu" aria-expanded={mobile} className="mobileToggle" onClick={()=>setMobile(true)}><Menu/></button>
   <Logo/><div className="searchWrap"><SearchField/><div className="shortcuts">{shortcuts}</div></div>
   <div className="pmActions">
-   <Link aria-label="Porównanie" href="/porownanie"><Scale/>{compared.length>0&&<i>{compared.length}</i>}<span>Porównaj</span></Link>
+   <Link aria-label="Porównaj produkty" href="/porownanie"><Scale/>{compared.length>0&&<i aria-hidden>{compared.length}</i>}<span>Porównaj</span></Link>
    <Link aria-label="Moje konto" href="/konto"><UserRound/><span>Konto</span></Link>
-   <Link aria-label="Ulubione" href="/ulubione"><Heart/>{favorite.length>0&&<i>{favorite.length}</i>}<span>Ulubione</span></Link>
-   <button aria-label={'Koszyk, liczba sztuk '+count} onClick={open}><ShoppingCart/><i>{count}</i><span>Koszyk{count>0&&lines.every(l=>l.price!=null)&&<small>{money(lines.reduce((a,l)=>a+l.qty*l.price!,0))}</small>}</span></button>
+   <Link aria-label="Ulubione" href="/ulubione"><Heart/>{favorite.length>0&&<i aria-hidden>{favorite.length}</i>}<span>Ulubione</span></Link>
+   <button aria-label={'Koszyk '+amount+' '+count+' '+(count===1?'produkt':count%10>=2&&count%10<=4&&(count%100<12||count%100>14)?'produkty':'produktów')} onClick={open}>
+    <ShoppingCart/><span>Koszyk{amount&&<small> {amount}</small>}</span><i aria-hidden>{count}</i>
+   </button>
   </div>
  </div></header><div className="mobileLinks">{shortcuts}<Link href={catPath('Wyprzedaż')}>Wyprzedaż</Link></div>
  <nav ref={navRef} aria-label="Kategorie" className="pmNav" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))toggle('')}} onMouseLeave={()=>{if(!navRef.current?.matches(':focus-within'))toggle('')}} onClick={e=>{if((e.target as Element).closest('a'))toggle('')}}>

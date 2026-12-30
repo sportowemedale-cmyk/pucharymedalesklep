@@ -2,14 +2,14 @@
 
 import Link from 'next/link'
 import {usePathname} from 'next/navigation'
-import {createContext,useCallback,useContext,useEffect,useMemo,useRef,useState,type ReactNode} from 'react'
+import {createContext,useCallback,useContext,useEffect,useMemo,useId,useRef,useState,type ReactNode} from 'react'
 import {ChevronRight,Minus,Plus,Upload,X} from 'lucide-react'
 import type {Line, Product} from '../types'
 import {indexProducts,maxLines,maxQty} from '../lib/shopCommon'
 
 type Cart = {
   lines:Line[]; ready:boolean; opened:boolean; quote?:Line; setQuote:(line?:Line)=>void;
-  add:(lines:Line[])=>void; open:()=>void; close:()=>void
+  add:(lines:Line[])=>boolean; open:()=>void; close:()=>void
   replace:(lines:Line[])=>void; error:string
 }
 
@@ -42,14 +42,27 @@ export function ShopProvider({children}:{children:ReactNode}){
   },[])
   useEffect(()=>{setOpen(false)},[path])
   const replace=useCallback((next:Line[])=>{
-    if(next.length>maxLines){setError('Koszyk mieści maksymalnie '+maxLines+' pozycji. Usuń część produktów przed dodaniem następnych.');return}
+    if(next.length>maxLines){setError('Koszyk mieści maksymalnie '+maxLines+' pozycji. Usuń część produktów przed dodaniem następnych.');return false}
     setLines(next)
     try{
       localStorage.setItem(key,JSON.stringify(next));setError('')
     } catch {setError('Brak miejsca w pamięci przeglądarki. Zapisano zmiany tylko do odświeżenia strony. Usuń część logo lub pozycji.')}
+    return true
   },[])
   const value=useMemo<Cart>(()=>({lines,ready,error,opened,replace,quote,setQuote,open:()=>setOpen(true),close:()=>setOpen(false),
-    add:(more)=>{replace([...lines,...more]);setOpen(true)}
+    add:(more)=>{
+      const next=[...lines]
+      for(const line of more){
+        // Personalised awards and separate instructions must remain separate.
+        const index=line.note||line.personal?-1:next.findIndex(l=>l.id===line.id&&l.sku===line.sku&&
+          !l.personal&&!l.note&&l.price===line.price&&l.qty+line.qty<=maxQty)
+        if(index<0)next.push(line)
+        else next[index]={...line,qty:line.qty+next[index].qty}
+      }
+      const accepted=replace(next)
+      setOpen(true)
+      return accepted
+    }
   }),[lines,ready,error,opened,replace,quote])
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }
@@ -107,18 +120,53 @@ export function Dialog({title,children,close,drawer=false}:{title:string;childre
   },[])
   return <dialog className={'sh sh-dialog '+(drawer?'sh-drawer':'sh-zoom')} ref={ref} aria-label={title} onCancel={e=>{e.preventDefault();close()}}
     onClick={e=>{if(e.target===e.currentTarget)close()}}>
-    <div><div className="sh-between sh-dialogtop"><h2>{title}</h2><button className="sh-icon" onClick={close} aria-label="Zamknij"><X/></button></div>{children}</div>
+    <div><div className="sh-between sh-dialogtop"><h2>{title}</h2><button type="button" className="sh-icon" onClick={close} aria-label="Zamknij"><X/></button></div>{children}</div>
   </dialog>
 }
 
-export function Qty({qty,setQty,locked=false,min=1,step=1}:{min?:number;step?:number;qty:number;setQty:(v:number)=>void;locked?:boolean}){
-  const [typed,change]=useState(String(qty))
-  useEffect(()=>change(String(qty)),[qty])
+type QtyProps={
+  min?:number;step?:number;qty:number;setQty:(v:number)=>void;locked?:boolean
+  label?:string;pack?:boolean;allowZero?:boolean;max?:number
+}
+
+export function Qty({qty,setQty,locked=false,min=1,step=1,label,pack=false,allowZero=false,max=maxQty}:QtyProps){
+  const [draft,change]=useState<string>()
+  const [warning,warn]=useState('')
+  const id=useId()
+  const name=(pack?'opakowań':'sztuk')+(label?', '+label:'')
+  const lowest=allowZero?0:min
+  const down=qty<=min?lowest:qty-step
+  const up=qty===0?min:qty+step
+  const valid=(s:string)=>/^\d+$/.test(s)&&((allowZero&&Number(s)===0)||(Number(s)>=min&&Number(s)<=max&&Number(s)%step===0))
+  function update(n:number){
+    if(locked||n<lowest||n>max)return
+    change(undefined);warn('');setQty(n)
+  }
   return <div className="sh-qty">
-    <button type="button" disabled={locked||qty<=min} onClick={()=>setQty(Math.max(min,qty-step))} aria-label="Zmniejsz liczbę sztuk"><Minus size={16}/></button>
-    <input type="number" inputMode="numeric" min={min} step={step} max={maxQty} aria-label="Liczba sztuk" required value={typed} disabled={locked}
-      onChange={e=>{const s=e.target.value;change(s);if(e.target.validity.valid)setQty(Number(s))}} onBlur={()=>change(String(qty))}/>
-    <button type="button" disabled={locked||qty+step>maxQty} onClick={()=>setQty(qty+step)} aria-label="Zwiększ liczbę sztuk"><Plus size={16}/></button>
+    <button type="button" disabled={locked} aria-disabled={qty<=lowest} onClick={()=>{if(qty>lowest)update(down)}} aria-label={'Zmniejsz liczbę '+name}><Minus size={22} aria-hidden/></button>
+    <input type="text" inputMode="numeric" role="spinbutton" aria-valuenow={qty} aria-valuemin={lowest} aria-valuemax={max}
+      aria-label={'Liczba '+name} aria-describedby={warning?id:undefined} value={draft??String(qty)} disabled={locked}
+      onFocus={e=>e.target.select()} onKeyDown={e=>{
+        if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+          e.preventDefault();update(e.key==='ArrowUp'?up:down)
+        }else if(e.key==='Enter'||e.key==='Escape'){
+          e.preventDefault();e.currentTarget.blur()
+        }
+      }}
+      onChange={e=>{
+        const s=e.target.value
+        change(s);warn('')
+        if(valid(s))setQty(Number(s))
+        else if(!s&&allowZero)setQty(0)
+      }}
+      onBlur={()=>{
+        if(draft!==undefined&&!valid(draft)&&(draft||!allowZero)){
+          warn('Wpisz liczbę od '+lowest+' do '+max+(step>1?', co '+step:'')+'. Pozostawiono '+qty+'.')
+        }
+        change(undefined)
+      }}/>
+    <button type="button" disabled={locked} aria-disabled={up>max} onClick={()=>update(up)} aria-label={'Zwiększ liczbę '+name}><Plus size={22} aria-hidden/></button>
+    {warning&&<span className="sh-quantity-warning" id={id} role="alert">{warning}</span>}
   </div>
 }
 

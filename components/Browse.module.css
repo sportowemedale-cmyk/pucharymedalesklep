@@ -1,0 +1,220 @@
+/* Karty na stronie głównej, w katalogu i w ulubionych */
+.cards .card {
+ border-radius: 12px;
+ padding: 14px;
+}
+.cards .card > a {border-radius: 6px}
+.cards .card:focus-within {border-color: var(--gold-edge)}
+.cards .card h3 {
+ font-size: 17px;
+ line-height: 1.36;
+ font-weight: 730;
+ margin: 0 0 5px;
+}
+.cards .card :global(.cardPhoto) {margin: 0 0 12px; aspect-ratio: 1.15}
+.cards .card :global(.cardPhoto) img {inset: 5% 13% 5% 5%; width: 82%; height: 90%}
+.cards .card :global(.tag) {left: -5px; top: -4px; font-size: 12px}
+.cards .card :is(:global(.favorite), :global(.compareAction), :global(.peek)) {
+ top: 4px;
+ right: 4px;
+ width: 44px;
+ height: 44px;
+ opacity: 1;
+ color: #484951;
+ background: #fffe;
+}
+.cards .card :global(.compareAction) {top: 48px}
+.cards .card :global(.compareAction) button {width: 100%; height: 100%; justify-content: center}
+.cards .card :global(.compareAction) a {top: 100%; width: 145px}
+.cards .card :global(.peek) {top: 92px; display: grid}
+.cards .card button:is([aria-pressed=true], :hover, :focus-visible) {
+ color: var(--brand);
+ background: var(--gold-tint);
+ border-radius: 50%;
+}
+.details {font-size: 14px; color: #484951; font-weight: 550; line-height: 1.45}
+.meta {display: flex; align-items: center; flex-wrap: wrap; gap: 2px 10px; margin-top: 6px}
+.cards .card .meta :is(small, span) {margin: 0; font-size: 14px; font-weight: 580}
+.cards .card :global(.cardBuy) {padding-top: 14px}
+.cards .card .price, .quick .price {
+ font-size: 21px;
+ line-height: 1.25;
+ font-weight: 780;
+ letter-spacing: -.025em;
+ color: var(--ink);
+ display: flex;
+ flex-wrap: wrap;
+ gap: 2px 7px;
+ align-items: baseline;
+}
+.price > span {white-space: nowrap}
+.cards .card .price small, .quick .price small {
+ color: #55565e;
+ font-size: 14px;
+ font-weight: 530;
+ letter-spacing: normal;
+}
+.cards .card :global(.variantsLink) {
+ display: flex;
+ justify-content: center;
+ align-items: center;
+ gap: 6px;
+ min-height: 44px;
+ margin-top: 13px;
+ padding: 8px 6px;
+ border: 1px solid var(--gold-edge);
+ border-radius: 7px;
+ background: var(--gold-tint);
+ color: var(--deep);
+ font-size: 15px;
+ text-align: center;
+ line-height: 1.3;
+}
+.cards .card > a:is(:hover, :focus-visible) :global(.variantsLink) {
+ background: var(--gold-fill);
+ border-color: var(--gold-fill);
+ color: var(--gold-ink);
+}
+:global(.rows) .cards .card > a {min-height: 116px}
+:global(.rows) .cards .card :global(.cardBuy) {width: 29%; padding: 0; margin: 0}
+:global(.rows) .cards .card :global(.cardPhoto) {margin: 0}
+:global(.rows) .cards .card :global(.cardPhoto) img {inset: 4%; width: 92%; height: 92%}
+
+/* Podgląd wybranego wariantu */
+.preview {width: min(94%, 820px); overscroll-behavior: contain}
+.preview .quick {padding: 44px 32px 32px; font-size: 16px; gap: 5%}
+.quick > div {flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; overflow-wrap: anywhere}
+.quick > img {width: 40%; height: min(45vh, 360px)}
+.preview .quick > button {height: 44px; width: 44px; top: 5px; right: 5px}
+.quick h2 {font-size: clamp(22px, 2vw, 29px)}
+.quick small, .quickInfo :global(.cardStatus) {font-size: 15px}
+.quickInfo {display: grid; gap: 5px}
+.quickInfo :global(.cardStatus) {margin: 4px 0 0}
+.quick small {color: var(--muted)}
+.quick label {font-size: 15px; font-weight: 680}
+.preview .quick p {font-size: 15px; margin: 0}
+.quick :global(.pmBtn) {font-size: 16px; width: 100%; padding-inline: 8px}
+.preview .quick select, .listing select, .listing .range input {
+ background: white;
+ border: 1px solid #aaabb2;
+ border-radius: 7px;
+ font-size: 16px;
+ font-weight: 520;
+ min-width: 0;
+ width: 100%;
+ height: 46px;
+ padding: 6px 9px;
+ margin-top: 5px;
+}
+.preview .quick select:is(:hover, :focus), .listing :is(select, input):is(:hover, :focus) {border-color: var(--brand)}
+
+/* Katalog i filtry */
+.heading h1 small {font-size: 16px; color: var(--muted); margin-left: 4px; font-weight: 540; white-space: nowrap}
+.heading > span {font-size: 15px}
+.listing .side {padding: 18px}
+.listing label {font-size: 15px; font-weight: 650}
+.listing .side > label, .listing .range {display: block; margin-top: 14px}
+.listing .categories {margin: 0; display: grid; gap: 14px; border: 0; padding: 0}
+.listing .range {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px}
+.listing .range button {
+ grid-column: 1 / -1;
+ margin: 0;
+ height: 44px;
+ border-radius: 7px;
+ border-color: var(--gold-edge);
+ color: var(--deep);
+ background: var(--gold-tint);
+ font-size: 15px;
+ font-weight: 690;
+}
+.range input::placeholder {color: var(--muted); font-size: 14px}
+.listing .range button:hover {background: var(--gold-fill); color: var(--gold-ink)}
+.panelTitle {display: flex; gap: 8px; align-items: center; margin-bottom: 12px}
+.panelTitle h2 {font-size: 21px; margin-right: auto}
+.panelTitle button, .listing .tools .clear {
+ color: var(--brand);
+ font-size: 15px;
+ font-weight: 650;
+ min-height: 44px;
+ text-decoration: underline;
+ text-underline-offset: 3px;
+ background: transparent;
+}
+.panelTitle button[aria-label] {display: grid; place-items: center; color: var(--ink); width: 44px; border-radius: 50%; background: var(--paper)}
+.listing .tools {padding: 14px 18px}
+.tools .toolRow {gap: 12px}
+.toolRow label:last-child {max-width: 225px}
+.listing .toolRow button {height: 46px; min-width: 44px; margin: 0; font-size: 15px; border-radius: 7px}
+.toolRow :global(.viewSwitch) button span {display: inline}
+.listing .toolRow button:not([aria-pressed=true]):hover {background: var(--gold-tint); color: var(--deep)}
+.tools :global(.filterChips) {gap: 6px; margin-top: 10px}
+.tools :global(.filterChips) button {font-size: 15px; min-height: 44px; padding: 6px 12px; max-width: 100%; overflow-wrap: anywhere}
+.drawer {scroll-padding: 70px 0 85px}
+.drawer .side {padding-block: 0; min-height: 100dvh}
+.drawer .panelTitle, .showResults {position: sticky; z-index: 1; background: white}
+.drawer .panelTitle {top: 0; padding-block: 10px; border-bottom: 1px solid var(--line)}
+.drawer .showResults {bottom: 0; margin-top: 16px; padding-block: 12px max(12px, env(safe-area-inset-bottom))}
+.showResults button:global(.primary) {font-size: 16px; position: static; margin-top: 0}
+.listing .pages {gap: 8px; font-size: 16px}
+.pages a, .pageNumber {display: inline-flex; align-items: center; gap: 6px}
+.pages a {justify-content: center; min-width: 44px; min-height: 44px; border-radius: 7px; background: white}
+.pages a:hover {border-color: var(--brand)}
+.pageStatus {display: none}
+
+@media (min-width: 961px) and (max-width: 1230px) {
+ .listing .side {padding: 12px}
+ .tools .toolRow {gap: 8px}
+ .listing .tools {padding: 12px}
+ .listing .toolRow select {font-size: 15px}
+ .listing .toolRow button {padding-inline: 10px}
+ .toolRow label:last-child {max-width: 190px}
+}
+@media (max-width: 960px) {
+ .tools .toolRow label:not(:last-child) {display: none}
+ .tools .toolRow label:last-child {margin-left: auto; max-width: 260px}
+ .toolRow :global(.filtersBtn) {display: flex; align-items: center; padding-inline: 16px; gap: 8px}
+ .listing .toolRow :global(.viewSwitch) button {padding-inline: 10px}
+}
+@media (max-width: 760px) {
+ .heading {margin-bottom: 12px}
+ .heading > span {font-size: 14px}
+ .listing .tools {padding: 10px}
+ .tools .toolRow {gap: 8px; align-items: flex-end; flex-wrap: nowrap}
+ .cards .card {padding: 10px}
+ .cards .card h3 {font-size: 16px}
+ .cards .card :global(.cardPhoto) {aspect-ratio: 1; margin: 0 0 8px}
+ .cards .card :global(.cardPhoto) img {inset: 10% 18% 0 0; width: 82%; height: 90%}
+ .cards .card :global(.tag) {font-size: 11px; top: -6px; left: -6px}
+ .cards .card :global(.variantsLink) {gap: 2px; font-size: 14px; padding: 7px 3px}
+ .cards .card .price {font-size: 19px}
+ .cards .card .price small {font-size: 13px}
+ :global(.rows) .cards .card > a {padding-right: 38px; gap: 5px 10px; grid-template-columns: 31% minmax(0,1fr)}
+ :global(.rows) .cards .card :global(.cardBuy) {width: 100%}
+ :global(.rows) .cards .card :global(.cardPhoto) {aspect-ratio: .74}
+ .preview .quick {padding: 25px 20px; gap: 14px}
+ .quick > img {width: 65%; height: 24vh; max-height: 220px}
+ .quick > div {width: 100%; gap: 10px}
+ .listing .pages {gap: 10px}
+ .pages a[rel] span, .pageNumber {display: none}
+ .pageStatus {display: inline}
+}
+@media (max-width: 560px) {
+ .heading > span {width: 100%}
+ .listing .toolRow :global(.filtersBtn) {padding-inline: 10px; gap: 5px}
+ .listing .toolRow :global(.viewSwitch) button {padding-inline: 5px}
+ .tools .toolRow label:last-child {max-width: none}
+ .cards .card :global(.variantsLink) svg {display: none}
+ .tools .toolRow {display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center}
+ .tools .toolRow label:last-child {grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; width: 100%}
+ .tools .toolRow label:last-child select {margin-top: 0; flex: 1}
+ .meta {flex-direction: column; align-items: flex-start}
+}
+@media (max-width: 374px) {
+ .toolRow :global(.viewSwitch) button svg {display: none}
+ .listing .toolRow :global(.viewSwitch) button {padding-inline: 12px}
+ .meta {flex-direction: row; align-items: center}
+ :global(.shopResults) .cards.cards:not(:global(.rows .cards)), .cards.cards {grid-template-columns: minmax(0,1fr)}
+ .cards .card :global(.cardPhoto) {aspect-ratio: 1.35}
+ .cards .card :global(.cardPhoto) img {inset: 7% 13% 3% 5%}
+ .cards .card :global(.variantsLink) svg {display: inline}
+}

@@ -213,3 +213,18 @@
 .sh .ribbonGrid button{border:1px solid #e4e0da;background:white;border-radius:6px;display:grid;gap:4px;justify-items:center;align-content:center;padding:6px 2px;font-size:10px;font-weight:650}
 .sh .ribbonGrid button[aria-pressed=true],.sh .ribbonGrid button:hover{border-color:#99703c;background:#fdf8ed;box-shadow:inset 0 0 0 1px #ae8a55}
 .sh .ribbonGrid img{height:44px;width:50px;mix-blend-mode:multiply;object-fit:contain}
+
+/* The same quantity control is used on products, in the basket and in quotes. */
+.sh .sh-qty,.sh .sh-cartline .sh-qty {
+  display:grid;grid-template-columns: minmax(46px,1fr) minmax(54px,1.15fr) minmax(46px,1fr);
+  width:164px;max-width:100%;min-height:48px;align-items:stretch;
+  border:1px solid #878992;border-radius:9px;background:#fff;
+}
+.sh .sh-qty button {min-height:46px;width:auto;min-width:44px;color:#2a2a2f;border-radius:8px 0 0 8px}
+.sh .sh-qty button:nth-of-type(2){border-radius:0 8px 8px 0;background:#ffefc7;color:#583900}
+.sh .sh-qty button[aria-disabled=true]{background:#f5f5f5;color:#77797f;cursor:default}
+.sh .sh-qty button:enabled:not([aria-disabled=true]):is(:hover,:active){background:var(--gold-fill);color:var(--gold-ink)}
+.sh .sh-qty input[role=spinbutton]{width:100%;background:#fff;text-align:center;padding:0 1px;min-height:46px;font-size:1.125rem!important;font-weight:730;border:0;border-inline:1px solid #cbcbd0;border-radius:0;font-variant-numeric:tabular-nums}
+.sh .sh-qty :is(input,button):focus-visible{outline:3px solid #694500;outline-offset:-3px;z-index:1}
+.sh .sh-quantity-warning{grid-column:1/-1;font-size:.95rem;line-height:1.35;color:#932d0e;padding:6px;border-top:1px solid #ac6644}
+.sh .sh-dialogtop .sh-icon,.sh .sh-largepic>.sh-icon{width:46px;height:46px}

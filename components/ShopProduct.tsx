@@ -1,16 +1,19 @@
 'use client'
 
 import Link from 'next/link'
-import {useRouter} from 'next/navigation'
-import {useEffect,useRef,useState,type FormEvent} from 'react'
-import {AlignCenter,AlignLeft,AlignRight,ArrowRight,Check,ChevronLeft,ChevronRight,Clock3,FileSpreadsheet,Maximize2,PenLine,ShoppingBag} from 'lucide-react'
+import {useRouter,useSearchParams} from 'next/navigation'
+import {useEffect,useMemo,useRef,useState,type FormEvent} from 'react'
+import {AlignCenter,AlignLeft,AlignRight,Check,ChevronDown,ChevronLeft,ChevronRight,FileSpreadsheet,Maximize2,PenLine,ShoppingCart,Trophy,Undo2} from 'lucide-react'
 import type {Line,Personal,Product,Variant} from '../types'
 import {aligns,availability,fonts,maxName,maxNote,maxRows,maxText,methods,money,total,unitPrice,validQty} from '../lib/shopCommon'
 import {Crumbs,Dialog,Logo,Notice,Qty,productLink,useCart} from './ShopBase'
 import {Photo} from './Photo'
 import {Compare} from './Compare'
-import {inStock} from '../lib/common'
+import {inStock,stockLabel} from '../lib/common'
 import {Favorite} from './Favorite'
+
+import {canSelect,displayLabel,groupVariants,packSize,summaryLabel,variantName,type ChoiceGroup} from '../lib/variantChoices'
+import styles from './Purchase.module.css'
 
 const initial:Personal={method:methods[0],text:'',font:fonts[0],align:'center'}
 
@@ -34,6 +37,7 @@ function Gallery({product,variant}:{product:Product;variant:Variant}){
     <div className="sh-stage" {...touch}>
       <button type="button" className="sh-mainpic" aria-label="Powiększ zdjęcie" disabled={!images[selected]} onClick={()=>setZoom(true)}>
         {pic}
+        {more&&<span className={styles.pictureCount}>{selected+1} / {images.length}</span>}
         {images[selected]&&<span className="sh-icon"><Maximize2 size={20}/></span>}
       </button>
       {family&&<span className="familyCaption">Zdjęcie serii</span>}
@@ -53,7 +57,7 @@ function Gallery({product,variant}:{product:Product;variant:Variant}){
   </div>
 }
 
-function TextOptions({personal:p,patch,qty,resize}:{personal:Personal;patch:(v:Partial<Personal>)=>void;qty:number;resize:(qty:number,names?:string[])=>void}){
+function TextOptions({personal:p,patch,qty,resize,label,pack}:{label:string;pack?:boolean;personal:Personal;patch:(v:Partial<Personal>)=>void;qty:number;resize:(qty:number,names?:string[])=>void}){
   const [err,setErr]=useState(''), [active,focus]=useState(0)
   const nameIndex=Math.min(active,qty-1)
   const names=p.names
@@ -69,15 +73,16 @@ function TextOptions({personal:p,patch,qty,resize}:{personal:Personal;patch:(v:P
     }catch{setErr('Sprawdź plik CSV. Przyjmujemy od 1 do '+maxRows+' wierszy o długości do '+maxName+' znaków, bez nagłówka, w UTF-8.')}
   }
   return <section className="sh-editor sh-stack">
-    <label className="sh-field">Preferowany rodzaj personalizacji
-      <select value={p.method} onChange={e=>patch({method:e.target.value})}>{methods.map(m=><option key={m}>{m}</option>)}</select>
+    <label className="sh-field">
+      <span>{label} · {qty} {pack?'opak.':'szt.'}</span>
+      <textarea value={p.text} rows={2} maxLength={maxText} placeholder={names?'Tekst wspólny dla wszystkich sztuk':'Wpisz treść, np. I miejsce'} onChange={e=>patch({text:e.target.value})}/>
     </label>
-    <div className="sh-stack-xs">
-      <label className="sh-field">{names?'Wspólna treść':'Treść na nagrodzie'}
-        <textarea value={p.text} rows={3} maxLength={maxText} placeholder={'I miejsce\nTurniej o Puchar Miasta'} onChange={e=>patch({text:e.target.value})}/>
+    <details open={!!names||!!p.logo||p.font!==initial.font||p.align!==initial.align}>
+      <summary>Wygląd napisu, logo{!pack&&' i osobne napisy'}</summary>
+      <div className="sh-stack">
+      <label className="sh-field">Rodzaj personalizacji
+        <select value={p.method} onChange={e=>patch({method:e.target.value})}>{methods.map(m=><option key={m}>{m}</option>)}</select>
       </label>
-      <small>Pozostało {maxText-p.text.length} znaków w formularzu. Rozmiar napisu ustalimy po sprawdzeniu powierzchni.</small>
-    </div>
     <div className="sh-row sh-align">
       <label className="sh-field">Krój pisma<select value={p.font} onChange={e=>patch({font:e.target.value})}>{fonts.map(f=><option key={f}>{f}</option>)}</select></label>
       <div className="sh-field">Wyrównanie<div className="sh-toggle">
@@ -85,14 +90,14 @@ function TextOptions({personal:p,patch,qty,resize}:{personal:Personal;patch:(v:P
           aria-label={['Wyrównaj do lewej','Wyśrodkuj','Wyrównaj do prawej'][i]} onClick={()=>patch({align:aligns[i]})}><Icon size={18}/></button>)}
       </div></div>
     </div>
-    <div className="sh-stack-xs">
+    {(!pack||names)&&<div className="sh-stack-xs">
       {qty<=maxRows?<label className="sh-check">
         <input type="checkbox" checked={!!names} onChange={e=>patch({names:e.target.checked?Array.from({length:qty},()=>''):undefined})}/>
         Dodaj osobny napis dla każdej sztuki
       </label>:<small>Osobne napisy można dopisać do {maxRows} sztuk jednocześnie.</small>}
       {names&&<div className="sh-names">
         {names.map((s,i)=><label className="sh-row" key={i}><span>{i+1}.</span>
-          <input required placeholder="Miejsce lub nazwisko" maxLength={maxName} value={s} onFocus={()=>focus(i)}
+          <input aria-label={label+', napis na sztuce '+(i+1)} placeholder="Miejsce lub nazwisko" maxLength={maxName} value={s} onFocus={()=>focus(i)}
             onChange={e=>patch({names:names.map((v,j)=>i===j?e.target.value:v)})}/>
         </label>)}
       </div>}
@@ -101,7 +106,7 @@ function TextOptions({personal:p,patch,qty,resize}:{personal:Personal;patch:(v:P
       </label>
       <small>Jeden wiersz na sztukę, bez nagłówków. Import zastąpi napisy i ustawi liczbę sztuk.</small>
       {err&&<Notice role="alert">{err}</Notice>}
-    </div>
+    </div>}
     <Logo value={p.logo} onChange={logo=>patch({logo})}/>
     <div className="sh-stack-xs">
       <div className="sh-plate">
@@ -110,220 +115,347 @@ function TextOptions({personal:p,patch,qty,resize}:{personal:Personal;patch:(v:P
       </div>
       <small>Wizualizacja poglądowa{names?' · sztuka '+(nameIndex+1)+' z '+qty:''}. Ostateczną technikę i koszt potwierdza pracownia.</small>
     </div>
+    </div></details>
   </section>
 }
 
-function Options({product,variant,select,qty}:{product:Product;variant:Variant;qty:number;select:(v:Variant)=>void}){
-  const variants=product.variants
-  if(variants.length===1)return null
-  if(product.subcategory==='Wstążki')return <section className="sh-stack-xs">
-    <div className="sh-between"><strong>Wybierz wstążkę</strong><small>{variant.sku} · {variant.label}</small></div>
-    <div className="ribbonGrid">{variants.map(v=><button type="button" aria-label={v.sku} title={v.sku} aria-pressed={variant.sku===v.sku} key={v.sku} onClick={()=>select(v)}>
-      <Photo src={v.image} alt=""/><span>{v.specs['Wzór']}</span>
-    </button>)}</div>
-  </section>
-  return <div className="sh-stack-xs">
-    <div className="sh-between"><strong>Wybierz wariant</strong><small>{variants.length} {variants.length<5?'opcje':'opcji'}</small></div>
-    {variants.length>10?<select aria-label="Wybierz wariant" value={variant.sku} onChange={e=>{const v=variants.find(o=>o.sku===e.target.value);if(v)select(v)}}>
-      {variants.map(v=><option key={v.sku} value={v.sku}>{v.label}{v.label!==(v.symbol||v.sku)?' · '+(v.symbol||v.sku):''} · {money(unitPrice(v,qty))}</option>)}
-    </select>:<div className="sh-options">
-      {variants.map(v=><button type="button" key={v.sku} aria-pressed={v.sku===variant.sku} onClick={()=>select(v)}>
-        {v.label||v.sku}<small>{money(unitPrice(v,qty))}</small>
-      </button>)}
-    </div>}
+type Draft={qty:number;personal?:Personal;note?:string}
+type Picks=Record<string,Draft>
+type OptionProps={
+  product:Product;group:ChoiceGroup;v:Variant;draft?:Draft;active:boolean;single:boolean
+  show:(v:Variant)=>void;ask:(v:Variant)=>void;resize:(qty:number)=>void
+}
+
+function Option({product,group,v,draft,active,single,show,ask,resize}:OptionProps){
+  const qty=draft?.qty??0
+  const label=displayLabel(v,group)
+  const duplicate=group.items.some(o=>o!==v&&displayLabel(o,group)===label)
+  const details=duplicate?v.title:group.byColor?v.label.split(' · ').filter(s=>s!==v.specs.Kolor&&s.toLowerCase()!==group.name.toLowerCase()).join(' · '):''
+  const unit=unitPrice(v,qty)
+  const selectable=canSelect(v)
+  const tag=variantName(v)
+  return <div data-sku={v.sku} data-picked={qty>0} data-active={active} role="group" aria-label={tag}
+    className={styles.choice}>
+    {!single&&<button type="button" className={styles.picture} aria-label={'Pokaż zdjęcie i szczegóły, '+tag}
+      aria-pressed={active} onClick={()=>show(v)}>
+      <Photo src={v.image||product.cover} alt=""/>
+    </button>}
+    <div className={styles.caption}>
+      <strong>{label}</strong>
+      {details&&details!==label&&<span>{details}</span>}
+      {v.pack&&<b>Opakowanie · {v.specs.Opakowanie}</b>}
+      {v.sku!==label&&<span className={styles.code}>{v.sku}</span>}
+    </div>
+    <div className={styles.price}>
+      <b>{unit===null?'Do wyceny':money(unit)}</b>
+      {unit!==null&&<span> / {v.pack?'opak.':'szt.'}</span>}
+    </div>
+    {!inStock(v)&&<span className={styles.status}>{stockLabel(v)}</span>}
+    {v.minQty&&<span className={styles.status}>Minimum {v.minQty} szt.{v.qtyStep?' · co '+v.qtyStep+' szt.':''}</span>}
+    {selectable?<Qty label={tag} qty={qty} setQty={resize} min={v.minQty} step={v.qtyStep} pack={v.pack}
+      allowZero={!single} max={draft?.personal?.names?maxRows:undefined}/>:
+      <button type="button" className={styles.ask} onClick={()=>ask(v)}>Zapytaj o {v.price===null?'cenę':'dostępność'}</button>}
+    {qty>0&&!single&&<span className={styles.mark}><Check size={17} strokeWidth={3} aria-label="Wybrano"/></span>}
   </div>
 }
 
-function VariantList({product,variant,select,ask,counts,set}:{counts:Record<string,number>;set:(c:Record<string,number>)=>void;product:Product;variant:Variant;select:(v:Variant)=>void;ask:(v:Variant)=>void}){
- const cart=useCart()
- const rows=product.variants.filter(v=>counts[v.sku]>0).map(v=>({id:product.id,sku:v.sku,qty:counts[v.sku],price:unitPrice(v,counts[v.sku])}))
- const chosen=Object.keys(counts).length>0
- const selected=chosen?rows:variant.stock==='Brak'?[]:[{id:product.id,sku:variant.sku,qty:1,price:variant.price}]
- const amount=total(selected)
- const invalid=selected.some(l=>!validQty(product.variants.find(v=>v.sku===l.sku)!,l.qty))
- function add(){
-  if(!selected.length||invalid)return
-  cart.add(selected)
-  if(cart.lines.length+selected.length<=100)set({})
- }
- const actions=<><div><strong>{selected.length?money(amount):'Wpisz ilość'}</strong><small>{rows.length?'Wybrane pozycje · '+rows.length:selected.length?'1 × '+variant.sku:variant.stock==='Brak'?'Brak w magazynie':'Brak wybranych pozycji'}</small></div>
- <button type="button" className="sh-btn" disabled={!cart.ready||invalid||!selected.length} onClick={add}><ShoppingBag size={18}/>{rows.length>1?'Dodaj wybrane':'Dodaj do koszyka'}</button></>
- return <div className="bulkBox">
-  <p>Wpisz ilości przy kilku pozycjach lub wybierz jeden wariant, klikając zdjęcie.</p>
-  <div className="bulkHead"><span>Wariant i dostępność</span><span>Brutto / netto</span><span>Ilość</span></div>
-  {product.variants.map(v=><div key={v.sku} className={'bulkRow '+(v.sku===variant.sku?'isActive':'')}>
-   <button type="button" onClick={()=>select(v)} aria-pressed={variant.sku===v.sku}>
-    <Photo src={v.image} alt=""/><span><b>{v.sku}</b>{v.label!==v.sku&&<span>{v.label}</span>}
-    {v.title&&v.title!==product.name&&!v.label.includes('przykrywką')&&!v.title.match(/^(Puchar|Medal) (metalowy |plastikowy )?(złoty|srebrny|brązowy)( \d+ mm)?$/i)&&<small>{v.title}</small>}
-    <small className={inStock(v)?'green':''}>{v.availability}</small></span>
-   </button>
-   <div><b>{money(v.price)}</b>{v.net!=null&&<small>{money(v.net)}</small>}{v.pack&&<small>opak. {v.specs.Opakowanie}</small>}</div>
-   {v.stock==='Brak'?<button className="bulkAsk" type="button" onClick={()=>ask(v)}>Zapytaj</button>:
-   <input type="number" min={0} step={v.qtyStep||1} max={9999} inputMode="numeric" placeholder={v.sku===variant.sku&&!chosen&&v.stock!=='Brak'?'1':'0'} aria-label={'Ilość '+v.sku} value={counts[v.sku]||''} onFocus={()=>select(v)} onChange={e=>set({...counts,[v.sku]:Math.max(0,Number(e.target.value))})}/>}
-  </div>)}
-  <div className="bulkTotal">{actions}</div>
-  <div className="sh-stick">{actions}</div>
-  {invalid&&<Notice>Wpisz pełną liczbę jednostek od 1 do 9999.</Notice>}
-  {chosen&&<button type="button" className="sh-link" onClick={()=>set({})}>Wyczyść ilości</button>}
- </div>
+function Workshop({product,variant:v,ask}:{product:Product;variant:Variant;ask:(v:Variant)=>void}){
+  const specs=Object.entries(v.specs).filter(([k])=>k!=='Wariant')
+  return <div className={'sh-info '+styles.info}>
+    <div>
+      <h2>O produkcie</h2>
+      <p>{product.description||[product.name,v.label,v.symbol||v.sku].filter((s,i,all)=>s&&all.indexOf(s)===i).join(' · ')}</p>
+      {(product.serviceId||v.caseId||product.category==='Medale')&&<div className="matchLinks">
+        {product.serviceId&&<Link href={'/produkt/'+product.serviceId}><PenLine size={17}/>Wersje z personalizacją<ChevronRight size={16}/></Link>}
+        {v.caseId&&<Link href={productLink({id:v.caseId,sku:v.specs['Pasuje do etui']})}>Pasujące etui {v.specs['Pasuje do etui']}<ChevronRight size={16}/></Link>}
+        {product.category==='Medale'&&<><Link href="/katalog?kategoria=Wst%C4%85%C5%BCki">Wstążki do medali</Link><Link href="/katalog?kategoria=Medale&rodzaj=Etui+na+medale">Etui na medale</Link></>}
+      </div>}
+      <div className="sh-links">
+        <Link href="/personalizacja">Personalizacja</Link><Link href="/dostawa-i-platnosci">Dostawa i płatności</Link><Link href="/zwroty">Zwroty</Link>
+      </div>
+      <button type="button" className="sh-btn sh-alt" onClick={()=>ask(v)}>Zapytaj o produkt · {v.sku}</button>
+      {v.availability==='Cena telefoniczna'&&<a href="tel:+48667281723" className="stsSource">Zadzwoń po cenę · 667 281 723</a>}
+      <p>Sklep działa w trybie testowym. Wpisuj wyłącznie dane testowe.</p>
+    </div>
+    <div><h2>Szczegóły wariantu {v.sku}</h2>
+      <dl>
+        {v.title&&<div><dt>Wariant</dt><dd>{v.title}</dd></div>}
+        {specs.map(([k,val])=><div key={k}><dt>{k}</dt><dd>{val}</dd></div>)}
+        {v.net!=null&&<div><dt>Cena netto</dt><dd>{money(v.net)} / {v.pack?'opak.':'szt.'}</dd></div>}
+        {v.pack&&v.pieceGross!=null&&<div><dt>Cena za sztukę</dt><dd>ok. {money(v.pieceGross)} brutto</dd></div>}
+        <div><dt>Dostępność{v.stockAt?' ('+new Date(v.stockAt).toLocaleDateString('pl-PL',{timeZone:'Europe/Warsaw'})+')':''}</dt><dd>{availability(v)}</dd></div>
+        {v.ean&&<div><dt>EAN</dt><dd>{v.ean}</dd></div>}
+      </dl>
+    </div>
+  </div>
+}
+
+function defaultPersonal(v:Variant):Personal{
+  return {...initial,method:/nadruk|luxorjet/i.test(v.label)?'Nadruk':initial.method}
 }
 
 function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?:number}){
   const cart=useCart()
   const router=useRouter()
-  const multi=editing===undefined&&product.variants.length>1
-  const [bulk,showBulk]=useState(multi)
-  const [counts,setCounts]=useState<Record<string,number>>({})
-  const canCustomize=!['Wstążki','Akcesoria'].includes(product.category)
-
-  function ask(v:Variant){
-    cart.setQuote({id:product.id,sku:v.sku,qty:1,price:v.price})
-    router.push('/wycena?sku='+encodeURIComponent(v.sku))
-  }
-  const original=editing===undefined?undefined:cart.lines[editing]
-  const [variant,setVariant]=useState(product.variants.find(v=>v.sku===sku)??product.variants[0])
-  const [qty,setQty]=useState(original?.qty??variant.minQty??1), [note,setNote]=useState(original?.note??'')
+  const edit=editing!==undefined
+  const single=edit||product.variants.length===1
+  const original=edit?cart.lines[editing]:undefined
+  const groups=useMemo(()=>groupVariants(product,sku),[product,sku])
+  const [activeSku,setVariant]=useState(sku)
+  const variant=product.variants.find(v=>v.sku===activeSku)??groups[0].items[0]
+  const group=groups.find(g=>g.items.includes(variant))!
+  const [picks,setPicks]=useState<Picks>(()=>single?{[variant.sku]:{qty:canSelect(variant)?original?.qty??variant.minQty??1:0,personal:original?.personal,note:original?.note}}:{})
   const [expanded,toggle]=useState(!!original?.personal)
-  const [personal,setPersonal]=useState<Personal>(original?.personal??initial)
+  const [review,toggleReview]=useState(false)
   const [error,setError]=useState('')
   const errorRef=useRef<HTMLDivElement>(null)
-  useEffect(()=>{if(error)errorRef.current?.scrollIntoView({block:'center'})},[error])
-  const form=useRef<HTMLFormElement>(null)
-  const patch=(v:Partial<Personal>)=>setPersonal(old=>({...old,...v}))
-  function resize(value:number,names?:string[]){
-    if(!validQty(variant,value))return setError('Sprawdź minimalną liczbę sztuk i wielkość opakowania.')
-    if(expanded&&personal.names&&value>maxRows){setError('Przy osobnych napisach można dodać do '+maxRows+' sztuk jednocześnie.');return}
-    const nextNames=names??(value<=maxRows&&personal.names?Array.from({length:value},(_,i)=>personal.names?.[i]??''):undefined)
-    setQty(value);patch({names:nextNames});setError('')
+  const editor=useRef<HTMLDivElement>(null)
+  const options=useRef<HTMLHeadingElement>(null)
+  const cards=useRef<HTMLDivElement>(null)
+  const summary=useRef<HTMLDivElement>(null)
+  const [zoom,setZoom]=useState(false)
+  const variants=single?[variant]:group.items
+  const selected=groups.flatMap(g=>g.items).filter(v=>picks[v.sku]?.qty>0&&canSelect(v))
+  const canCustomize=!['Wstążki','Akcesoria'].includes(product.category)||!!original?.personal
+  const personalize=canCustomize&&expanded
+  const podium=single?[]:group.podium
+  const podiumSelected=podium.length===3&&podium.every(v=>picks[v.sku]?.qty>0)
+  const podiumPartial=podium.some(v=>picks[v.sku]?.qty>0)
+  const podiumQty=(v:Variant)=>Math.max(1,picks[v.sku]?.qty||0)
+  const podiumLabels=podium.map(v=>displayLabel(v,group))
+  const podiumDetails=podium.every(v=>podiumQty(v)===1)?'Po 1 szt. · '+podiumLabels.join(', '):
+    podium.map((v,i)=>podiumQty(v)+' × '+podiumLabels[i]).join(', ')
+  const chosenPodium=selected.length===3&&selected.every(v=>picks[v.sku].qty===1&&!v.pack)&&
+    groups.some(g=>g.podium.length===3&&selected.every(v=>g.items.includes(v)))?selected:undefined
+  const label=(v:Variant)=>summaryLabel(v,groups)
+  function lineFor(v:Variant):Line{
+    const draft=picks[v.sku]
+    const qty=draft?.qty||v.minQty||1
+    const p=draft?.personal
+    const note=draft?.note?.trim()||undefined
+    const personal=personalize&&p&&(p.text.trim()||p.names?.length||note||p.logo)?p:undefined
+    return {id:product.id,sku:v.sku,qty,price:unitPrice(v,qty),personal,note}
   }
-  function select(v:Variant){
-    const minimum=v.minQty??1
-    const next=validQty(v,qty)&&qty!==(variant.minQty??1)?qty:minimum
-    if(next!==qty){
-      setQty(next)
-      if(personal.names)patch({names:Array.from({length:next},(_,i)=>personal.names?.[i]??'')})
-    }
-    setVariant(v)
+  const lines=selected.map(lineFor)
+  const amount=total(lines)
+  const pieces=selected.reduce((sum,v)=>sum+packSize(v)*picks[v.sku].qty,0)
+  const extra=lines.some(l=>l.personal)
+  const countText=pieces+' szt.'
+  const sameGroup=selected.every(v=>group.items.includes(v))
+  const concise=sameGroup&&(group.byHeight||group.byColor)&&!group.items[0].pack
+  const summaryText=selected.map(v=>picks[v.sku].qty+' × '+(concise?displayLabel(v,group):label(v))).join('  ·  ')
+  const heading=single?'Wybierz liczbę '+(variant.pack?'opakowań':'sztuk'):
+    group.byColor?'Wybierz kolor i liczbę sztuk':group.byHeight?'Wybierz wysokość i liczbę '+(variant.pack?'opakowań':'sztuk'):'Wybierz wariant i ilość'
+
+  useEffect(()=>{
+    if(error){errorRef.current?.focus();errorRef.current?.scrollIntoView({block:'center'})}
+  },[error])
+
+  function show(v:Variant){
     setError('')
-    // Keep an edit anchored to the original cart row until it is saved.
-    if(editing===undefined)window.history.replaceState(null,'',productLink({id:product.id,sku:v.sku}))
+    if(variant.sku===v.sku)return
+    if(edit){
+      const prev=picks[variant.sku]
+      const qty=prev&&validQty(v,prev.qty)?prev.qty:v.minQty??1
+      setPicks({[v.sku]:{...prev,qty:canSelect(v)?qty:0}})
+    }else window.history.replaceState(null,'',productLink({id:product.id,sku:v.sku}))
+    setVariant(v.sku)
   }
-  function submit(e:FormEvent,quote=false){
+
+  function ask(v:Variant){
+    cart.setQuote(lineFor(v))
+    router.push('/wycena?sku='+encodeURIComponent(v.sku))
+  }
+
+  function patch(v:Variant,changes:Partial<Personal>){
+    setPicks(old=>({...old,[v.sku]:{...old[v.sku],personal:{...(old[v.sku]?.personal??defaultPersonal(v)),...changes}}}))
+    setError('')
+  }
+
+  // Leave the selected controls above the sticky total when it first appears.
+  function revealChoices(items:Variant[]){
+    requestAnimationFrame(()=>{
+      if(!cards.current||!summary.current||getComputedStyle(summary.current).position!=='sticky')return
+      const rows=Array.from(cards.current.children).filter(el=>items.some(v=>v.sku===el.getAttribute('data-sku')))
+      if(!rows.length)return
+      const bottom=summary.current.getBoundingClientRect().top-12
+      const first=rows[0].getBoundingClientRect()
+      const last=rows[rows.length-1].getBoundingClientRect()
+      const space=first.top-(document.querySelector('header')?.getBoundingClientRect().height||0)-16
+      const delta=Math.min(last.bottom-bottom,space)
+      if(delta>0)window.scrollBy({top:delta,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+    })
+  }
+  function resize(v:Variant,qty:number,names?:string[]){
+    if(qty!==0&&!validQty(v,qty))return setError('Sprawdź minimalną liczbę sztuk i wielkość opakowania.')
+    const p=picks[v.sku]?.personal
+    if((names||p?.names)&&qty>maxRows)return setError('Przy osobnych napisach można dodać do '+maxRows+' sztuk.')
+    const nextNames=names??(p?.names&&qty?Array.from({length:qty},(_,i)=>p.names?.[i]??''):p?.names)
+    show(v)
+    if(qty&&!names&&!selected.length)revealChoices([v])
+    setPicks(old=>({...old,[v.sku]:{...old[v.sku],qty,personal:p||names?{...(p??defaultPersonal(v)),names:nextNames}:undefined}}))
+  }
+
+  function choosePodium(){
+    const next={...picks}
+    for(const v of podium){
+      const prev=next[v.sku]
+      next[v.sku]={...prev,qty:podiumSelected?0:Math.max(prev?.qty||0,1)}
+    }
+    setPicks(next)
+    show(podium[0])
+    if(!podiumSelected)revealChoices(podium)
+  }
+
+  function jumpTo(v:Variant){
+    toggleReview(false)
+    show(v)
+    requestAnimationFrame(()=>{
+      const index=(single?[v]:groups.find(g=>g.items.includes(v))!.items).indexOf(v)
+      const input=cards.current?.children[index]?.querySelector('input')
+      input?.focus({preventScroll:true});input?.scrollIntoView({block:'center'})
+    })
+  }
+  function openEditor(){
+    toggleReview(false)
+    toggle(true)
+    requestAnimationFrame(()=>{
+      editor.current?.focus({preventScroll:true});editor.current?.scrollIntoView({block:'start'})
+    })
+  }
+  function submit(e:FormEvent){
     e.preventDefault()
-    if(!quote&&(bulk||variant.stock==='Brak'))return
-    if(!form.current?.reportValidity())return
-    if(expanded){
-      if(personal.method==='Własne logo'&&!personal.logo&&!note.trim())return setError('Dodaj logo lub opisz je w uwagach.')
-      if(personal.names?.some(s=>!s.trim()))return setError('Uzupełnij wszystkie osobne napisy.')
-      if(!personal.names?.length&&!personal.text.trim()&&!personal.logo&&!note.trim())return setError('Wpisz treść, dodaj logo lub opisz pomysł w uwagach.')
+    if(!lines.length||!cart.ready)return
+    for(const [i,l] of lines.entries()){
+      const p=l.personal
+      if(p?.names&&(p.names.length!==l.qty||p.names.some(s=>!s.trim())))return setError('Uzupełnij osobne napisy dla '+label(selected[i])+'.')
+      if(personalize&&picks[l.sku].personal?.method==='Własne logo'&&!p?.logo&&!l.note)return setError('Dodaj logo lub opisz je w uwagach dla '+label(selected[i])+'.')
     }
-    const line:Line={id:product.id,sku:variant.sku,qty,price:unitPrice(variant,qty),personal:expanded?personal:undefined,note:note.trim()||undefined}
     setError('')
-    if(quote){
-      cart.setQuote(line)
-      router.push('/wycena?sku='+encodeURIComponent(line.sku))
-    }else if(editing!==undefined){
+    if(edit){
       if(original?.id!==product.id||original?.sku!==sku)return setError('Zawartość koszyka uległa zmianie. Otwórz ponownie koszyk.')
-      cart.replace(cart.lines.map((l,i)=>i===editing?line:l))
+      cart.replace(cart.lines.map((l,i)=>i===editing?lines[0]:l))
       router.push('/koszyk')
-    }else cart.add([line])
+    }else if(cart.add(lines)){
+      setPicks(single?{[variant.sku]:{qty:variant.minQty??1}}:{})
+      toggle(false);toggleReview(false)
+    }
   }
-  const action=editing===undefined?'Dodaj do koszyka':'Zapisz zmiany'
-  const unit=unitPrice(variant,qty)
-  const price=unit===null?null:unit*qty
-  const specs=Object.entries(variant.specs)
+
+  const model=product.id.replace(/-z-usluga$/,'').toUpperCase()
+  const name=groups.some(g=>g.name.startsWith('Standard'))?'Medal z nadrukiem UV':
+    groups.some(g=>g.name==='Bez przykrywki')?product.name.replace(/ z przykrywką/i,''):product.name
+  const allUnavailable=product.variants.every(v=>!canSelect(v))
   return <>
-    <div className="sh-product">
-      <div className="visualPanel"><Gallery key={variant.sku} product={product} variant={variant}/>
-      <div className="sh-between"><small>{variant.sku}{variant.sku!==variant.label&&' · '+variant.label}</small><Compare sku={variant.sku} full/></div></div>
-      <form className="sh-stack sh-detail" noValidate={bulk} ref={form} onSubmit={submit}>
-        <div className="sh-stack-xs">
-          <div className="sh-kicker">{product.category} {product.subcategory&&product.subcategory!==product.category?' / '+product.subcategory:''}</div>
-          <h1>{product.variants.length>1&&variant.title?variant.title:product.name}</h1>
-          <small>Symbol {variant.sku} {variant.ean&&' · EAN '+variant.ean}</small>
-
+    <form data-ready={cart.ready} className={styles.purchase} onSubmit={submit}>
+      <div className={styles.head}>
+        <div className={styles.model}>{edit?'Edytujesz produkt':'Model '+model}</div>
+        <h1>{name}</h1>
+        <div className={styles.mobileTools}><Favorite id={product.id}/><Compare sku={variant.sku} full/></div>
+      </div>
+      <div className={styles.visual}>
+        <Gallery key={variant.sku} product={product} variant={variant}/>
+        <div className={styles.legend}>
+          <div><strong>{variant.label}</strong><span>{variant.sku} · {stockLabel(variant)}</span></div>
+          <Compare sku={variant.sku} full/>
         </div>
-        {(product.serviceId||variant.caseId)&&<div className="matchLinks">
-          {product.serviceId&&<Link href={'/produkt/'+product.serviceId}><PenLine size={16}/>Warianty z usługą<ChevronRight size={16}/></Link>}
-          {variant.caseId&&<Link href={productLink({id:variant.caseId,sku:variant.specs['Pasuje do etui']})}>Pasujące etui {variant.specs['Pasuje do etui']}<ChevronRight size={16}/></Link>}
+      </div>
+      <div className={styles.order} aria-busy={!cart.ready} inert={!cart.ready}>
+        {!cart.ready&&<p className={styles.loading}>Wczytujemy opcje zakupu…</p>}
+        {edit&&product.variants.length>1&&<label className="sh-field">Wariant w koszyku
+          <select value={variant.sku} onChange={e=>show(product.variants.find(v=>v.sku===e.target.value)!)}>
+            {product.variants.map(v=><option key={v.sku} value={v.sku} disabled={!canSelect(v)}>{variantName(v)} · {money(v.price)}{!canSelect(v)?' · niedostępny':''}</option>)}
+          </select>
+        </label>}
+        {groups.length>1&&!edit&&<div className={styles.groups} role="group" aria-label="Wersja produktu">
+          {groups.map(g=>{
+            const n=g.items.reduce((a,v)=>a+(picks[v.sku]?.qty||0),0)
+            return <button type="button" key={g.name} aria-pressed={g===group} onClick={()=>show(g.items.find(v=>picks[v.sku]?.qty>0)??g.items[0])}>
+              {g===group&&<Check size={18} aria-hidden/>}{g.name}{n>0&&<span aria-label={'wybrano '+n}>{n}</span>}
+            </button>
+          })}
         </div>}
-        {multi&&canCustomize&&<div className="orderMode"><button type="button" aria-pressed={bulk} onClick={()=>showBulk(true)}>Warianty ({product.variants.length})</button><button type="button" aria-pressed={!bulk} onClick={()=>{if(bulk&&counts[variant.sku])resize(counts[variant.sku]);showBulk(false);toggle(true)}}><PenLine size={16}/> Personalizacja</button></div>}
-        <small>{variant.stockAt?'Stan magazynowy z '+new Date(variant.stockAt).toLocaleDateString('pl-PL',{timeZone:'Europe/Warsaw'}):'Dostępność potwierdzimy po zapytaniu'}</small>
-        {bulk?<VariantList product={product} variant={variant} select={select} ask={ask} counts={counts} set={setCounts}/>:<>
-        <div className="sh-cost sh-stack-xs">
-          {variant.price!==null?<div className="sh-price">{money(unit)} <small>{variant.pack?'brutto / opak. '+variant.specs.Opakowanie:'brutto / szt.'}</small></div>:
-            <button type="button" className="sh-price sh-link" onClick={e=>submit(e,true)}>Zapytaj o cenę <ArrowRight size={20}/></button>}
-          {variant.net!=null&&variant.price!=null&&<small>{money(variant.net)} netto / {variant.pack?'opak.':'szt.'}{variant.vat?' · VAT '+variant.vat+'%':''}</small>}
-          {variant.pack&&variant.pieceGross!=null&&<small>W przeliczeniu na sztukę ok. {money(variant.pieceGross)} brutto</small>}
-          <span className="sh-row"><Clock3 size={15}/>{availability(variant)}</span>
-          {variant.availability==='Cena telefoniczna'&&<a href="tel:+48667281723" className="stsSource">Zadzwoń po cenę · 667 281 723</a>}
+        {lines.length>0&&<a className={styles.skip} href="#zakup">Przejdź do podsumowania</a>}
+        <div className={styles.heading}>
+          <h2 ref={options} tabIndex={-1}>{allUnavailable?'Dostępność produktu':heading}</h2>
+          <span>Ceny brutto</span>
         </div>
-        {variant.tiers&&<div className="stsTiers">{variant.tiers.map(([from],i,all)=><button type="button" key={from} aria-pressed={qty>=from&&qty<(all[i+1]?.[0]??Infinity)} onClick={()=>resize(from)}><span>{from}{all[i+1]?'–'+(all[i+1][0]-1):'+'} szt.</span><strong>{money(unitPrice(variant,from))}</strong></button>)}</div>}
-        <Options product={product} variant={variant} select={select} qty={qty}/>
-        {variant.minQty&&<small className="stsMin">{variant.qtyStep?'Opakowanie zawiera '+variant.qtyStep+' arkuszy.':'Minimalne zamówienie tego wariantu wynosi '+variant.minQty+' szt.'}</small>}
-        {product.description&&(variant.minQty||variant.tiers)&&<small>{product.description}</small>}
-        {(canCustomize||original?.personal)&&<div className="sh-conf">
-          <button type="button" className="sh-between sh-personalize" aria-expanded={expanded} onClick={()=>{toggle(!expanded);setError('')}}>
-            <span className="sh-row"><PenLine size={19}/>Personalizacja</span>
-            <span className={'sh-switch '+(expanded?'sh-on':'')}><span/></span>
-          </button>
-          {expanded&&<TextOptions personal={personal} patch={patch} qty={qty} resize={resize}/>}
-        </div>}
-        <details open={!!original?.note} className="sh-addnote">
-          <summary>Uwagi dla pracowni</summary>
-          <textarea aria-label="Uwagi dla pracowni" rows={3} maxLength={maxNote} value={note} onChange={e=>setNote(e.target.value)} placeholder="Opisz wydarzenie, dodatki lub termin."/>
-        </details>
-        {(qty>1||expanded)&&<div className="sh-stack-xs">
-          <div className="sh-between"><span>Produkty ({qty} {variant.pack?'opak.':'szt.'})</span><strong>{price==null?'Do wyceny':money(price)}</strong></div>
-          {expanded&&<div className="sh-between"><span>Personalizacja</span><strong>Do wyceny</strong></div>}
-        </div>}
-        {error&&<div ref={errorRef}><Notice role="alert">{error}</Notice></div>}
-        <div className="sh-buy">
-          <Qty qty={qty} setQty={resize} min={variant.minQty} step={variant.qtyStep}/>
-          <button type="submit" className="sh-btn" disabled={!cart.ready||variant.stock==='Brak'}>{editing===undefined?<ShoppingBag size={18}/>:<Check size={18}/>}{action}</button>
+        {podium.length>0&&<button type="button" className={styles.podium} onClick={choosePodium} aria-pressed={podiumSelected}>
+          {podiumSelected?<Undo2 aria-hidden/>:<Trophy aria-hidden/>}
+          <span><strong>{podiumSelected?'Wyczyść wybór podium':podiumPartial?'Uzupełnij zestaw na podium':'Wybierz zestaw na podium'}</strong>
+          <span>{podiumDetails}</span></span>
+          <b>{money(total(podium.map(v=>({qty:podiumQty(v),price:unitPrice(v,podiumQty(v))}))))}</b>
+        </button>}
+        <div ref={cards} className={styles.choices} data-single={single}>
+          {variants.map(v=><Option key={v.sku} product={product} group={group} v={v} active={variant===v}
+            single={single} show={v=>{show(v);if(window.matchMedia('(max-width: 760px)').matches)setZoom(true)}}
+            ask={ask} draft={picks[v.sku]} resize={qty=>resize(v,qty)}/>)}
         </div>
-
-        <div className="sh-stick">
-          <strong>{price===null?'Do wyceny':money(price)}</strong>
-          <button type="submit" className="sh-btn" disabled={!cart.ready||variant.stock==='Brak'}>{action}</button>
-        </div>
+        {zoom&&<Dialog close={()=>setZoom(false)} title={variantName(variant)}><div className="sh-largepic"><Photo src={variant.image||product.cover} alt={product.name}/></div></Dialog>}
+        {variant.tiers&&<div className="stsTiers">{variant.tiers.map(([from],i,all)=><button type="button" key={from} onClick={()=>resize(variant,from)}><span>{from}{all[i+1]?'–'+(all[i+1][0]-1):'+'} szt.</span><strong>{money(unitPrice(variant,from))}</strong></button>)}</div>}
+        {selected.length>0&&<>
+          {personalize&&<div className={styles.editor} ref={editor} tabIndex={-1}>
+            <div className="sh-between"><h2>Napisy na nagrodach</h2>
+              <button type="button" className="sh-link" onClick={()=>{toggle(false);setError('');options.current?.focus()}}>Bez napisów</button>
+            </div>
+            <p>Wypełnij tylko wybrane pola. Koszt personalizacji potwierdzimy osobno.</p>
+            {chosenPodium&&chosenPodium.every(v=>!picks[v.sku].personal?.text)&&
+              <button type="button" className="sh-btn sh-alt" onClick={()=>chosenPodium.forEach((v,i)=>patch(v,{text:['I miejsce','II miejsce','III miejsce'][i]}))}>Wstaw miejsca I, II i III</button>}
+            {selected.map(v=><TextOptions key={v.sku} label={label(v)} qty={picks[v.sku].qty} pack={v.pack}
+              personal={picks[v.sku].personal??defaultPersonal(v)} patch={x=>patch(v,x)} resize={(q,n)=>resize(v,q,n)}/>)}
+          </div>}
+          <details className={styles.notes} open={!!original?.note}>
+            <summary>Uwagi dla pracowni <span>(opcjonalnie)</span></summary>
+            {selected.map(v=><label key={v.sku} className="sh-field">{label(v)}
+              <textarea rows={2} maxLength={maxNote} value={picks[v.sku].note??''} placeholder="Opisz wydarzenie, dodatki lub termin."
+                onChange={e=>{const note=e.target.value;setPicks(old=>({...old,[v.sku]:{...old[v.sku],note}}))}}/>
+            </label>)}
+          </details>
         </>}
-        <button type="button" className="sh-btn sh-alt" onClick={e=>bulk?ask(variant):submit(e,true)}>Zapytaj o produkt · {variant.sku}</button>
-        <small>Wersja testowa. Koszyk pozwala przygotować zestawienie bez zobowiązania do zakupu. Używaj wyłącznie danych testowych.</small>
-      </form>
-    </div>
-    <div className="sh-info">
-      <div>
-        <h2>O produkcie</h2>
-        <p>{product.description||[product.name,variant.label,variant.symbol||variant.sku].filter((s,i,all)=>s&&all.indexOf(s)===i).join(' · ')}</p>
-        {product.category==='Medale'&&<div className="sh-links"><Link href="/katalog?kategoria=Wst%C4%85%C5%BCki">Wstążki do medali</Link><Link href="/katalog?kategoria=Medale&rodzaj=Etui+na+medale">Etui na medale</Link></div>}
-        <p>W zapytaniu podaj liczbę sztuk i termin wydarzenia. Pracownia potwierdzi dostępność wariantu oraz dobierze technikę zdobienia.</p>
-        <div className="sh-links">
-          <Link href="/personalizacja">Personalizacja</Link><Link href="/dostawa-i-platnosci">Dostawa i płatności</Link><Link href="/zwroty">Zwroty</Link>
+        {error&&<div ref={errorRef} tabIndex={-1}><Notice role="alert">{error}</Notice></div>}
+      </div>
+      {!allUnavailable&&<div ref={summary} id="zakup" tabIndex={-1} className={styles.summary} data-empty={!lines.length}>
+        <div className={styles.total} role="status" aria-live="polite" aria-atomic="true">
+          <span>{lines.length?'Razem · '+countText:'Wybierz ilość przyciskiem +'}</span>
+          <strong>{money(amount??0)}</strong>
+          <span className={styles.sr}>{summaryText}</span>
         </div>
-      </div>
-      <div><h2>Specyfikacja</h2>
-        <dl>{[['Symbol',variant.symbol||variant.sku],...specs].map(([k,v],i)=><div key={i}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-      </div>
-    </div>
+        {lines.length>0&&<button aria-expanded={review} type="button" className={styles.review} onClick={()=>toggleReview(!review)}>
+          <span>{summaryText}</span><ChevronDown size={18} aria-hidden/><span className={styles.sr}>Pokaż wybrane produkty</span>
+        </button>}
+        {review&&lines.length>0&&<div className={styles.breakdown}>
+          {selected.map((v,i)=><button type="button" key={v.sku} onClick={()=>jumpTo(v)}>
+            <span>{lines[i].qty} × {label(v)}</span>
+            <b>{money(lines[i].price!*lines[i].qty)}</b><PenLine size={17} aria-label="Zmień ilość"/>
+          </button>)}
+        </div>}
+        <div className={styles.actions}>
+          {lines.length>0&&canCustomize&&<button className={'sh-personalize '+styles.write} type="button" aria-expanded={personalize} onClick={openEditor}>
+            <PenLine size={18} aria-hidden/>{personalize?'Edytuj napisy':'Dodaj napis'}
+          </button>}
+          <button type="submit" className="sh-btn" disabled={!cart.ready||!lines.length}>
+            {edit?<Check size={21} aria-hidden/>:<ShoppingCart size={21} aria-hidden/>}{edit?'Zapisz zmiany':'Dodaj do koszyka'}
+          </button>
+        </div>
+        {extra&&<span className={styles.extra}>Personalizacja do wyceny</span>}
+      </div>}
+    </form>
+    <Workshop product={product} variant={variant} ask={ask}/>
   </>
 }
 
 export function ProductView({product,sku}:{product:Product;sku?:string}){
   const cart=useCart()
-  const [index,set]=useState<number>()
-  useEffect(()=>{
-    const row=new URLSearchParams(location.search).get('edit')
-    set(row!==null&&/^\d+$/.test(row)?Number(row):undefined)
-  },[product.id,sku])
+  const row=useSearchParams().get('edit')
+  const index=row!==null&&/^\d+$/.test(row)?Number(row):undefined
   const edit=index!==undefined&&cart.ready&&cart.lines[index]?.id===product.id&&cart.lines[index].sku===sku?index:undefined
-  return <div className="sh wrap sh-view">
+  return <main className={"sh wrap sh-view "+styles.product}>
     <Crumbs>
       <Link href="/katalog">Katalog</Link><ChevronRight size={13}/>
       <Link href={'/katalog?kategoria='+encodeURIComponent(product.category)}>{product.category}</Link><ChevronRight size={13}/><span>{product.name}</span>
     </Crumbs>
     {index!==undefined&&cart.ready&&edit===undefined&&<Notice role="alert">Pozycja do edycji nie jest już w koszyku. Możesz dodać produkt ponownie.</Notice>}
-    <ProductForm key={product.id+'_'+sku+'_'+edit} product={product} sku={sku} editing={edit}/>
-  </div>
+    {index!==undefined&&!cart.ready?<Notice>Wczytujemy pozycję z koszyka…</Notice>:<ProductForm key={product.id+'_'+sku+'_'+edit} product={product} sku={sku} editing={edit}/>}
+  </main>
 }
 

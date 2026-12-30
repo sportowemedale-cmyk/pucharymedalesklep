@@ -1,14 +1,20 @@
 import re
 import sys
+from pathlib import Path
+from tempfile import mkdtemp
 
 from playwright.sync_api import expect, sync_playwright
 
 url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:3000"
+screenshots = Path(mkdtemp(prefix="browse-"))
+print("Screenshots", screenshots)
 with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path="/usr/bin/chromium", args=["--no-sandbox"])
     c = b.new_context(viewport={"width": 1366, "height": 920}, locale="pl-PL")
     p = c.new_page()
-    p.set_default_timeout(12000)
+    p.set_default_timeout(25000)
+    p.set_default_navigation_timeout(65000)
+    expect.set_options(timeout=25000)
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)[:150]))
     p.on(
@@ -33,7 +39,7 @@ with sync_playwright() as pw:
             p.set_viewport_size({"width": w, "height": 900})
             assert p.evaluate("document.documentElement.scrollWidth") <= w, (id, w)
             if w in [390, 1440]:
-                p.screenshot(path=id + str(w) + ".png")
+                p.screenshot(path=screenshots / f"{id}-{w}.png", caret="initial")
         p.set_viewport_size({"width": 1366, "height": 920})
 
     try:
@@ -47,6 +53,7 @@ with sync_playwright() as pw:
         p.wait_for_url("**/produkt/2100?sku=2100B")
         p.locator(".sh-fav button").click()
         p.locator('.pmActions a[href="/ulubione"]').click()
+        p.wait_for_url("**/ulubione")
         expect(p.locator("article")).to_have_count(1)
         print("Home, search, variant, favorites OK")
         go("/katalog?kategoria=Puchary")
@@ -56,11 +63,36 @@ with sync_playwright() as pw:
         expect(p.locator(".cards article")).to_have_count(24)
         p.get_by_label("Sortowanie").select_option("az")
         p.wait_for_url(re.compile(".*sort=az.*"))
-        p.locator(".pages a").nth(1).click()
+        p.get_by_role("link", name="Strona 2", exact=True).click()
         p.wait_for_url(re.compile(".*strona=2.*"))
+        expect(p.locator(".pages [aria-current=page]")).to_have_text("2")
         p.locator(".peek").first.click()
-        p.locator(".quick").wait_for()
+        expect(p.locator("dialog[open] .quick")).to_be_visible()
         p.keyboard.press("Escape")
+        expect(p.locator(".quick")).to_have_count(0)
+        button("Usuń filtr złoty")
+        expect(p.locator(".pages [aria-current=page]")).to_have_text("1")
+        expect(p.get_by_label("Sortowanie")).to_have_value("az")
+        price = p.locator("#desktopPrice")
+        price.locator("input[name=od]").fill("25,50")
+        price.locator("input[name=do]").fill("10")
+        button("Zastosuj cenę")
+        expect(price.locator("input[name=do]:invalid")).to_have_count(1)
+        price.locator("input[name=do]").fill("50")
+        button("Zastosuj cenę")
+        expect(p.get_by_role("button", name="Usuń filtr od 25,50 zł")).to_be_visible()
+        button("Wyczyść filtry")
+        expect(price.locator("input[name=od]")).to_have_value("")
+        go("/katalog?q=2100B")
+        expect(p.locator(".productCard")).to_have_count(1)
+        expect(p.locator(".cardMeta")).to_have_text("2100B")
+        expect(p.locator(".priceFrom")).to_have_count(0)
+        p.locator(".peek").click()
+        choice = p.get_by_label("Sprawdź wariant")
+        expect(choice).to_have_value("2100B")
+        choice.select_option("2100C")
+        expect(p.locator(".quick a")).to_have_attribute("href", "/produkt/2100?sku=2100C")
+        button("Zamknij podgląd")
         print("Filtering, sorting, paging, quick view OK")
         go("/zestaw")
         snap("zestaw")
@@ -83,12 +115,22 @@ with sync_playwright() as pw:
         p.locator("dialog[open] details a").first.click()
         p.wait_for_url("**/katalog?kategoria=Puchary")
         button("Filtry")
-        assert p.locator(".mobileFilters .tree").is_visible()
+        drawer = p.get_by_role("dialog", name="Kategorie i filtry")
+        expect(drawer.locator(".tree")).to_be_visible()
+        drawer.get_by_label("Kolor", exact=True).select_option("złoty")
+        button("Pokaż wyniki")
+        expect(drawer).to_be_hidden()
+        expect(p.get_by_role("button", name="Usuń filtr złoty")).to_be_visible()
+        button("Lista")
+        expect(p.locator(".rows .productCard").first).to_be_visible()
+        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
         print("Mobile menu and filters OK")
-        print("errors", errors[:10])
-    except Exception as e:
-        print(str(e), p.url, p.locator("body").inner_text()[:600:])
-        p.screenshot(path="flow-failure.png")
+        assert not errors, errors[:10]
+    except Exception:
+        print("Failed at", p.url, errors[:10])
+        if p.locator("body").count():
+            print(p.locator("body").inner_text()[:600])
+            p.screenshot(path=screenshots / "flow-failure.png")
         raise
     finally:
         b.close()
