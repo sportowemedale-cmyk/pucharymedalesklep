@@ -35,7 +35,7 @@
 .featureBanner picture{position:absolute;inset:0;z-index:-1}
 .featureBanner img{width:100%;height:100%;object-fit:cover}
 .bannerInner{position:relative;display:flex;align-items:center;min-height:34.4vw}
-.bannerCopy{width:46%;padding-block:30px;animation:rise .35s ease}
+.bannerCopy{width:46%;padding-block:30px 76px;animation:rise .35s ease}
 .bannerCopy h1{font-size:clamp(42px,4.28vw,80px);font-weight:830;letter-spacing:-.043em;line-height:1.074}
 .bannerCopy em{font-style:normal;color:#986809;display:block}
 .bannerCopy p{font-size:clamp(16px,1.27vw,22px);line-height:1.55;max-width:27em;margin:19px 0 26px;font-weight:500;text-wrap:pretty}
@@ -43,14 +43,13 @@
 .banner1 em,.banner2 em{color:#ffd992}
 .pmBtn.primary,.pmBtn.gold,.sh .sh-btn:not(.sh-alt){background:var(--gold-fill);color:var(--gold-ink);font-weight:740}
 .bannerCopy .pmBtn{padding:14px 25px;min-height:50px;gap:24px;font-size:15px}
-.bannerButtons{position:absolute;bottom:22px;left:0;display:flex;align-items:center;gap:4px;padding:3px 6px;border-radius:25px;background:#ffffffed;color:#262630;box-shadow:0 2px 9px #1111}
-.bannerButtons button{width:33px;height:33px;display:grid;place-items:center}
+.bannerButtons{position:absolute;bottom:22px;left:0;display:flex;align-items:center;gap:0;padding:1px 3px;border-radius:28px;background:#ffffffed;color:#262630;box-shadow:0 2px 9px #1111}
+.bannerButtons button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
 .bannerButtons button:hover{color:var(--brand)}
 .bannerButtons svg{width:19px}
-.bannerButtons .dot{width:15px}
-.bannerButtons .dot:before{content:'';background:#98979b;width:8px;height:8px;border-radius:10px}
-.bannerButtons .dot[aria-current=true]{width:26px}
-.bannerButtons .dot[aria-current=true]:before{width:22px;background:#b17d17}
+.bannerButtons button:focus-visible{outline:3px solid #633f00;outline-offset:-3px}
+.bannerButtons .dot:before{content:'';background:#77767b;width:10px;height:10px;border-radius:10px}
+.bannerButtons .dot[aria-current=true]:before{width:22px;background:#96650b}
 .shopCategories{padding-top:clamp(32px,3vw,54px)}
 .tileGrid{display:grid;grid-template-columns:repeat(8,1fr);gap:14px}
 .tileGrid a{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:18px 7px 12px;border:1px solid var(--line);border-radius:11px;gap:6px;text-align:center;transition:border-color .18s,box-shadow .18s;font-size:clamp(13px,1.04vw,16px)}
@@ -159,7 +158,7 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
 }
 @media(max-width:1180px){
  .bannerInner{min-height:43vw}.bannerCopy h1{font-size:4.45vw}
- .bannerButtons{bottom:14px}.bannerCopy{padding-bottom:50px}
+ .bannerButtons{bottom:14px}
  .pmActions span{display:none}.pmActions{gap:25px}.pmHead .wrap{gap:4%}
  .pmHead .pmLogo{width:160px}.navRow{font-size:11.5px}
  .viewSwitch span{display:none}.viewSwitch button{padding-inline:11px}
@@ -176,13 +175,13 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
  .shopResults .productCard{padding:10px}
  .shopResults .productCard h3{font-size:14px}
  .productCard .price{font-size:18px}
- .bannerCopy p{font-size:15px;margin:12px 0 18px}.bannerCopy .pmBtn{min-height:43px;padding:11px 18px;font-size:14px}
+ .bannerCopy p{font-size:15px;margin:12px 0 18px}.bannerCopy .pmBtn{min-height:44px;padding:11px 18px;font-size:14px}
 }
 @media(max-width:960px){
  .shopList{display:block}.shopList>aside{display:none}.resultTools{margin-bottom:14px}
  .filtersBtn{display:flex;color:white;background:var(--ink)}.helpLine a{font-size:12px;gap:5px}
  .pmHead .wrap{gap:2.5%}.pmActions{gap:19px}
- .bannerCopy{padding-block:20px 55px}.bannerInner{min-height:47vw}
+ .bannerCopy{padding-top:20px}.bannerInner{min-height:47vw}
  .bannerCopy h1{font-size:4.8vw}.bannerCopy p{font-size:14px}
  .topline a:nth-last-child(3){display:none}
 }
@@ -228,9 +227,9 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
  .bannerCopy{width:100%;text-align:center;padding:6.5vw 0 0}
  .bannerCopy h1{font-size:clamp(29px,7.9vw,45px);line-height:1.08;letter-spacing:-.04em}
  .bannerCopy p{display:none}
- .bannerCopy .pmBtn{margin:4vw auto 0;font-size:13px;gap:14px;min-height:39px;padding:9px 16px}
+ .bannerCopy .pmBtn{margin:4vw auto 0;font-size:15px;gap:14px;min-height:44px;padding:9px 16px}
  .bannerButtons{left:50%;transform:translateX(-50%);bottom:3.3vw;padding:1px 4px}
- .bannerButtons button{width:30px;height:30px}.bannerButtons svg{width:17px}
+ .bannerButtons svg{width:19px}
  .tileGrid{grid-template-columns:repeat(2,1fr)}.tileGrid img{height:30vw}.tileGrid a{font-size:15px}
  .shopCategories .sectionTop h2{font-size:21px}
  .shopCategories .pmMore{font-size:0;gap:3px}
