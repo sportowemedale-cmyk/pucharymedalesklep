@@ -2,12 +2,13 @@ import Link from 'next/link'
 import {ArrowRight, ChevronDown, Mail, MapPin, Phone} from 'lucide-react'
 import {ContactForm} from './ContactForm'
 import styles from './Contact.module.css'
+import {inscriptionLabel} from '../lib/shopCommon'
 import {addr,email,map} from '../lib/common'
 export function Workshop(){return <section className="wrap pmSection workshop"><img width="560" height="700" src="/tryumf/event.webp" alt="Puchary i personalizowane trofea" loading="lazy"/><div><div className="eyebrow">Jastrzębie-Zdrój</div><h2>Twoja treść na nagrodzie</h2><p>Imię zawodnika, logo klubu, wynik biegu. W pracowni przy ul. Gagarina 100 dobieramy metodę znakowania do powierzchni nagrody. Wybierz model i sprawdź układ tekstu przed wyceną.</p><Link className="pmBtn primary" href="/personalizacja">Poznaj możliwości <ArrowRight/></Link></div></section>}
 
 const defaultQuestions = [
  ['Jak dodać grawer lub logo?', 'Na karcie produktu wpisz treść graweru lub dodaj logo w formacie JPG albo PNG do podglądu. Sposób znakowania zależy od modelu.'],
- ['Co obejmuje cena w katalogu?', 'Podajemy orientacyjną cenę nagrody lub całego opakowania. Koszt personalizacji i dostawy ustalamy osobno.'],
+ ['Co obejmuje cena w katalogu?', 'Podajemy orientacyjną cenę nagrody lub całego opakowania. Napis kosztuje '+inscriptionLabel+' brutto za każdy puchar z tekstem. Inne usługi i dostawę wyceniamy osobno.'],
  ['Ile trwa przygotowanie nagród?', 'Termin zależy od dostępności modelu i rodzaju znakowania. Zadzwoń i podaj liczbę nagród oraz datę zawodów, a sprawdzimy możliwy termin.'],
  ['Jak ustalić dostawę lub odbiór?', 'Zadzwoń, żeby potwierdzić koszt i termin dostawy lub umówić odbiór w pracowni przy ul. Gagarina 100 w Jastrzębiu-Zdroju.'],
 ]
@@ -66,7 +67,7 @@ function ContactPage({title, contact}:{title:string; contact?:string}){
 
 export const pages:Record<string,string[]>={
  'kontakt':['Kontakt i dane firmy'],
- 'personalizacja':['Personalizacja nagród','Wybierz model i wariant w katalogu. Dodaj napis na tabliczce, grawer lub nadruk, a następnie sprawdź podgląd tekstu i logo. Do kilku sztuk możesz dołączyć różne nazwiska.','Dostępność techniki, pole znakowania i koszt usługi wymagają osobnego potwierdzenia.'],
+ 'personalizacja':['Personalizacja nagród','Wybierz model i wariant w katalogu. Dodaj napis na tabliczce, grawer lub nadruk, a następnie sprawdź podgląd tekstu i logo. Do kilku sztuk możesz dołączyć różne nazwiska.','Napis na pucharze kosztuje '+inscriptionLabel+' brutto za sztukę. Cena aktualizuje się po wpisaniu tekstu. Logo, projekty indywidualne i zdobienia innych nagród wyceniamy osobno.'],
  'dla-firm-i-klubow':['Nagrody dla firm i klubów','Organizujesz ligę szkolną, bieg charytatywny lub galę firmową? Zacznij od liczby uczestników i miejsc. W zestawie możesz połączyć puchary dla drużyn, medale dla zawodników i wyróżnienia dla trenerów.','Przy zamówieniach dla klubów, szkół, gmin, fundacji i firm uwzględniamy osobne dane nabywcy i odbiorcy.'],
  'regulamin':['Regulamin','Serwis testowy umożliwia sprawdzenie katalogu i konfiguracji nagród. Nie dochodzi do zawarcia umowy sprzedaży. Wpisuj wyłącznie fikcyjne dane testowe. Zapisy testowe nie stanowią wiążącej oferty ani zlecenia produkcji.'],
  'dostawa-i-platnosci':['Dostawa i płatności','W tej wersji nie pobieramy płatności i nie nadajemy przesyłek. Odbiór w Jastrzębiu-Zdroju oraz sposób pakowania, cenę i datę dostawy należy uzgodnić z pracownią.'],

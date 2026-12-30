@@ -5,7 +5,7 @@ import {useRouter,useSearchParams} from 'next/navigation'
 import {useEffect,useMemo,useRef,useState,type FormEvent} from 'react'
 import {AlignCenter,AlignLeft,AlignRight,Check,ChevronDown,ChevronLeft,ChevronRight,FileSpreadsheet,Maximize2,PenLine,ShoppingCart,Trophy,Undo2} from 'lucide-react'
 import type {Line,Personal,Product,Variant} from '../types'
-import {aligns,availability,fonts,maxName,maxNote,maxRows,maxText,methods,money,total,unitPrice,validQty} from '../lib/shopCommon'
+import {aligns,availability,fonts,maxName,maxNote,maxRows,maxText,methods,money,total,unitPrice,validQty,isCup,inscriptionLabel,inscriptionPrice,inscriptionFee,salePrice,needsQuote} from '../lib/shopCommon'
 import {Crumbs,Dialog,Logo,Notice,Qty,productLink,useCart} from './ShopBase'
 import {Photo} from './Photo'
 import {Compare} from './Compare'
@@ -57,7 +57,7 @@ function Gallery({product,variant}:{product:Product;variant:Variant}){
   </div>
 }
 
-function TextOptions({personal:p,patch,qty,resize,label,pack}:{label:string;pack?:boolean;personal:Personal;patch:(v:Partial<Personal>)=>void;qty:number;resize:(qty:number,names?:string[])=>void}){
+function TextOptions({personal:p,patch,qty,resize,label,pack,fee}:{label:string;fee:number;pack?:boolean;personal:Personal;patch:(v:Partial<Personal>)=>void;qty:number;resize:(qty:number,names?:string[])=>void}){
   const [err,setErr]=useState(''), [active,focus]=useState(0)
   const nameIndex=Math.min(active,qty-1)
   const names=p.names
@@ -74,7 +74,8 @@ function TextOptions({personal:p,patch,qty,resize,label,pack}:{label:string;pack
   }
   return <section className="sh-editor sh-stack">
     <label className="sh-field">
-      <span>{label} · {qty} {pack?'opak.':'szt.'}</span>
+      <span className={styles.fieldLabel}><span>{label} · {qty} {pack?'opak.':'szt.'}</span>
+        {fee>0&&<b className={styles.fee}>+{money(fee)}</b>}</span>
       <textarea value={p.text} rows={2} maxLength={maxText} placeholder={names?'Tekst wspólny dla wszystkich sztuk':'Wpisz treść, np. I miejsce'} onChange={e=>patch({text:e.target.value})}/>
     </label>
     <details open={!!names||!!p.logo||p.font!==initial.font||p.align!==initial.align}>
@@ -113,7 +114,7 @@ function TextOptions({personal:p,patch,qty,resize,label,pack}:{label:string;pack
         {p.logo&&<img src={p.logo} alt="Logo"/>}
         <p style={{textAlign:p.align,fontFamily:p.font===fonts[1]?'inherit':'Georgia, serif',fontStyle:p.font===fonts[2]?'italic':'normal'}}>{[p.text,names?.[nameIndex]].filter(Boolean).join('\n')||'Twoja dedykacja'}</p>
       </div>
-      <small>Wizualizacja poglądowa{names?' · sztuka '+(nameIndex+1)+' z '+qty:''}. Ostateczną technikę i koszt potwierdza pracownia.</small>
+      <small>Wizualizacja poglądowa{names?' · sztuka '+(nameIndex+1)+' z '+qty:''}. Pracownia potwierdzi wygląd napisu przed wykonaniem.</small>
     </div>
     </div></details>
   </section>
@@ -194,7 +195,7 @@ function defaultPersonal(v:Variant):Personal{
   return {...initial,method:/nadruk|luxorjet/i.test(v.label)?'Nadruk':initial.method}
 }
 
-function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?:number}){
+function ProductForm({product,sku,editing,preselect}:{product:Product;sku?:string;editing?:number;preselect:boolean}){
   const cart=useCart()
   const router=useRouter()
   const edit=editing!==undefined
@@ -204,7 +205,7 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
   const [activeSku,setVariant]=useState(sku)
   const variant=product.variants.find(v=>v.sku===activeSku)??groups[0].items[0]
   const group=groups.find(g=>g.items.includes(variant))!
-  const [picks,setPicks]=useState<Picks>(()=>single?{[variant.sku]:{qty:canSelect(variant)?original?.qty??variant.minQty??1:0,personal:original?.personal,note:original?.note}}:{})
+  const [picks,setPicks]=useState<Picks>(()=>single||(preselect&&sku===variant.sku)?{[variant.sku]:{qty:canSelect(variant)?original?.qty??variant.minQty??1:0,personal:original?.personal,note:original?.note}}:{})
   const [expanded,toggle]=useState(!!original?.personal)
   const [review,toggleReview]=useState(false)
   const [error,setError]=useState('')
@@ -234,12 +235,15 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
     const p=draft?.personal
     const note=draft?.note?.trim()||undefined
     const personal=personalize&&p&&(p.text.trim()||p.names?.length||note||p.logo)?p:undefined
-    return {id:product.id,sku:v.sku,qty,price:unitPrice(v,qty),personal,note}
+    return {id:product.id,sku:v.sku,qty,price:salePrice(product,v,qty,personal),personal,note}
   }
   const lines=selected.map(lineFor)
   const amount=total(lines)
   const pieces=selected.reduce((sum,v)=>sum+packSize(v)*picks[v.sku].qty,0)
-  const extra=lines.some(l=>l.personal)
+  const cup=isCup(product)
+  const fees=lines.map((l,i)=>inscriptionFee(product,selected[i],l.personal)*l.qty)
+  const inscriptions=fees.reduce((sum,fee)=>sum+fee,0)
+  const quote=lines.some(l=>needsQuote(product,l.personal))
   const countText=pieces+' szt.'
   const sameGroup=selected.every(v=>group.items.includes(v))
   const concise=sameGroup&&(group.byHeight||group.byColor)&&!group.items[0].pack
@@ -384,7 +388,7 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
           {podiumSelected?<Undo2 aria-hidden/>:<Trophy aria-hidden/>}
           <span><strong>{podiumSelected?'Wyczyść wybór podium':podiumPartial?'Uzupełnij zestaw na podium':'Wybierz zestaw na podium'}</strong>
           <span>{podiumDetails}</span></span>
-          <b>{money(total(podium.map(v=>({qty:podiumQty(v),price:unitPrice(v,podiumQty(v))}))))}</b>
+          <b>{money(total(podium.map(v=>({qty:podiumQty(v),price:salePrice(product,v,podiumQty(v),lineFor(v).personal)}))))}</b>
         </button>}
         <div ref={cards} className={styles.choices} data-single={single}>
           {variants.map(v=><Option key={v.sku} product={product} group={group} v={v} active={variant===v}
@@ -398,10 +402,10 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
             <div className="sh-between"><h2>Napisy na nagrodach</h2>
               <button type="button" className="sh-link" onClick={()=>{toggle(false);setError('');options.current?.focus()}}>Bez napisów</button>
             </div>
-            <p>Wypełnij tylko wybrane pola. Koszt personalizacji potwierdzimy osobno.</p>
+            <p>{cup?<>Napis kosztuje <strong>{inscriptionLabel} brutto za puchar</strong>. Zostaw puste pole, jeśli chcesz puchar bez napisu.</>:'Wypełnij tylko wybrane pola. Koszt personalizacji potwierdzimy osobno.'}</p>
             {chosenPodium&&chosenPodium.every(v=>!picks[v.sku].personal?.text)&&
               <button type="button" className="sh-btn sh-alt" onClick={()=>chosenPodium.forEach((v,i)=>patch(v,{text:['I miejsce','II miejsce','III miejsce'][i]}))}>Wstaw miejsca I, II i III</button>}
-            {selected.map(v=><TextOptions key={v.sku} label={label(v)} qty={picks[v.sku].qty} pack={v.pack}
+            {selected.map((v,i)=><TextOptions key={v.sku} fee={fees[i]} label={label(v)} qty={picks[v.sku].qty} pack={v.pack}
               personal={picks[v.sku].personal??defaultPersonal(v)} patch={x=>patch(v,x)} resize={(q,n)=>resize(v,q,n)}/>)}
           </div>}
           <details className={styles.notes} open={!!original?.note}>
@@ -431,13 +435,17 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
         </div>}
         <div className={styles.actions}>
           {lines.length>0&&canCustomize&&<button className={'sh-personalize '+styles.write} type="button" aria-expanded={personalize} onClick={openEditor}>
-            <PenLine size={18} aria-hidden/>{personalize?'Edytuj napisy':'Dodaj napis'}
+            <PenLine size={18} aria-hidden/><span>{personalize?'Edytuj napisy':'Dodaj napis'}
+              {cup&&!personalize&&<small>+{inscriptionLabel} / szt.</small>}</span>
           </button>}
           <button type="submit" className="sh-btn" disabled={!cart.ready||!lines.length}>
             {edit?<Check size={21} aria-hidden/>:<ShoppingCart size={21} aria-hidden/>}{edit?'Zapisz zmiany':'Dodaj do koszyka'}
           </button>
         </div>
-        {extra&&<span className={styles.extra}>Personalizacja do wyceny</span>}
+        {(inscriptions>0||quote)&&<span className={styles.extra} aria-live="polite">
+          {inscriptions>0&&<>W tym napisy · {inscriptions/inscriptionPrice} × {inscriptionLabel} = {money(inscriptions)}</>}
+          {quote&&(cup?(inscriptions?' · Dodatki do wyceny':'Logo lub projekt do wyceny'):'Personalizacja do wyceny')}
+        </span>}
       </div>}
     </form>
     <Workshop product={product} variant={variant} ask={ask}/>
@@ -446,7 +454,9 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
 
 export function ProductView({product,sku}:{product:Product;sku?:string}){
   const cart=useCart()
-  const row=useSearchParams().get('edit')
+  const search=useSearchParams()
+  const row=search.get('edit')
+  const preselect=search.get('wybierz')==='1'
   useEffect(()=>{
     if(!location.hash)window.scrollTo({top:0})
   },[product.id,row])
@@ -458,7 +468,7 @@ export function ProductView({product,sku}:{product:Product;sku?:string}){
       <Link href={'/katalog?kategoria='+encodeURIComponent(product.category)}>{product.category}</Link><ChevronRight size={13}/><span>{product.name}</span>
     </Crumbs>
     {index!==undefined&&cart.ready&&edit===undefined&&<Notice role="alert">Pozycja do edycji nie jest już w koszyku. Możesz dodać produkt ponownie.</Notice>}
-    {index!==undefined&&!cart.ready?<Notice>Wczytujemy pozycję z koszyka…</Notice>:<ProductForm key={product.id+'_'+sku+'_'+edit} product={product} sku={sku} editing={edit}/>}
+    {index!==undefined&&!cart.ready?<Notice>Wczytujemy pozycję z koszyka…</Notice>:<ProductForm key={product.id+'_'+sku+'_'+edit} product={product} sku={sku} editing={edit} preselect={preselect}/>}
   </main>
 }
 

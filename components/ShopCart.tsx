@@ -5,10 +5,11 @@ import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react'
 import {ArrowLeft,ArrowRight,Check,CheckCircle2,Copy,FileText,Heart,PenLine,Printer,RotateCcw,ShoppingBag,Trash2} from 'lucide-react'
 import type {Line,Personal} from '../types'
 import type {Draft,DraftItem,Proof} from '../lib/store'
-import {availability,unitPrice,changedLines,clientTypes,indexProducts,maxNote,money,total,validQty} from '../lib/shopCommon'
+import {availability,salePrice,inscriptionPrice,inscriptionLabel,inscriptionFee,needsQuote,changedLines,clientTypes,indexProducts,maxNote,money,total,validQty} from '../lib/shopCommon'
 import {packSize} from '../lib/variantChoices'
 import {Crumbs,Dialog,Logo,Notice,Qty,productLink,shopApi,useCart,useProducts} from './ShopBase'
 import {Photo} from './Photo'
+import {RibbonSuggestion} from './RibbonSuggestion'
 import styles from './Checkout.module.css'
 import {read,save,useFavorites} from './Favorite'
 
@@ -87,7 +88,8 @@ function CartRows({lines,idx,remove,compact=false}:CartRowsProps){
       const label=variant?.label!==symbol&&variant?.label!==l.sku?variant?.label:undefined
       const description=[label,symbol].filter(Boolean).join(' · ')
       const unit=variant?.pack?'opak.':'szt.'
-      const currentPrice=variant?unitPrice(variant,l.qty):l.price
+      const currentPrice=variant&&item?salePrice(item.product,variant,l.qty,l.personal):l.price
+      const fee=variant&&item&&currentPrice===l.price?inscriptionFee(item.product,variant,l.personal)*l.qty:0
       const unavailable=variant?.stock==='Brak'
       const invalid=variant&&!validQty(variant,l.qty)
       const names=l.personal?.names
@@ -104,7 +106,7 @@ function CartRows({lines,idx,remove,compact=false}:CartRowsProps){
         <div className={styles.pricing}>
           {remove&&variant&&!names&&!unavailable?
             <Qty qty={l.qty} min={variant.minQty} step={variant.qtyStep} pack={variant.pack} label={description}
-              setQty={qty=>cart.replace(lines.map((row,k)=>i===k?{...row,qty,price:unitPrice(variant,qty)}:row))}/>:
+              setQty={qty=>cart.replace(lines.map((row,k)=>i===k?{...row,qty,price:salePrice(item!.product,variant,qty,row.personal)}:row))}/>:
             <strong>{l.qty} {unit}</strong>}
           <div className={styles.cost}>
             <strong>{l.price===null?'Do wyceny':money(l.price*l.qty)}</strong>
@@ -112,6 +114,7 @@ function CartRows({lines,idx,remove,compact=false}:CartRowsProps){
           </div>
         </div>
         {(l.personal||l.note||invalid||currentPrice!==l.price)&&<div className={styles.detail}>
+          {fee>0&&<p>{l.price===null?'Napisy':'W tym napisy'} · {money(fee)}</p>}
           {l.personal&&<TextPreview p={l.personal}/>}
           {l.note&&<p className={styles.note}><strong>Uwagi</strong> {l.note}</p>}
           {remove&&names&&<p>Liczbę {variant?.pack?'opakowań':'sztuk'} zmienisz razem z napisami w opcji „Edytuj”.</p>}
@@ -134,7 +137,16 @@ function CartRows({lines,idx,remove,compact=false}:CartRowsProps){
 }
 
 function Totals({lines,idx,compact=false}:{lines:Line[];idx:Index;compact?:boolean}){
-  const amount=total(lines), personalized=lines.some(l=>!!l.personal)
+  const amount=total(lines)
+  const personalized=lines.some(l=>{
+    const item=idx.get(l.sku)
+    return item&&needsQuote(item.product,l.personal)
+  })
+  const inscriptions=lines.reduce((sum,l)=>{
+    const item=idx.get(l.sku)
+    if(!item||item.product.id!==l.id||salePrice(item.product,item.variant,l.qty,l.personal)!==l.price)return sum
+    return sum+inscriptionFee(item.product,item.variant,l.personal)*l.qty
+  },0)
   const packs=lines.reduce((n,l)=>n+(idx.get(l.sku)?.variant.pack?l.qty:0),0)
   const pieces=lines.reduce((n,l)=>n+l.qty,0)-packs
   const units=lines.reduce((n,l)=>{
@@ -143,12 +155,16 @@ function Totals({lines,idx,compact=false}:{lines:Line[];idx:Index;compact?:boole
   },pieces)
   const count=units+' szt.'+(packs?' · w tym '+packs+' opak.':'')
   return <div className={styles.totals}>
+    {inscriptions>0&&<>
+      {!compact&&amount!==null&&<div><span>Nagrody i dodatki</span><span>{money(amount-inscriptions)}</span></div>}
+      <div><span>Napisy · {inscriptions/inscriptionPrice} × {inscriptionLabel}</span><span>{money(inscriptions)}</span></div>
+    </>}
     <div className={styles.sum} aria-live="polite" aria-atomic="true">
-      <span>Produkty brutto <span>({count})</span></span>
+      <span>{inscriptions?'Razem brutto':'Produkty brutto'} <span>({count})</span></span>
       <strong>{amount===null?'Do wyceny':money(amount)}</strong>
     </div>
-    {compact?<p>{personalized?'Personalizacja i dostawa wymagają wyceny.':'Koszt dostawy ustalimy osobno.'}</p>:<>
-      {personalized&&<div><span>Personalizacja</span><span>Do wyceny</span></div>}
+    {compact?<p>{personalized?'Inne zdobienia i dostawa do wyceny.':'Koszt dostawy ustalimy osobno.'}</p>:<>
+      {personalized&&<div><span>{inscriptions?'Inne zdobienia':'Personalizacja'}</span><span>Do wyceny</span></div>}
       <div><span>Dostawa</span><span>Do ustalenia</span></div>
       <p>Dodatkowe projekty graficzne i przygotowanie produkcji wyceniamy osobno. Termin i pełny koszt wymagają potwierdzenia.</p>
     </>}
@@ -158,16 +174,19 @@ function Totals({lines,idx,compact=false}:{lines:Line[];idx:Index;compact?:boole
 function CartView({close}:{close?:()=>void}){
   const {lines,error,replace,ready}=useCart()
   const products=useProducts(lines.map(l=>l.sku))
-  const [removed,setRemoved]=useState<{before:Line[];after:Line[];sku:string}>()
+  const [change,setChange]=useState<{before:Line[];after:Line[];message:string;undo:string}>()
+  function addRibbons(after:Line[],message:string){
+    if(replace(after))setChange({before:lines,after,message,undo:'Cofnij dodanie'})
+  }
   function remove(i:number){
     const after=lines.filter((_,k)=>k!==i)
-    setRemoved({before:lines,after,sku:lines[i].sku})
+    setChange({before:lines,after,message:'Usunięto '+lines[i].sku+'.',undo:'Cofnij usunięcie'})
     replace(after)
   }
-  const undo=removed?.after===lines&&<div className={styles.undo+' sh-no-print'} role="status">
-    Usunięto {removed.sku}.
-    <button type="button" className="sh-link" autoFocus onClick={()=>{replace(removed.before);setRemoved(undefined)}}>
-      <RotateCcw size={17}/>Cofnij usunięcie
+  const undo=change?.after===lines&&<div className={styles.undo+' sh-no-print'} role="status">
+    {change.message}
+    <button type="button" className="sh-link" autoFocus onClick={()=>{replace(change.before);setChange(undefined)}}>
+      <RotateCcw size={17}/>{change.undo}
     </button>
   </div>
   if(!ready||products.loading)return <Notice>Sprawdzamy pozycje w katalogu…</Notice>
@@ -182,6 +201,7 @@ function CartView({close}:{close?:()=>void}){
     <div>
       {undo}
       {error&&<Notice role="alert">{error}</Notice>}
+      <RibbonSuggestion addRibbons={addRibbons} lines={lines} idx={idx} compact={!!close}/>
       <CartRows lines={lines} idx={idx} remove={remove} compact={!!close}/>
     </div>
     <aside className={'sh-order '+styles.order}>
@@ -189,7 +209,7 @@ function CartView({close}:{close?:()=>void}){
       <Totals lines={lines} idx={idx} compact={!!close}/>
       {missing?<Notice role="alert">Usuń wycofane produkty przed kontynuowaniem.</Notice>:
         invalid?<Notice role="alert">Popraw liczbę sztuk przy oznaczonych produktach.</Notice>:
-        changed.length>0?<button type="button" className="sh-btn" onClick={()=>replace(lines.map(l=>({...l,price:unitPrice(idx.get(l.sku)!.variant,l.qty)})))}>Akceptuję aktualne ceny</button>:
+        changed.length>0?<button type="button" className="sh-btn" onClick={()=>replace(lines.map(l=>({...l,price:salePrice(idx.get(l.sku)!.product,idx.get(l.sku)!.variant,l.qty,l.personal)})))}>Akceptuję aktualne ceny</button>:
         !close&&unavailable?<Notice role="alert">Usuń produkty oznaczone „Brak w magazynie”, aby przejść do zamówienia. Możesz też zapytać o ich wycenę.</Notice>:
         <Link className="sh-btn" href={close?'/koszyk':'/zamowienie'} onClick={close}>{close?'Przejdź do koszyka':'Przejdź do zamówienia'}<ArrowRight size={20}/></Link>}
       {!close&&changed.length===0&&<Link href="/wycena?koszyk=1" className={'sh-btn'+(unavailable?'':' sh-alt')}>Zapytaj o wycenę</Link>}
@@ -325,7 +345,7 @@ function Checkout({quote,sku}:{quote:boolean;sku?:string}){
   const search=useProducts(sku?[sku]:cart.lines.map(l=>l.sku))
   const item=sku?search.index.get(sku):null
   const single=item&&sku?(cart.quote?.sku===sku?cart.quote:{id:item.product.id,sku,qty:item.variant.minQty??1,price:item.variant.price}):null
-  const lines=single?[{...single,qty:qty??single.qty,price:item?unitPrice(item.variant,qty??single.qty):single.price}]:basket?cart.lines:[]
+  const lines=single?[{...single,qty:qty??single.qty,price:item?salePrice(item.product,item.variant,qty??single.qty,single.personal):single.price}]:basket?cart.lines:[]
   const changed=changedLines(lines,search.index).length>0
   const unavailable=!quote&&lines.some(l=>search.index.get(l.sku)?.variant.stock==='Brak')
   const final=quote||!!review
@@ -471,8 +491,9 @@ function Account(){
             {d.items.map((l,i)=><div key={i} className="sh-row">
               <div className="sh-tile"><Photo src={l.image} alt={l.name}/></div>
               <div className="sh-stack-xs">
-                <strong>{l.name} × {l.qty}</strong>
+                <strong>{l.name} × {l.qty} {l.packSize?'opak. po '+l.packSize+' szt.':'szt.'}</strong>
                 <small>{l.label&&l.label!==l.sku&&l.label+' · '}{l.sku} · {l.price===null?'Do wyceny':money(l.price*l.qty)}</small>
+                {!!l.inscriptionFee&&<small>{l.price===null?'Napisy':'W tym napisy'} · {money(l.inscriptionFee*l.qty)}</small>}
                 {l.note&&<p className="sh-text">{l.note}</p>}{l.personal&&<TextPreview p={l.personal}/>}
               </div>
             </div>)}

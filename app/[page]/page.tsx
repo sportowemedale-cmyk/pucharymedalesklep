@@ -6,7 +6,6 @@ import {getCMS} from '../../lib/store'
 import {products,disciplines} from '../../lib/catalog'
 import Link from 'next/link'
 import {notFound} from 'next/navigation'
-import {summarize} from '../../lib/common'
 import {SetBuilder} from '../../components/SetBuilder'
 type Props={params:Promise<{page:string}>;searchParams:Promise<{sku?:string}>}
 const titles:Record<string,string>={porownanie:'Porównanie produktów',konto:'Konto',koszyk:'Koszyk',wycena:'Wycena',zamowienie:'Zamówienie',zestaw:'Zestaw nagród',ulubione:'Ulubione',dyscypliny:'Dyscypliny'}
@@ -20,8 +19,10 @@ export default async function Page({params,searchParams}:Props){
  if(page==='zestaw'){
   const all=await products()
   const common=['9201','2100','1076','2101','9202','mmc30050','mmc40050','mmc1532','mmc1740','mmc1250','hg15','hg255','hg265','v2-w-r','v8-bk','v8-r','v8-w-r','v2-bl','v8-bl','v8-bk-r-y']
-  const choices=all.filter(p=>common.includes(p.id))
-   .flatMap(p=>p.variants.filter(v=>v.image&&!v.specs.Opakowanie&&!v.availability?.startsWith('Brak')).map(v=>summarize(p,v)))
+  const choices=all.filter(p=>common.includes(p.id)).map(({id,name,category,subcategory,variants})=>({
+   id,name,category,subcategory,
+   variants:variants.filter(v=>v.image&&!v.pack&&!v.specs.Opakowanie&&v.stock!=='Brak'&&!v.availability?.startsWith('Brak'))
+  }))
   return <SetBuilder options={choices} sports={disciplines(all)}/>
  }
  if(Object.hasOwn(pages,page))return <Info page={page} contact={(await getCMS()).contact}/>

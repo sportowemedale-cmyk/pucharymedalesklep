@@ -69,7 +69,8 @@ function DraftForm({draft:d,send,role,readOnly}:{draft:Draft;send:Send;role:stri
     {d.notes&&<p>{d.notes}</p>}
     {d.items.map((item,i)=><div className="pa-line" key={i}>
       {item.image&&<img src={item.image} alt={item.name} width="80" height="100"/>}
-      <div><strong>{item.qty} × {item.name}</strong><p>{item.sku} · {item.label} · {money(item.price)} za szt.</p>
+      <div><strong>{item.qty} × {item.name}</strong><p>{item.sku} · {item.label} · {money(item.price)} za {item.packSize?'opak. ('+item.packSize+' szt.)':'szt.'}</p>
+        {!!item.inscriptionFee&&<p>Napisy na pucharach · {money(item.inscriptionFee*item.qty)} {item.price!==null&&'(w cenie)'}</p>}
         {item.personal&&<><b>{item.personal.method} · {item.personal.font}</b><pre>{[item.personal.text,...item.personal.names||[]].join('\n')}</pre>{item.personal.logo&&<p>Logo wyłącznie w lokalnym podglądzie klienta.</p>}</>}
         {item.note&&<p>{item.note}</p>}
       </div>

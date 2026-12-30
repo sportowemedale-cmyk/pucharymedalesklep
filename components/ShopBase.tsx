@@ -10,7 +10,7 @@ import {indexProducts,maxLines,maxQty} from '../lib/shopCommon'
 type Cart = {
   lines:Line[]; ready:boolean; opened:boolean; quote?:Line; setQuote:(line?:Line)=>void;
   add:(lines:Line[])=>boolean; open:()=>void; close:()=>void
-  replace:(lines:Line[])=>void; error:string
+  replace:(lines:Line[])=>boolean; error:string
 }
 
 const CartContext=createContext<Cart|null>(null)
@@ -22,7 +22,9 @@ function readCart(){
     if(Array.isArray(data)&&data.length<=maxLines&&data.every(l=>
       typeof l?.id==='string'&&typeof l.sku==='string'&&Number.isInteger(l.qty)&&l.qty>0&&l.qty<=maxQty
       &&(l.price===null||Number.isInteger(l.price))
-      &&(!l.personal||typeof l.personal.text==='string'&&(!l.personal.logo||/^data:image\/png;base64,/.test(l.personal.logo)))
+      &&(!l.personal||typeof l.personal.text==='string'&&
+        (!l.personal.names||Array.isArray(l.personal.names)&&l.personal.names.every((n:unknown)=>typeof n==='string'))&&
+        (!l.personal.logo||/^data:image\/png;base64,/.test(l.personal.logo)))
     )) return data as Line[]
   } catch {}
   return []

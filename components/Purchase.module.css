@@ -252,3 +252,9 @@
 @media(min-width:1081px){
   .purchase:has(.summary) .visual{top:22px}
 }
+
+.editor .fieldLabel{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 10px}
+.editor .fee{color:var(--deep);white-space:nowrap}
+.actions .write:has(small){padding-block:5px}
+.actions .write small{display:block;font-size:.94rem;line-height:1.35;font-weight:600}
+.summary .extra{font-weight:600;line-height:1.4;font-variant-numeric:tabular-nums}

@@ -1,0 +1,59 @@
+.offer {
+  container-type: inline-size;
+  background: var(--gold-tint);
+  border: 1px solid var(--gold-edge);
+  border-radius: 12px;
+  padding: clamp(12px, 2vw, 22px);
+  margin-top: 20px;
+}
+.compact { margin: 12px 0 16px; padding: 14px }
+.compact .content :is(select,button) { scroll-margin-block: 100px 260px }
+.content {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) auto;
+  gap: 10px 16px;
+  align-items: center;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.picture {
+  grid-row: span 2;
+  display: grid;
+  height: 110px;
+  padding: 5px;
+  border-radius: 8px;
+  background: white;
+}
+.picture img { width: 100%; height: 100%; min-height: 0; object-fit: contain }
+.description { grid-column: 2 / -1; display: flex; align-items: baseline; flex-wrap: wrap; gap: 3px 14px }
+.description h3 { font-size: 1.1875rem; line-height: 1.3; font-weight: 750 }
+.description span { color: var(--muted) }
+.offer .content select {
+  font-size: 1rem;
+  min-height: 50px;
+  padding-inline: 8px;
+  border-color: var(--control);
+  font-weight: 550;
+}
+.offer .content button {
+  min-height: 50px;
+  padding: 10px 12px;
+  font-size: 1.0625rem;
+  color: var(--deep);
+  border-color: var(--deep);
+}
+@container (max-width: 39rem) {
+  .content { grid-template-columns: 80px minmax(0, 1fr); column-gap: 12px }
+  .content button { grid-column: 1 / -1 }
+  .description { display: grid }
+}
+@container (max-width: 20.5rem) {
+  .content { grid-template-columns: 64px minmax(0, 1fr) }
+  .picture { height: 72px; grid-row: 1 }
+  .content select { grid-column: 1 / -1 }
+}
+
+.help h3 { font-size: 1.17rem }
+.help p { font-size: 1rem; line-height: 1.5; margin-top: 4px }
+.help div { display: flex; flex-wrap: wrap; gap: 0 22px }
+.help a { display: inline-flex; align-items: center; min-height: 44px; font-size: 1rem; font-weight: 720; color: var(--deep); text-decoration: underline; text-underline-offset: 3px }

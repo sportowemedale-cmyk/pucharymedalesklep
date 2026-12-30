@@ -8,6 +8,7 @@ import base from '../catalog.json'
 import type {Product, Variant} from '../types'
 
 export type DraftItem={
+  inscriptionFee?:number;packSize?:number
   id:string;name:string;image:string;sku:string;qty:number;price:number|null;label:string;note?:string
   personal?:{method:string;text:string;names?:string[];font:string;align:string;logo?:boolean}
 }

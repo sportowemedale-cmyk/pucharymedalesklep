@@ -15,7 +15,7 @@ function service(v:Variant){
   return v.label.split(' · ').filter(s=>/grawer|luxorjet|nadruk|sublimacj/i.test(s)).join(' · ')
 }
 const capitalize=(s:string)=>s.charAt(0).toUpperCase()+s.slice(1)
-export const packSize=(v:Variant)=>v.pack?parseInt(v.specs.Opakowanie,10)||1:1
+export const packSize=(v:Pick<Variant,'pack'|'specs'>)=>v.pack?parseInt(v.specs.Opakowanie,10)||1:1
 export const canSelect=(v:Variant)=>v.stock!=='Brak' && v.price!==null
 export const variantName=(v:Variant)=>[v.label,v.sku].filter((s,i,a)=>s&&a.indexOf(s)===i).join(', ')
 

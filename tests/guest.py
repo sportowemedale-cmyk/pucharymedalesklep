@@ -67,6 +67,7 @@ with sync_playwright() as pw:
             str(Path(__file__).resolve().parents[1] / "public/kategorie/2100.jpg")
         )
         p.locator(".sh-plate img").wait_for()
+        expect(p.locator("#zakup")).to_contain_text("1079,70")
         snap("editor")
         button("Dodaj do koszyka")
         p.locator("dialog[open] .sh-cartline").wait_for()
@@ -117,6 +118,8 @@ with sync_playwright() as pw:
             assert private not in order.value.post_data
         link("Przejdź do historii")
         p.locator(".sh-record > summary").first.click()
+        expect(p.locator(".sh-record").first).to_contain_text("1079,70")
+        expect(p.locator(".sh-record").first).to_contain_text("W tym napisy · 30,00 zł")
         snap("account")
         assert "Brąz" in p.locator(".sh-record").first.text_content()
         p.goto(url + "/wycena", wait_until="networkidle")

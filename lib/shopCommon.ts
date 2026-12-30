@@ -1,3 +1,4 @@
+import {packSize} from './variantChoices'
 import type {Line, Product, Variant} from '../types'
 
 export const methods = ['Grawer', 'Tabliczka z tekstem', 'Nadruk', 'Własne logo', 'Projekt indywidualny']
@@ -24,17 +25,40 @@ export function validQty(v:Variant,qty:number) {
   return Number.isInteger(qty)&&qty>=(v.minQty??1)&&qty<=maxQty&&qty%(v.qtyStep??1)===0
 }
 
-export function unitPrice(v:Variant,qty:number):number|null {
+export function unitPrice(v:Pick<Variant,'price'|'tiers'>,qty:number):number|null {
   if(v.price===null)return null
   let price=v.price
   for(const [from,amount] of v.tiers??[])if(from>1&&qty>=from)price=amount
   return price
 }
 
+// All amounts are gross in grosze. A cart price is per sales unit, including its inscriptions.
+export const inscriptionPrice=1000
+export const inscriptionLabel=inscriptionPrice/100+' zł'
+type Award=Pick<Product,'category'|'name'>
+type Inscription={text:string;names?:string[]}
+type PricedVariant=Pick<Variant,'price'|'tiers'|'specs'|'pack'>
+
+// The catalogue also contains stands in Puchary and two plastic cups in Statuetki.
+export const isCup=(p:Award)=>/^puchar\b/i.test(p.name)||p.category==='Puchary'&&!/^(Amortyzator|Postument|Trofeum)\b/i.test(p.name)
+
+export function inscriptionFee(product:Award,v:Pick<Variant,'pack'|'specs'>,personal?:Inscription){
+  return isCup(product)&&(personal?.text.trim()||personal?.names?.some(n=>n.trim()))?inscriptionPrice*packSize(v):0
+}
+
+export function salePrice(product:Award,v:PricedVariant,qty:number,personal?:Inscription){
+  const price=unitPrice(v,qty)
+  return price===null?null:price+inscriptionFee(product,v,personal)
+}
+
+export function needsQuote(product:Award,personal?:Line['personal']){
+  return !!personal&&(!isCup(product)||!!personal.logo||['Własne logo','Projekt indywidualny'].includes(personal.method))
+}
+
 export function changedLines(lines:Line[],idx:ReturnType<typeof indexProducts>) {
   return lines.filter(l=>{
     const item = idx.get(l.sku)
-    return !item || item.product.id !== l.id || !validQty(item.variant,l.qty) || unitPrice(item.variant,l.qty) !== l.price
+    return !item || item.product.id !== l.id || !validQty(item.variant,l.qty) || salePrice(item.product,item.variant,l.qty,l.personal) !== l.price
   })
 }
 
