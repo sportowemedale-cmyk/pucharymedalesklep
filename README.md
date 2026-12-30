@@ -32,6 +32,8 @@ Skrypty testów przeglądarkowych używają Python Playwright oraz Chromium z /u
 python -m pip install playwright
 mkdir -p test-results
 (cd test-results && python ../tests/browse.py && python ../tests/guest.py && python ../tests/tryumf.py http://127.0.0.1:3000)
+python tests/purchase.py http://127.0.0.1:3000
+python tests/addons.py http://127.0.0.1:3000
 ```
 
 Przed zmianami ręcznymi w panelu polecenie `python tests/verify_snapshot.py http://127.0.0.1:3000` porówna wszystkie karty na działającym serwerze z lokalnym plikiem danych oraz sprawdzi wybrane fotografie. Jako argument można też podać adres wdrożenia.

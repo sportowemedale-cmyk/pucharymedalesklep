@@ -4,6 +4,13 @@
 
 **Wersja publiczna służy wyłącznie do testów.** Można wyszukać produkt, spersonalizować go, ułożyć zestaw na zawody, sprawdzić koszyk i zapisać zlecenie TEST. Nie dochodzi do zawarcia umowy, pobrania pieniędzy ani przekazania zlecenia do realizacji. Używaj fikcyjnych danych także w treści graweru, nazwie wydarzenia i uwagach.
 
+## Produkt dnia i dodatki
+
+- W [Popularnych nagrodach](https://pucharymedalesklep.vercel.app/#popularne-nagrody) sklep wyróżnia jeden z ośmiu modeli pucharów według daty w Warszawie. Pokazuje dostępne wysokości z ceną i zdjęciem. Po przejściu do szczegółów wybrana wysokość ma już ustawioną jedną sztukę.
+- Po dodaniu [medali](https://pucharymedalesklep.vercel.app/produkt/mmc30050) koszyk proponuje brakujące wstążki. Sprawdza zgodność z mocowaniem i uwzględnia wstążki w komplecie. Jeśli katalog nie podaje mocowania, sklep pokazuje kontakt z pracownią i odnośnik do katalogu wstążek.
+- Napis kosztuje **10 zł brutto za każdy puchar z tekstem**, również przy zakupie w opakowaniach. Tekst wspólny i osobne nazwiska na tym samym pucharze oznaczają jedną opłatę. Samo otwarcie edytora, pusta treść, logo lub uwagi nie doliczają opłaty za napis. Logo i projekty indywidualne wymagają osobnej wyceny.
+- Na [modelu 2100](https://pucharymedalesklep.vercel.app/produkt/2100) wybierz zestaw na podium, następnie „Dodaj napis” i „Wstaw miejsca I, II i III”. Suma wzrośnie o 30 zł. „Bez napisów” usuwa dopłatę. Serwer sprawdza aktualny koszt przy zapisie zamówienia testowego.
+
 ## Jak obejrzeć sklep w kilka minut
 
 1. Na [stronie głównej](https://pucharymedalesklep.vercel.app) wpisz `2100B` i wybierz wynik. Na [karcie wariantu](https://pucharymedalesklep.vercel.app/produkt/2100?sku=2100B) zmień rozmiar, otwórz personalizację i dodaj napis.
