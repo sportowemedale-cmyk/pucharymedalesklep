@@ -276,6 +276,21 @@ function ProductForm({product,sku,editing,preselect}:{product:Product;sku?:strin
     setError('')
   }
 
+  // Browsers can focus a field behind the sticky price bar without scrolling.
+  function revealControl(target:HTMLElement){
+    if(!target.matches('textarea, input:not([type=file]), select, button:focus-visible, summary:focus-visible, a:focus-visible'))return
+    requestAnimationFrame(()=>{
+      if(document.activeElement!==target)return
+      const bar=summary.current
+      const header=document.querySelector('.pmHead')
+      const top=header&&getComputedStyle(header).position==='sticky'?Math.max(0,header.getBoundingClientRect().bottom):0
+      const bottom=bar&&getComputedStyle(bar).position==='sticky'?Math.min(innerHeight,bar.getBoundingClientRect().top):innerHeight
+      const rect=target.getBoundingClientRect()
+      const margin=target.matches('textarea,input[type=text]')?38:8
+      if(rect.top<top+8||rect.bottom>bottom-margin)target.scrollIntoView({block:'center',behavior:'instant'})
+    })
+  }
+
   // Leave the selected controls above the sticky total when it first appears.
   function revealChoices(items:Variant[]){
     requestAnimationFrame(()=>{
@@ -364,7 +379,7 @@ function ProductForm({product,sku,editing,preselect}:{product:Product;sku?:strin
           <Compare sku={variant.sku} full/>
         </div>
       </div>
-      <div className={styles.order} aria-busy={!cart.ready} inert={!cart.ready}>
+      <div className={styles.order} onFocusCapture={e=>revealControl(e.target)} aria-busy={!cart.ready} inert={!cart.ready}>
         {!cart.ready&&<p className={styles.loading}>Wczytujemy opcje zakupu…</p>}
         {edit&&product.variants.length>1&&<label className="sh-field">Wariant w koszyku
           <select value={variant.sku} onChange={e=>show(product.variants.find(v=>v.sku===e.target.value)!)}>

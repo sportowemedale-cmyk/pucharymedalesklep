@@ -132,6 +132,14 @@ with sync_playwright() as pw:
     p.get_by_role('button', name=re.compile('Wstaw miejsca')).tap()
     expect(summary).to_contain_text('1019,70')
     snap('podium-inscriptions')
+    for field in fields.all():
+        field.focus()
+        p.wait_for_function("""() => {
+            const field = document.activeElement
+            const box = field.getBoundingClientRect()
+            return field.tagName === 'TEXTAREA' && box.bottom <= document.querySelector('#zakup').getBoundingClientRect().top
+                && document.elementFromPoint(box.x + 22, box.y + box.height / 2) === field
+        }""", timeout=4000)
     p.get_by_role('button', name='Bez napisów').tap()
     expect(summary).to_contain_text('989,70')
     p.locator('.sh-personalize').tap()
