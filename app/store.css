@@ -308,3 +308,8 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
 @media(max-width:1190px){
   .pmActions .cartLabel{display:block;position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 }
+/* Keep both navigation rows reachable when using the skip link. */
+@media(min-width:961px) and (min-height:571px){#tresc{scroll-margin-top:65px}}
+.shortcuts a{display:inline-flex;align-items:center;min-height:28px;margin-block:-8px}
+.shortcuts a+a{position:relative;border:0}
+.shortcuts a+a::before{content:'';position:absolute;left:0;height:12px;width:1px;background:#c9c9cd}
