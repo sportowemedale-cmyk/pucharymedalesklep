@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import {redirect} from 'next/navigation'
+import {retiredSection} from '../../lib/publicOffer'
 import {ChevronLeft, ChevronRight} from 'lucide-react'
 import {products, search, navigation} from '../../lib/catalog'
 import {toParams, type CardData, type Params} from '../../lib/common'
@@ -10,8 +12,21 @@ import type {Product} from '../../types'
 
 type Props = {searchParams: Promise<Record<string, string | string[] | undefined>>}
 
+async function catalogParams(searchParams:Props['searchParams']){
+ const f=toParams(await searchParams)
+ if(retiredSection(f.kategoria)||retiredSection(f.rodzaj)){
+  if(retiredSection(f.kategoria))delete f.kategoria
+  if(f.rodzaj?.startsWith('Wstążki'))f.kategoria='Wstążki'
+  delete f.rodzaj
+  delete f.strona
+  const query=new URLSearchParams(f as Record<string,string>).toString()
+  redirect(query?'/katalog?'+query:'/katalog')
+ }
+ return f
+}
+
 export async function generateMetadata({searchParams}: Props) {
- const f = toParams(await searchParams)
+ const f = await catalogParams(searchParams)
  return {
   title: f.kategoria || f.sport || 'Katalog nagród',
   alternates: {canonical: f.kategoria ? '/katalog?kategoria=' + encodeURIComponent(f.kategoria) : '/katalog'}
@@ -56,7 +71,7 @@ function Pagination({page, pages, params}: {page: number; pages: number; params:
 }
 
 export default async function Catalog({searchParams}: Props) {
- const f = toParams(await searchParams)
+ const f = await catalogParams(searchParams)
  const list = await products()
  const res = search(list, f, ['12','48','96'].includes(f.ile || '') ? Number(f.ile) : 24)
  const models = new Map(list.map(p => [p.id, p]))

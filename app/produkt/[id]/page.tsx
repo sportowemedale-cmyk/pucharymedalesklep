@@ -1,3 +1,4 @@
+import {caseId,diplomaId} from '../../../lib/diplomas'
 import {notFound} from 'next/navigation'
 import {products} from '../../../lib/catalog'
 import {SITE,summarize,catPath} from '../../../lib/common'
@@ -20,5 +21,5 @@ export default async function Page({params,searchParams}:Props){
   {'@type':'ListItem',position:1,name:'Strona główna',item:SITE+'/'},
   {'@type':'ListItem',position:2,name:product.category,item:SITE+catPath(product.category)},
   {'@type':'ListItem',position:3,name:product.name,item:SITE+'/produkt/'+product.id}]}]
- return <><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(ld).replace(/</g,'\\u003c')}}/><ProductView key={product.id} product={product} sku={(await searchParams).sku}/>{others.length>0&&<section className="wrap pmSection"><h2>Podobne produkty</h2><Cards items={others.slice(0,4).map(p=>summarize(p))}/></section>}<Saved recent={product.id}/></>
+ return <><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(ld).replace(/</g,'\\u003c')}}/><ProductView key={product.id} product={product} cases={product.id===diplomaId?all.find(p=>p.id===caseId)?.variants:undefined} sku={(await searchParams).sku}/>{product.category!=='Dyplomy'&&others.length>0&&<section className="wrap pmSection"><h2>Podobne produkty</h2><Cards items={others.slice(0,4).map(p=>summarize(p))}/></section>}<Saved recent={product.id}/></>
 }

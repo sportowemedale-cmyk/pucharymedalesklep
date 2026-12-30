@@ -1,7 +1,7 @@
 :root,body .sh{--brand:#88600d;--deep:#684805;--gold:var(--brand);--gold-fill:#e9b64b;--gold-hover:#f5c866;--gold-ink:#21190b;--gold-tint:#fff8e8;--gold-edge:#e5c789;--paper:#f6f7f9;--line:#e6e7ea;--ink:#212229;--muted:#63656f}
 .wrap{width:min(92%,1450px)}
 .topline{background:#f6f6f8;color:#494951;font-weight:550}
-.topline svg,.pmMore svg,.pmMore,.pmNav .saleTab,.sh .sh-kicker,.sportLinks a svg{color:var(--brand)}
+.topline svg,.pmMore svg,.pmMore,.sh .sh-kicker,.sportLinks a svg{color:var(--brand)}
 .topline .wrap{gap:24px;height:34px}
 .topline a:hover,.tree a:hover,.mobileNav a:hover{color:var(--brand)}
 .pmHead{border:0}
@@ -16,21 +16,22 @@
 .pmSearch:focus-within{border-color:var(--brand)}
 .pmSearch>button[aria-label=Szukaj]{background:var(--gold-fill);color:var(--gold-ink);width:57px;margin:-1px;height:46px;border-radius:0 6px 6px 0}
 .pmSearch>button[aria-label=Szukaj]:hover,.pmBtn.primary:hover,.pmBtn.gold:hover,.navRow .navStart:hover,.sh .sh-btn:not(.sh-alt):hover{background:var(--gold-hover);color:var(--gold-ink)}
-.shortcuts,.mobileLinks{display:flex;align-items:center;justify-content:center;line-height:1;font-weight:650;font-size:12px;margin:12px auto 0;color:var(--brand)}
-.shortcuts a,.mobileLinks a{padding:0 16px}
+.shortcuts,.mobileLinks{display:flex;align-items:center;justify-content:center;line-height:1.35;font-weight:650;font-size:13px;margin:10px auto 0;color:var(--brand)}
+.shortcuts a,.mobileLinks a{padding:0 12px}
 .shortcuts a+a,.mobileLinks a+a{border-left:1px solid #c9c9cd}
 .shortcuts a:hover{text-decoration:underline}
 .mobileLinks{display:none}
 .pmNav{border-bottom:1px solid var(--line);box-shadow:0 3px 6px #10101e06}
-.navRow{font-size:clamp(12px,.97vw,15px);font-weight:730;min-height:54px;gap:3px}
-.navRow>div{gap:3px}
-.navRow>div>a{padding-block:17px}
-.navRow .navStart{background:var(--gold-fill);color:var(--gold-ink);border-radius:5px;padding:10px 18px;gap:10px}
+.navRow{font-size:clamp(14px,1.12vw,16px);font-weight:710;min-height:58px;gap:4px}
+.navRow>div>a{padding-block:16px}
+.navRow .navStart,.navRow .navPlanner{border-radius:8px;min-height:44px;gap:8px;padding:8px 14px}
+.navRow .navStart{background:var(--gold-fill);color:var(--gold-ink)}
+.navRow .navPlanner{background:var(--gold-tint);color:var(--deep);border:1px solid var(--gold-edge)}
+.navRow .navPlanner:hover,.mobileMain a.navPlanner:hover{background:#ffedc5;color:var(--deep)}
+.pmHead .shortcuts .navPlanner{display:none}
+.pmNav :is(button,a):focus-visible,.mobileNav :is(a,summary,button):focus-visible{outline:3px solid var(--deep);outline-offset:2px}
 .navRow>div>button{padding:8px 0}
-.mega{border-inline:0;max-height:64vh;overflow-y:auto;font-size:14px}
-.allMenu .wrap{display:grid;grid-template-columns:repeat(7,1fr);gap:20px}
-.allMenu a{display:flex;flex-direction:column;align-items:center;gap:10px;font-weight:660}
-.allMenu img{height:92px;width:100%}
+.mega{border-inline:0;max-height:64vh;overflow-y:auto;white-space:normal;color:var(--ink);font-size:1rem}
 .featureBanner{position:relative;background:#eceae9;color:#212126;isolation:isolate;overflow:hidden}
 .featureBanner picture{position:absolute;inset:0;z-index:-1}
 .featureBanner img{width:100%;height:100%;object-fit:cover}
@@ -51,7 +52,7 @@
 .bannerButtons .dot:before{content:'';background:#77767b;width:10px;height:10px;border-radius:10px}
 .bannerButtons .dot[aria-current=true]:before{width:22px;background:#96650b}
 .shopCategories{padding-top:clamp(32px,3vw,54px)}
-.tileGrid{display:grid;grid-template-columns:repeat(8,1fr);gap:14px}
+.tileGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
 .tileGrid a{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:18px 7px 12px;border:1px solid var(--line);border-radius:11px;gap:6px;text-align:center;transition:border-color .18s,box-shadow .18s;font-size:clamp(13px,1.04vw,16px)}
 .tileGrid img{width:100%;height:clamp(94px,8.35vw,149px);object-fit:contain;margin-bottom:8px;transition:transform .28s}
 .tileGrid a:hover,.productCard:hover{border-color:var(--gold-edge);box-shadow:0 4px 14px #3e2a070d}
@@ -65,10 +66,6 @@
 .helpLine svg{color:var(--brand)}
 .helpLine svg:last-child{width:17px}
 .pmTabs button[aria-pressed=true]{color:var(--brand);border-color:currentColor}
-.eventBand{background:#241e14;color:white;display:grid;grid-template-columns:1fr 1.3fr;align-items:center;border-radius:14px;overflow:hidden}
-.eventBand img{width:100%;height:350px;object-fit:cover;object-position:center 45%}
-.eventBand div{padding:6% 9%}
-.eventBand p{margin:15px 0 24px;font-size:16px;max-width:34em}
 .pmFoot{background:#1c1c23}
 .pmFoot .pmLogo{width:178px}
 .pmFoot .footCols>div:nth-child(2){grid-template-columns:repeat(2,1fr);column-gap:23px}
@@ -160,13 +157,16 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
  .bannerInner{min-height:43vw}.bannerCopy h1{font-size:4.45vw}
  .bannerButtons{bottom:14px}
  .pmActions span{display:none}.pmActions{gap:25px}.pmHead .wrap{gap:4%}
- .pmHead .pmLogo{width:160px}.navRow{font-size:11.5px}
+ .pmHead .pmLogo{width:160px}.navRow .navStart,.navRow .navPlanner{padding-inline:9px}
  .viewSwitch span{display:none}.viewSwitch button{padding-inline:11px}
- .tileGrid{grid-template-columns:repeat(4,1fr)}.tileGrid img{height:130px}
+ .tileGrid{grid-template-columns:repeat(3,1fr)}.tileGrid img{height:130px}
  .tileGrid a{font-size:15px}.helpLine a{font-size:13px}
 }
 @media(max-width:1080px){
- .pmNav{display:none}.mobileToggle{display:block}
+ .pmNav{display:none}.mobileToggle{display:grid;place-items:center;min-height:44px;min-width:44px;margin-inline:-9px}
+ .pmHead .shortcuts a[href*="sekcja"]{display:none}
+ .pmHead .shortcuts .navPlanner{display:inline-flex;gap:5px;color:var(--deep)}
+ .pmHead .shortcuts a{padding-inline:9px;font-size:14px}
  .pmHead .wrap{height:93px;gap:3%}
  .topline .wrap{gap:16px}.topline a:nth-last-child(2){display:none}
  .filterSide{padding:13px}.shopList{gap:12px}
@@ -183,7 +183,6 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
  .pmHead .wrap{gap:2.5%}.pmActions{gap:19px}
  .bannerCopy{padding-top:20px}.bannerInner{min-height:47vw}
  .bannerCopy h1{font-size:4.8vw}.bannerCopy p{font-size:14px}
- .topline a:nth-last-child(3){display:none}
 }
 @media(max-width:760px){
  .topline .wrap{height:30px;font-size:11px}
@@ -193,7 +192,7 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
  .pmHead .searchWrap{flex-basis:100%;order:4;max-width:none;padding-top:0}
  .pmSearch{height:42px}.pmSearch input{font-size:14px}.pmSearch>button[aria-label=Szukaj]{width:49px;height:42px}
  .pmActions{gap:16px}.pmActions>a:nth-child(2){display:none}
- .shortcuts{display:none}.mobileLinks{display:flex;margin:0 auto;padding:6px 0 14px;font-size:12px}
+ .shortcuts{display:none}.mobileLinks{display:flex;margin:0 auto;min-height:44px;font-size:15px}
  .mobileLinks a{padding-inline:clamp(6px,2.7vw,15px)}
  .pmHead{border-bottom:1px solid var(--line)}
  .pmHead:has(+.mobileLinks){border:0}
@@ -202,7 +201,6 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
  .helpLine{display:block;padding:0 14px;margin-top:18px}
  .helpLine a{font-size:14px;justify-content:flex-start;padding:15px 3px;gap:12px}
  .helpLine a+a{border:0;border-top:1px solid var(--line)}.helpLine a svg:last-child{margin-left:auto}
- .eventBand{display:flex;flex-direction:column}.eventBand img{height:245px}.eventBand div{padding:24px}
  .shopResults .cards:not(.rows .cards){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  .resultTools{padding:10px}.toolRow{flex-wrap:wrap;gap:7px;align-items:center}
  .toolRow label{flex:1}.toolRow label:nth-child(3){order:4;flex:0 1 60%;margin-left:0}.toolRow label:nth-child(4){order:5}
@@ -239,7 +237,6 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
 @media(max-width:420px){
  .pmActions>a:first-child{display:flex}.pmActions{gap:14px;margin-right:4px}
  .pmHead .pmLogo{width:132px}.pmHead .wrap{gap:2px 11px}
- .mobileLinks{font-size:11px}
  .shopCategories .sectionTop h2{font-size:19px}
 }
 @media(max-width:360px){.pmHead .pmLogo{width:118px}.pmActions{gap:11px}.shopCategories .sectionTop h2{font-size:17px}.mobileLinks a{padding-inline:7px}.productCard .price{font-size:15px}}
@@ -258,27 +255,30 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
 .suggest :is(button,a) > svg, .suggest a { color: var(--brand) }
 .suggest img, .suggest b { flex-shrink: 0 }
 .suggest small { color: var(--muted) }
-.navRow > div > button { color: inherit; min-width: 25px; min-height: 44px }
+.navRow > div > button { color: inherit; min-width: 32px; min-height: 44px; border-radius: 6px }
+.navRow > div > button:hover { background:var(--gold-tint) }
 .navRow > div { gap: 0 }
 .navRow button svg, .mobileNav summary svg { transition: transform .18s ease }
 .mega { box-shadow: 0 16px 35px #18121d12; border-top: 1px solid var(--line) }
 .mega .subLinks { gap: 4px 18px }
-.subLinks a { padding-block: 7px; font-weight: 580 }
-.allMenu a { justify-content: flex-end; text-align: center; padding: 8px; border-radius: 8px }
-.allMenu a:hover { background: var(--gold-tint) }
+.subLinks a { display:flex;align-items:center;min-height:44px;font-size:1rem;font-weight:580 }
 .mobileNav { overscroll-behavior: contain }
 .mobileNav > div { padding: 0 20px 30px }
 .mobileNav .sectionTop { position: sticky; top: 0; background: white; margin-bottom: 10px; padding-block: 8px; z-index: 1 }
-.mobileNav .sectionTop button { display: grid; place-items: center; width: 42px; height: 42px; background: var(--paper); border-radius: 50% }
+.mobileNav .sectionTop button { display: grid; place-items: center; width: 44px; height: 44px; background: var(--paper); border-radius: 50% }
 .mobileNav .pmLogo { width: min(154px, 60%) }
-.mobileNav a.mobileCatalog { background: var(--gold-fill); color: var(--gold-ink); padding: 13px 15px; border-radius: 7px; gap: 10px; margin-bottom: 7px; font-weight: 740 }
+.mobileNav .mobileMain a { padding:13px 15px; border-radius:8px; gap:10px; margin-bottom:7px; justify-content:flex-start; font-weight:740; font-size:1rem }
+.mobileNav .mobileMain a.navPlanner { color:var(--deep); background:var(--gold-tint); border:1px solid var(--gold-edge) }
+.mobileNav .mobileMain a.mobileCatalog { color:var(--gold-ink); background:var(--gold-fill) }
+.mobileNav summary { font-size:1rem; min-height:48px; scroll-margin-top:84px }
+.mobileNav a:not(.pmLogo) { min-height:44px; scroll-margin-top:84px }
 .mobileCatalog svg:last-child { margin-left: auto }
 .mobileNav summary::-webkit-details-marker { display:none }
 .mobileNav details[open] summary, .mobileNav details a:first-of-type { color: var(--brand); font-weight: 740 }
 .mobileNav details[open] summary svg { transform: rotate(180deg) }
-.mobileNav details a { font-size: 14px; font-weight: 550; margin-left: 14px }
+.mobileNav details a { font-size: 1rem; font-weight: 550; margin-left: 14px }
 .mobileTools { padding-top: 14px }
-.mobileTools a:not(.pmLogo) { border: none; padding-block: 10px; font-size: 14px; color: #50515a }
+.mobileTools a:not(.pmLogo) { border: none; padding-block: 10px; font-size: 1rem; color: #50515a }
 .emptyBox, .sh .sh-empty { padding: clamp(32px, 4vw, 60px) 20px; border: 1px solid var(--line); border-radius: 12px; gap: 16px }
 .emptyBox > svg, .sh-empty > svg:first-child { width: 64px; height: 64px; padding: 16px; border-radius: 50%; background: var(--gold-tint); color: var(--brand) }
 .emptyBox h2 { font-size: clamp(21px,1.65vw,27px); text-wrap: balance }
@@ -290,8 +290,9 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
  .pmSearch .suggest { padding: 14px 16px }
  .pmSearch input { font-size: 16px }
  .pmSearch input::placeholder { font-size: 14px }
- .mobileLinks { padding: 0 0 4px }
- .mobileLinks a { display: flex; align-items: center; min-height: 36px }
+ .mobileLinks { padding:0;background:white; border-bottom:1px solid var(--line) }
+ .mobileLinks a { display:flex; align-items:center; justify-content:center; gap:7px; min-height:44px; color:var(--deep); font-weight:730; padding-inline:clamp(12px,6vw,32px) }
+ .mobileLinks a:hover { background:var(--gold-tint) }
  .mobileLinks a+a { border: 0; position: relative }
  .mobileLinks a+a::before { content: ''; position: absolute; left: 0; height: 12px; width: 1px; background: var(--line) }
  .pmActions a, .pmActions button, .mobileToggle { min-height: 40px; justify-content: center }
@@ -299,7 +300,8 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
  .info .heroActions .pmBtn, .setSummary .pmBtn { font-size: 14px; min-height: 46px; padding: 10px 14px }
  .info .heroActions .pmBtn { flex: 1 1 160px }
 }
-@media(min-width:1200px){.navRow > div > button{min-width:32px}}
+@media(min-width:1280px){.navRow > div > button{min-width:38px}}
+@media print{.mobileLinks{display:none}}
 @media(max-height:570px){.pmHead{position:relative}html{scroll-padding-top:12px}}
 
 .pmActions .cartLabel small{font-weight:650;font-size:13px;color:#4b4c52}
@@ -311,7 +313,7 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
 @media(min-width:961px) and (min-height:571px){#tresc{scroll-margin-top:65px}}
 .shortcuts a{display:inline-flex;align-items:center;min-height:28px;margin-block:-8px}
 .shortcuts a+a{position:relative;border:0}
-.shortcuts a+a::before{content:'';position:absolute;left:0;height:12px;width:1px;background:#c9c9cd}
+.shortcuts a+a:not(.navPlanner)::before{content:'';position:absolute;left:0;height:12px;width:1px;background:#c9c9cd}
 /* The product has its own persistent summary. Keep navigation in one scrolling block. */
 @media(min-width:1081px) {
   body:has(.sh-view #zakup) .pmHead{position:relative}

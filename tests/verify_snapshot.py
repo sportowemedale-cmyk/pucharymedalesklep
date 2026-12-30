@@ -1,4 +1,4 @@
-"""Compare the deployed Tryumf snapshot with catalog.json before manual overrides."""
+"""Compare the public snapshot and photos before manual overrides or stock updates."""
 
 import concurrent.futures
 import json
@@ -8,6 +8,19 @@ import sys
 import urllib.parse
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def public_models():
+    # Keep one source of truth for products offered after a supplier import.
+    command = [
+        str(ROOT / "node_modules" / ".bin" / "tsx"),
+        "-e",
+        "import {publicOffer} from './lib/publicOffer';"
+        "import {readFileSync} from 'node:fs';"
+        "const raw=JSON.parse(readFileSync('catalog.json','utf8'));"
+        "process.stdout.write(JSON.stringify(publicOffer(raw)))",
+    ]
+    return json.loads(subprocess.check_output(command, cwd=ROOT))
 
 
 def verify(base):
@@ -34,14 +47,14 @@ def verify(base):
         assert data and fetch(path) == data, path
         return 1
 
-    models = json.loads((ROOT / "catalog.json").read_text())
+    models = public_models()
     photos = set()
     required = set()
     for model in models:
         photos.update([model.get("cover"), *model.get("family", [])])
         for option in model["variants"]:
             photos.update([option["image"], *option.get("images", [])])
-            if option["sku"] in {"RP3015", "ME001/S-LUX", "3163B"}:
+            if model["category"] == "Dyplomy" or option["sku"] in {"RP3015", "ME001/S-LUX", "3163B"}:
                 required.update([option["image"], *option.get("images", [])])
     sample = set(sorted(filter(None, photos))[::95]) | required
     assert json.loads(fetch("/api/products"))["count"] == len(models)

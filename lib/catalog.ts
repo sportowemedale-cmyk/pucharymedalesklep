@@ -1,10 +1,11 @@
 import {cache} from 'react'
 import {getProducts} from './store'
+import {publicOffer} from './publicOffer'
 import {cats,norm,summarize,sports,type Params} from './common'
 import type {Variant,Product} from '../types'
-const spotlight=['2100','mmc30050','rp8000-s-g','m65','9201','hg15','1076','mmc5550','f24','2101','7249','v2-w-r']
+const spotlight=['2100','mmc30050','rp8000-s-g','m65','9201','dyplom-drewniany','1076','mmc5550','2101','7249','v2-w-r']
 const coll=new Intl.Collator('pl',{numeric:true})
-export const products=cache(getProducts)
+export const products=cache(async()=>publicOffer(await getProducts()))
 const groups=(a:string[])=>[...new Set(a.filter(Boolean))].sort(coll.compare)
 export function navigation(data:Product[]){
  const names=groups(data.flatMap(p=>[p.category,...p.alsoIn??[]]))
@@ -28,7 +29,7 @@ const code=(str:string)=>str.split('+').map(part=>norm(part).replaceAll(' ',''))
 const table=new WeakMap<Variant,{all:string;sku:string}>()
 function index(p:Product,v:Variant){
  let item=table.get(v)
- if(!item){item={all:norm([p.name,p.category,p.sport,p.sports?.join(" "),p.id,v.title,p.subcategory,p.alsoIn?.join(" "),v.label,v.sku,v.symbol,v.ean,...Object.values(v.specs)].join(' ')),sku:code(v.sku)};table.set(v,item)}
+ if(!item){item={all:norm([p.name,p.category,p.sport,p.sports?.join(" "),p.id.replace(/^figurka-/,''),v.title,p.subcategory,p.alsoIn?.join(" "),v.label,v.sku,v.symbol,v.ean,...Object.values(v.specs)].join(' ')),sku:code(v.sku)};table.set(v,item)}
  return item
 }
 function near(word:string,other:string){

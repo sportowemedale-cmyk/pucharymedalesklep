@@ -35,7 +35,8 @@ export function unitPrice(v:Pick<Variant,'price'|'tiers'>,qty:number):number|nul
 // All amounts are gross in grosze. A cart price is per sales unit, including its inscriptions.
 export const inscriptionPrice=1000
 export const inscriptionLabel=inscriptionPrice/100+' zł'
-type Award=Pick<Product,'category'|'name'>
+type Award=Pick<Product,'category'|'name'> & {id?:string}
+export const diplomaCasePrice=2000
 type Inscription={text:string;names?:string[]}
 type PricedVariant=Pick<Variant,'price'|'tiers'|'specs'|'pack'>
 
@@ -46,19 +47,19 @@ export function inscriptionFee(product:Award,v:Pick<Variant,'pack'|'specs'>,pers
   return isCup(product)&&(personal?.text.trim()||personal?.names?.some(n=>n.trim()))?inscriptionPrice*packSize(v):0
 }
 
-export function salePrice(product:Award,v:PricedVariant,qty:number,personal?:Inscription){
+export function salePrice(product:Award,v:PricedVariant,qty:number,personal?:Inscription,caseSku?:string){
   const price=unitPrice(v,qty)
-  return price===null?null:price+inscriptionFee(product,v,personal)
+  return price===null?null:price+inscriptionFee(product,v,personal)+(product.id==='dyplom-drewniany'&&caseSku?diplomaCasePrice:0)
 }
 
 export function needsQuote(product:Award,personal?:Line['personal']){
-  return !!personal&&(!isCup(product)||!!personal.logo||['Własne logo','Projekt indywidualny'].includes(personal.method))
+  return product.id!=='dyplom-drewniany'&&!!personal&&(!isCup(product)||!!personal.logo||['Własne logo','Projekt indywidualny'].includes(personal.method))
 }
 
 export function changedLines(lines:Line[],idx:ReturnType<typeof indexProducts>) {
   return lines.filter(l=>{
     const item = idx.get(l.sku)
-    return !item || item.product.id !== l.id || !validQty(item.variant,l.qty) || salePrice(item.product,item.variant,l.qty,l.personal) !== l.price
+    return !item || item.product.id !== l.id || !validQty(item.variant,l.qty) || salePrice(item.product,item.variant,l.qty,l.personal,l.caseSku) !== l.price
   })
 }
 

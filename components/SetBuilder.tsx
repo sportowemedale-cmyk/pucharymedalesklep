@@ -1,114 +1,270 @@
 'use client'
-import {useMemo,useState} from 'react'
-import Link from 'next/link'
-import {ArrowRight,Check,Printer,Save,ShoppingBag,Trophy} from 'lucide-react'
-import {useCart} from './Shop'
-import {Photo} from './Photo'
-import {money,productLink} from '../lib/common'
-import {fonts,indexProducts,inscriptionLabel,inscriptionPrice,isCup,methods,salePrice,total} from '../lib/shopCommon'
-import {ribbonNeeds} from '../lib/ribbons'
-import type {Line,Personal,Product} from '../types'
 
-const templates=[
- {name:'Kompaktowy',cups:['9201/G','9201/S','9201/B'],diploma:'HG150/G'},
- {name:'Klasyczny',cups:['2100A','2100B','2100C'],diploma:'HG152/G'},
- {name:'Na galę',cups:['1076A','1076B','1076C'],diploma:'HG155/G'}
-]
-const basic={title:'',date:'',sport:'',budget:'',participants:30,classes:1,events:1,places:3,teams:1,teamSize:1,style:1,personal:'',medals:true,ribbon:true,diploma:false,cups:true}
-type Form=typeof basic
-type Choice={sku?:string;qty?:number}
-type Edits=Record<string,Choice>
-const numeric=[['participants','Uczestnicy',9999],['classes','Kategorie wiekowe',30],['events','Konkurencje',30],['places','Miejsca na podium',3],['teams','Drużyny',999],['teamSize','Osoby na miejscu',100]] as const
-const storage='pm_event_set_tryumf'
-export function SetBuilder({options,sports}:{options:Product[];sports:string[]}){
- const [cfg,set]=useState<Form>(basic),[edits,edit]=useState<Edits>({}),[message,tell]=useState('')
+import {useEffect,useMemo,useRef,useState,type FormEvent} from 'react'
+import Link from 'next/link'
+import {ArrowLeft,ArrowRight,Check,ChevronDown,ChevronUp,Footprints,Medal,Minus,PenLine,Plus,Printer,RotateCcw,Save,ShoppingBag,SlidersHorizontal,Trophy,UsersRound} from 'lucide-react'
+import type {Product} from '../types'
+import {money,inscriptionLabel,maxQty} from '../lib/shopCommon'
+import {productLink} from '../lib/common'
+import {buildProposals,count,events,initial,partNames,places,quantities,recipients,type Bundle,type EventKind,type Part,type Picks,type Preferences,type Recipients} from '../lib/setPlanner'
+import {CustomSet} from './CustomSet'
+import {Photo} from './Photo'
+import {useCart} from './ShopBase'
+import styles from './SetBuilder.module.css'
+
+const key='pm-planner-1'
+const stages=['Wydarzenie','Nagrody','Twój zestaw']
+const eventIcons={individual:Trophy,team:UsersRound,festival:Footprints}
+const modes:Recipients[]=['both','all','winners','cups']
+const parts:Part[]=['cups','medals','ribbons']
+const forPeople=(n:number)=>n===1?'dla 1 osoby':'dla '+n+' osób'
+const numberLabel=(n:number,singular:string,plural:string,many:string)=>n+' '+(n===1?singular:([2,3,4].includes(n%10)&&![12,13,14].includes(n%100)?plural:many))
+const med=(n:number)=>numberLabel(n,'medal','medale','medali')
+const cup=(n:number)=>numberLabel(n,'puchar','puchary','pucharów')
+const ribbon=(n:number)=>numberLabel(n,'wstążka','wstążki','wstążek')
+function valid(s:unknown):s is Preferences{
+ if(!s||typeof s!=='object')return false
+ const p=s as Preferences
+ return Object.keys(initial).every(k=>typeof p[k as keyof Preferences]===typeof initial[k as keyof Preferences])&&
+   Object.hasOwn(events,p.event)&&modes.includes(p.recipients)&&p.caption.length<=120&&
+   quantities(p).people>0&&quantities(p).people<=maxQty&&quantities(p).budget>0
+}
+function Counter({label,value,update}:{label:string;value:string;update:(v:string)=>void}){
+ const n=count(value)
+ return <div className={styles.counter}>
+  <button type="button" disabled={n<=1} aria-label={'Zmniejsz · '+label} onClick={()=>update(String(n-1))}><Minus aria-hidden/></button>
+  <input type="text" inputMode="numeric" name={label} aria-label={label} value={value} maxLength={5} onFocus={e=>e.target.select()} onChange={e=>update(e.target.value)}/>
+  <button type="button" disabled={n>=maxQty} aria-label={'Zwiększ · '+label} onClick={()=>update(String(n+1))}><Plus aria-hidden/></button>
+ </div>
+}
+
+function Preview({selection}:{selection:Bundle[]}){
+ const trophies=selection.find(b=>b.part==='cups')?.items||[]
+ const medals=selection.find(b=>b.part==='medals')?.items||[]
+ const strap=selection.find(b=>b.part==='ribbons')?.items[0]
+ return <div className={styles.stage} aria-hidden="true">
+   <div className={styles.display} data-mixed={!!trophies.length&&!!medals.length}>
+   {trophies.length>0&&<div className={styles.cups}>
+    {[1,0,2].filter(i=>trophies[i]).map(i=><div key={i} data-place={i+1}>
+     <Photo loading="eager" src={trophies[i].image} alt=""/><span>{['I','II','III'][i]}</span>
+    </div>)}
+   </div>}
+   {medals.length>0&&<div className={styles.medals} data-trio={medals.length>1}>
+    {strap&&<Photo className={styles.strap} loading="eager" src={strap.image} alt=""/>}
+    <div>{medals.map(v=><Photo key={v.sku} loading="eager" src={v.image} alt=""/>)}</div>
+   </div>}
+   </div>
+ </div>
+}
+
+function Prices({cfg,selection,amount,fees,final}:{cfg:Preferences;selection:Bundle[];amount:number;fees:number;final:boolean}){
+ const q=quantities(cfg)
+ const left=q.budget-amount
+ return <aside className={styles.preview} aria-label="Podgląd zestawu">
+  <div className={styles.previewTitle}>{final?'Zestaw':'Propozycja'} {forPeople(q.people)}</div>
+  <Preview selection={selection}/>
+  <div className={styles.bill} aria-live="polite" aria-atomic="true">
+    {!final&&<p className={styles.counts}>{[q.cups&&cup(q.cups),q.medals&&med(q.medals),q.ribbons&&ribbon(q.ribbons)].filter(Boolean).join(' · ')}</p>}
+    {final&&<div className={styles.billLines}>
+     {selection.map(b=><div key={b.part}><span>{partNames[b.part]} · {b.items.length*b.lines[0].qty} szt.</span><span>{money(b.amount-(b.part==='cups'?fees:0))}</span></div>)}
+     {fees>0&&<div><span>Napisy · {q.cups} × {inscriptionLabel}</span><span>{money(fees)}</span></div>}
+    </div>}
+    <div className={styles.price}><span>Razem brutto</span><strong>{money(amount)}</strong></div>
+    <div className={styles.meter} data-over={left<0}><span style={{width:Math.min(100,100*amount/q.budget)+'%'}}/></div>
+    <div className={styles.remainder} data-over={left<0}>{left>=0?<><Check size={19} aria-hidden/> Zostaje {money(left)} z {money(q.budget)}</>:'Ponad budżet o '+money(-left)}</div>
+    <p className={styles.delivery}>Bez kosztów dostawy{q.medals===q.people&&q.people>1?' · ok. '+money(Math.round(amount/q.people))+' na osobę':''}</p>
+  </div>
+ </aside>
+}
+
+function ProductGroup({group,options,change}:{group:Bundle;options:Bundle[];change:(id:string)=>void}){
+ const [expanded,toggle]=useState(false)
+ const label=partNames[group.part]
+ const canChange=options.length>1
+ const trigger=useRef<HTMLButtonElement>(null)
+ return <div className={styles.group}>
+   <div className={styles.groupHeading}><h3>{label}</h3>
+    {canChange&&<button ref={trigger} type="button" aria-expanded={expanded} aria-label={(expanded?'Zamknij wybór':'Zmień')+' · '+label}
+      onClick={()=>toggle(!expanded)}>{expanded?'Zamknij':'Zmień'}{expanded?<ChevronUp aria-hidden size={18}/>:<ChevronDown aria-hidden size={18}/>}</button>}
+   </div>
+   {expanded?<div className={styles.options} role="group" aria-label={'Wybierz · '+label}>
+    {options.map(b=><button key={b.id} type="button" aria-pressed={group.id===b.id} onClick={()=>{change(b.id);toggle(false);trigger.current?.focus()}}>
+      <Photo src={b.items[0].image} alt=""/>
+      <span>{b.title}<small>{b.description}</small></span><b>{money(b.amount)}</b>
+    </button>)}
+   </div>:group.items.map((v,i)=>{
+    const l=group.lines[i]
+    const what=group.part==='cups'?places[i]+' · '+v.label:group.part==='medals'?group.title+' · '+v.specs.Kolor:group.title
+    return <div className={styles.item} key={v.sku}>
+     <Link href={productLink(group.id,v.sku)} target="_blank" aria-label={what+' · Otwórz produkt w nowej karcie'}><Photo src={v.image} alt=""/></Link>
+     <div><strong>{what}</strong><span>{l.qty} × {money(l.price)}{l.personal?' z napisem':''}</span>
+       {l.personal&&<span className={styles.inscription}>{l.personal.text}</span>}</div>
+     <b>{money(l.price!*l.qty)}</b>
+    </div>
+   })}
+ </div>
+}
+
+export function SetBuilder({options,sports,budget,people}:{options:Product[];sports:string[];budget:string;people:string}){
+ const [cfg,set]=useState<Preferences>({...initial,budget:budget||initial.budget,people:people||initial.people})
+ const [step,stage]=useState(0),[custom,manual]=useState(false)
+ const [picks,choose]=useState<Picks>({})
+ const [hasSaved,available]=useState(false),[message,tell]=useState('')
+ const heading=useRef<HTMLHeadingElement>(null)
  const cart=useCart()
- const idx=useMemo(()=>indexProducts(options),[options])
- const text=cfg.personal.trim()
- const inscription:Personal|undefined=text?{text,method:methods[1],font:fonts[0],align:'center'}:undefined
- const count=cfg.classes*cfg.events,template=templates[cfg.style]
- const rows:{key:string;title:string;category:string;sku:string;qty:number;place?:number}[]=[]
- for(let i=0;i<cfg.places;i++){
-  const title=['I miejsce','II miejsce','III miejsce'][i]
-  if(cfg.cups)rows.push({key:'c'+i,title:title+' · puchar',category:'Puchary',sku:template.cups[i],qty:count,place:i+1})
-  if(cfg.medals)rows.push({key:'m'+i,title:title+' · medal',category:'Medale',sku:['MMC30050/G','MMC30050/S','MMC30050/B'][i],qty:count*cfg.teamSize,place:i+1})
+ const result=useMemo(()=>buildProposals(cfg,options,picks),[cfg,options,picks])
+ const {q,choice,automatic,lines,fees}=result
+ const over=!!choice&&choice.amount>q.budget
+ const issue=!q.budget?'Wpisz budżet większy od zera, np. 500 lub 500,50.':
+  !q.people||q.people>maxQty?'Podaj liczbę całkowitą. Zestaw może objąć od 1 do 9999 osób.':''
+ const team=cfg.event==='team'
+ const mobileTitle=step===0?'Jakie wydarzenie organizujesz?':step===1?'Kogo chcesz nagrodzić?':'Sprawdź swój zestaw'
+ useEffect(()=>{try{if(localStorage.getItem(key))available(true)}catch{}},[])
+ function update(values:Partial<Preferences>,retain=false){
+   set(prev=>({...prev,...values}))
+   if(!retain)choose({})
+   tell('')
  }
- const medalQty=rows.filter(r=>r.category==='Medale').reduce((n,r)=>n+(edits[r.key]?.qty??r.qty),0)
- if(cfg.medals&&cfg.ribbon)rows.push({key:'ribbon',title:'Wstążki do medali',category:'Wstążki',sku:'V2-W/R',qty:medalQty})
- if(cfg.diploma)rows.push({key:'diploma',title:'Dyplomy za udział',category:'Dyplomy',sku:template.diploma,qty:cfg.participants})
- const lines:Line[]=[]
- const groups=rows.map(r=>{
-  const qty=edits[r.key]?.qty??r.qty
-  const choices=options.filter(p=>p.category===r.category).flatMap(p=>p.variants.map(v=>{
-   const personal=isCup(p)?inscription:undefined
-   return {...v,id:p.id,name:v.title||p.name,price:salePrice(p,v,qty,personal),personal}
-  })).filter(item=>{
-   // The ribbon row follows all medals. Check fit independently of any quantity override.
-   if(r.category!=='Wstążki')return true
-   return !ribbonNeeds([...lines,{id:item.id,sku:item.sku,qty:medalQty,price:item.price}],idx).length
-  })
-  const item=choices.find(p=>p.sku===edits[r.key]?.sku)||choices.find(p=>p.sku===r.sku)||choices[0]
-  if(item){
-   const {id,sku,price,personal}=item
-   const note=[r.title,cfg.title,cfg.sport,cfg.date,cfg.teams+' drużyn',cfg.participants+' uczestników',cfg.budget&&'Budżet '+cfg.budget+' zł',
-    !personal&&r.category!=='Wstążki'&&text].filter(Boolean).join(' · ')
-   lines.push({id,sku,qty,price,personal,note})
+ function activePicks():Picks{return Object.fromEntries((choice?.parts||[]).map(b=>[b.part,b.id]))}
+ function go(n:number,advanced=false){
+   stage(n);manual(advanced);tell('')
+   requestAnimationFrame(()=>{heading.current?.focus({preventScroll:true});heading.current?.scrollIntoView({block:'start',behavior:'instant'})})
+ }
+ function submit(e:FormEvent){
+  e.preventDefault()
+  if(issue){tell(issue);return}
+  if(step<2)go(step+1)
+  else if(choice&&!over&&cart.ready){
+    if(!cart.add(lines))tell('Nie udało się dodać całego zestawu. Sprawdź liczbę pozycji w koszyku.')
   }
-  return {...r,qty,choices,item}
- })
- const inscribed=lines.reduce((n,l)=>n+(l.personal?l.qty:0),0)
- const sum=lines.length===rows.length?total(lines):null
- const blocked=!lines.length||lines.length!==rows.length||lines.some(r=>r.qty>9999||r.qty<1)
- function patch(v:Partial<Form>){set({...cfg,...v});tell('')}
- function update(key:string,value:Choice){edit({...edits,[key]:{...edits[key],...value}});tell('')}
- function remember(){
-  try{localStorage.setItem(storage,JSON.stringify({cfg,edits}));tell('Zestaw zapisany w tej przeglądarce.')}catch{tell('Brak dostępu do pamięci przeglądarki.')}
+ }
+ function save(){
+   try{
+    localStorage.setItem(key,JSON.stringify({cfg,picks:activePicks()}));available(true)
+    tell('Zestaw zapisany na tym urządzeniu.')
+   }catch{tell('Brak miejsca na zapis. Możesz wydrukować zestaw.')}
  }
  function restore(){
-  try{const item=JSON.parse(localStorage.getItem(storage)||'null')
-   if(!item||!templates[item.cfg.style]||!Number.isInteger(item.cfg.places)||item.cfg.places<1||item.cfg.places>3||typeof item.cfg.personal!=='string'){tell('Nie znaleziono zapisanego zestawu.');return}
-   set({...basic,...item.cfg});edit(item.edits||{});tell('Wczytano zestaw. Sprawdź aktualne warianty i liczby sztuk.')
-  }catch{tell('Nie udało się otworzyć zestawu.')}
+  try{
+   const saved=JSON.parse(localStorage.getItem(key)||'null')
+   if(!valid(saved?.cfg))throw new Error()
+   const selected:Picks={}
+   for(const part of parts)if(typeof saved.picks?.[part]==='string')selected[part]=saved.picks[part]
+   set(saved.cfg);choose(selected);go(2)
+   tell('Wczytano zestaw. Sprawdź aktualne ceny i dostępność.')
+  }catch{tell('Nie można odczytać tego zestawu. Utwórz nowy.')}
  }
- return <main className="wrap pmSection buildSet">
- <div className="eyebrow">Dla organizatorów</div><h1>Skompletuj zestaw nagród</h1>
- <p>Wybierz nagrody dla każdej konkurencji i kategorii. Dla drużyn wpisz, ile osób otrzyma medal za jedno miejsce.</p>
- <div className="setGrid">
- <div className="setForm">
-  <h2>Twoje wydarzenie</h2>
-  <label>Nazwa wydarzenia<input placeholder="np. Turniej o Puchar Miasta" maxLength={70} value={cfg.title} onChange={e=>patch({title:e.target.value})}/></label>
-  <div className="setFields">
-   <label>Dyscyplina<select value={cfg.sport} onChange={e=>patch({sport:e.target.value})}><option value="">Dowolna</option>{sports.map(s=><option key={s}>{s}</option>)}</select></label>
-   <label>Data zawodów<input type="date" value={cfg.date} onChange={e=>patch({date:e.target.value})}/></label>
-   {numeric.map(([key,title,max])=><label key={key}>{title}<input type="number" min={1} max={max} value={cfg[key]} onFocus={e=>e.target.select()} onChange={e=>{patch({[key]:Math.max(1,Math.min(max,Math.floor(+e.target.value)))});edit(prev=>Object.fromEntries(Object.entries(prev).map(([k,v])=>[k,{sku:v.sku}])) )}}/></label>)}
-  </div>
-  <label>Budżet (zł)<input type="number" min="0" step="0.01" placeholder="Opcjonalnie" value={cfg.budget} onChange={e=>patch({budget:e.target.value})}/></label>
-  <label>Treść personalizacji (opcjonalnie)<textarea maxLength={210} placeholder="np. nazwa klubu i data zawodów" rows={3} value={cfg.personal} onChange={e=>patch({personal:e.target.value})}/></label>
-  {(cfg.cups||cfg.medals||cfg.diploma)&&<small>{cfg.cups&&<>Za napis doliczamy {inscriptionLabel} brutto do każdego pucharu. </>}{(cfg.medals||cfg.diploma)&&'Personalizację medali i dyplomów wyceniamy osobno.'}</small>}
-  <small>Wersja testowa. Nie wpisuj danych osobowych. W koszyku możesz dopracować każdy napis i dodać logo.</small>
-  <button className="pmMore" onClick={restore}>Wczytaj zapisany zestaw <ArrowRight/></button>
+ const changes=useMemo(()=>{
+   if(issue||(!over&&choice)||automatic)return []
+   return modes.filter(m=>cfg.recipients!==m).map(recipients=>({recipients,plan:buildProposals({...cfg,recipients},options).automatic})).filter(c=>c.plan)
+ },[issue,over,choice,automatic,cfg,options])
+ const teamCount=team?count(cfg.teams):count(cfg.people)
+ const podium=Math.min(3,teamCount)
+ const winning=podium*(team?count(cfg.players):1)
+ const descriptions:Record<Recipients,string>={
+   both:med(q.people)+' dla uczestników i '+cup(podium)+' na podium',
+   all:med(q.people)+' · po jednym na osobę',
+   winners:cup(podium)+' i '+med(winning)+(team?' dla zawodników z podium':' za najlepsze miejsca'),
+   cups:cup(podium)+(team?' dla najlepszych drużyn':' za najlepsze miejsca')
+ }
+ const counter=(field:'people'|'teams'|'players',label:string)=><div className={styles.field}>
+   <span>{label}</span><Counter label={label} value={cfg[field]} update={v=>update({[field]:v})}/>
  </div>
- <div className="setResult"><h2><Trophy/> {count===1?'Nagrody na jedno podium':'Liczba zestawów na podium · '+count}</h2>
- <div className="setStyles">{templates.map((t,i)=><button key={t.name} type="button" aria-pressed={cfg.style===i} onClick={()=>{patch({style:i});edit({})}}>{t.name}</button>)}</div>
- <div className="setChecks">{([['cups','Puchary'],['medals','Medale'],['ribbon','Wstążki'],['diploma','Dyplomy']] as const).map(([k,s])=><label key={k}><input type="checkbox" checked={cfg[k]&&(k!=='ribbon'||cfg.medals)} onChange={e=>patch({[k]:e.target.checked})} disabled={k==='ribbon'&&!cfg.medals}/>{s}</label>)}</div>
- {groups.map(g=>!g.item?<p key={g.key}>{g.category==='Wstążki'?'Brak wspólnej wstążki do wybranych medali. Odznacz wstążki i dobierz je w koszyku.':'Brak modeli w kategorii '+g.category+'.'}</p>:<div key={g.key} className="setRow">
- <Link href={productLink(g.item.id,g.item.sku)} target="_blank"><Photo src={g.item.image} alt={g.item.name}/></Link>
- <label>{g.title}
-  <select aria-label={g.title} value={g.item.sku} onChange={e=>update(g.key,{sku:e.target.value})}>
-   {g.choices.map(p=><option key={p.sku} value={p.sku}>{p.symbol||p.sku} · {g.category==='Wstążki'?p.name:p.label} · {money(p.price)}</option>)}
-  </select>
-  <small>{g.item.name}{g.item.personal?' z napisem':''} · {g.item.price===null?'Do wyceny':money(g.item.price)+' brutto / szt.'}</small>
- </label>
- <label>Sztuk<input type="number" value={g.qty} min={1} max={9999} onFocus={e=>e.target.select()} onChange={e=>update(g.key,{qty:Math.max(1,Math.min(9999,Math.floor(+e.target.value)))})}/></label>
- </div>)}
- <div className="setSummary"><strong aria-live="polite">{!rows.length?'Wybierz przynajmniej jeden rodzaj nagrody.':sum!==null?'Razem brutto · '+money(sum):'Wartość zestawu do wyceny'}</strong>
- {inscribed>0&&<p>{sum!==null?'W tym napisy na pucharach':'Napisy na pucharach'} · {inscribed} × {inscriptionLabel} = {money(inscribed*inscriptionPrice)} brutto</p>}
- {lines.some(l=>l.qty>9999)&&<p>Podziel zestaw na części po maksymalnie 9999 sztuk.</p>}
- {sum!==null&&Number(cfg.budget)>0&&<p>{sum>Math.round(Number(cfg.budget)*100)?'Przekroczony budżet':'W ramach budżetu'} · bez dostawy i usług wycenianych osobno</p>}
- {cfg.budget&&sum===null&&<p>Pracownia porówna koszt z podanym budżetem po potwierdzeniu cen.</p>}
- <small>Przed realizacją potwierdzimy dostępność, projekt i dostawę. Zmiana stylu przywraca sugerowane produkty i ilości.</small>
- <button className="pmBtn primary" disabled={blocked||!cart.ready} onClick={()=>cart.add(lines)}>Dodaj zestaw do koszyka <ShoppingBag/></button>
- <div className="setChecks"><button onClick={remember}><Save size={16}/> Zapisz zestaw</button><button onClick={()=>print()}><Printer size={16}/> Drukuj / PDF</button></div>
- {message&&<p role="status"><Check size={17}/> {message}</p>}</div>
- </div></div></main>
+ return <main className={'wrap '+styles.planner}>
+  <div className={styles.header}>
+   <h1>Stwórz swój zestaw</h1>
+   <button className={styles.link} type="button" onClick={()=>go(step,!custom)}>
+    {custom?<><ArrowLeft size={18} aria-hidden/>Wróć do kreatora</>:<><SlidersHorizontal size={18} aria-hidden/>Wybór ręczny</>}
+   </button>
+  </div>
+  {custom?<div className={styles.advanced}><h2 ref={heading} tabIndex={-1}>Zestaw dla wielu kategorii i konkurencji</h2><CustomSet options={options} sports={sports}/></div>:
+  <form noValidate onSubmit={submit} className={styles.layout}>
+   <div className={styles.content}>
+    <ol className={styles.steps} aria-label="Etapy tworzenia zestawu">
+     {stages.map((s,i)=><li key={s} aria-current={i===step?'step':undefined}>
+      <button type="button" disabled={i>=step} onClick={()=>go(i)} data-done={i<step}>
+       <span>{i<step?<Check size={17} aria-hidden/>:i+1}</span>{s}
+      </button>
+     </li>)}
+    </ol>
+    <h2 tabIndex={-1} ref={heading}>{mobileTitle}</h2>
+    {step===0&&<>
+     <div className={styles.events} role="group" aria-label="Rodzaj wydarzenia">
+      {(Object.keys(events) as EventKind[]).map(e=>{
+       const Icon=eventIcons[e]
+       return <button key={e} type="button" aria-pressed={cfg.event===e}
+         onClick={()=>{if(cfg.event!==e)update({event:e,recipients:e==='festival'?'all':e==='team'?'winners':'both'})}}>
+        <Icon size={28} aria-hidden/>{events[e]}{e===cfg.event&&<Check size={19} aria-hidden className={styles.check}/>}
+       </button>
+      })}
+     </div>
+     <div className={styles.inputs}>
+      <label className={styles.field}><span>Budżet na nagrody</span>
+       <span className={styles.budget}><input name="budzet" value={cfg.budget} type="text" maxLength={14} inputMode="decimal" onFocus={e=>e.target.select()}
+        aria-label="Budżet na nagrody w złotych" placeholder="np. 500" onChange={e=>update({budget:e.target.value})}/><b>zł</b></span>
+      </label>
+      {!team&&counter('people','Liczba osób')}
+      {team&&<>{counter('teams','Liczba drużyn')}{counter('players','Osób w drużynie')}</>}
+     </div>
+     {issue?<p role="alert" className={styles.error}>{issue}</p>:<p className={styles.hint}>{team?'Łącznie '+numberLabel(q.people,'osoba','osoby','osób')+'. ':''}Możesz podać przybliżoną liczbę osób.</p>}
+    </>}
+    {step===1&&<>
+      <div className={styles.who} role="group" aria-label="Wybierz rodzaj nagród">
+       {modes.map(m=>{
+        const Icon=m==='all'?Medal:m==='both'?UsersRound:Trophy
+        return <button key={m} type="button" aria-pressed={cfg.recipients===m} onClick={()=>{if(cfg.recipients!==m)update({recipients:m})}}>
+         <Icon aria-hidden/><span>{recipients[m]}<small>{descriptions[m]}</small></span>
+         <span className={styles.radio}>{cfg.recipients===m&&<Check aria-hidden size={18}/>}</span>
+        </button>
+       })}
+      </div>
+      {q.medals>0&&<label className={styles.extra}>
+        <input type="checkbox" checked={cfg.withRibbon} onChange={e=>update({withRibbon:e.target.checked})}/>
+        Wstążka do każdego medalu
+      </label>}
+      {q.cups>0&&<>
+       <label className={styles.extra}>
+        <input type="checkbox" checked={cfg.withInscription} onChange={e=>{choose(activePicks());update({withInscription:e.target.checked},true)}}/>
+        <span>Napisy na pucharach <b>+{inscriptionLabel} / szt.</b></span>
+       </label>
+       {cfg.withInscription&&<label className={styles.caption}>
+        {places.slice(0,q.cups).map(p=>p.split(' ')[0]).join(', ')} miejsce na odpowiednich pucharach
+        <input type="text" value={cfg.caption} maxLength={120} placeholder="Dodatkowy tekst, np. nazwa turnieju" onChange={e=>update({caption:e.target.value},true)}/>
+       </label>}
+      </>}
+    </>}
+    {step===2&&<>
+     <p className={styles.description}>{events[cfg.event]} · {recipients[cfg.recipients]}</p>
+     {choice?.parts.map(b=><ProductGroup key={b.part} group={b} options={result.groups[b.part]}
+       change={id=>{choose({...activePicks(),[b.part]:id});tell('')}}/>)}
+     {choice&&<div className={styles.commands}>
+      <button type="button" onClick={save}><Save aria-hidden/>Zapisz zestaw</button>
+      <button type="button" onClick={()=>window.print()}><Printer aria-hidden/>Drukuj / PDF</button>
+     </div>}
+    </>}
+    {step<2&&<div className={styles.controls}>
+     {step===1&&<button type="button" className={styles.link} onClick={()=>go(0)}><ArrowLeft size={19}/>Wstecz</button>}
+     <button type="submit" className={styles.primary} disabled={!!issue}>{step?'Pokaż zestaw':'Dalej, wybierz nagrody'}<ArrowRight size={20} aria-hidden/></button>
+    </div>}
+    {step===0&&hasSaved&&<button type="button" className={styles.link} onClick={restore}><RotateCcw size={19}/>Wczytaj zapisany zestaw</button>}
+    {message&&<p role="status" className={styles.notice}>{message}</p>}
+   </div>
+   <div className={styles.summary}>
+    {choice?<Prices cfg={cfg} selection={choice.parts} amount={choice.amount} fees={fees} final={step===2}/>:
+     <p className={styles.notice}>{issue?'Uzupełnij dane, żeby zobaczyć nagrody.':'Brak pełnego zestawu w tej konfiguracji. Zmień rodzaj nagród lub liczbę osób.'}</p>}
+    {!issue&&(!choice||over)&&<div className={styles.alternative} role="status">
+      {automatic?<button type="button" onClick={()=>choose({})}>Dopasuj do budżetu · {money(automatic.amount)}</button>:
+       <>{choice&&<p>Najtańszy taki zestaw w kreatorze kosztuje {money(result.minimum!)}.</p>}
+        {changes.slice(0,2).map(c=><button key={c.recipients} type="button" onClick={()=>{update({recipients:c.recipients});go(1)}}>{recipients[c.recipients]} · {money(c.plan!.amount)}</button>)}
+        {!changes.length&&<p>Spróbuj mniejszego zestawu lub <Link href="/wycena">zapytaj o wycenę</Link>.</p>}
+       </>}
+    </div>}
+    {step===2&&<>
+      {choice&&!over&&<button type="submit" className={styles.primary} disabled={!cart.ready}><ShoppingBag size={21} aria-hidden/>Dodaj zestaw do koszyka</button>}
+      <div className={styles.back}><button type="button" className={styles.link} onClick={()=>go(1)}><PenLine size={17}/>Zmień nagrody</button>
+       <button type="button" className={styles.link} onClick={()=>go(0)}>Zmień budżet</button></div>
+    </>}
+   </div>
+  </form>}
+ </main>
 }

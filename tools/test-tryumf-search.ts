@@ -3,9 +3,11 @@ import {readFileSync} from 'node:fs'
 import type {Product} from '../types'
 import type {Params} from '../lib/common'
 import {search} from '../lib/catalog'
+import {publicOffer} from '../lib/publicOffer'
 
 // Use the checked-in snapshot only. The test makes no requests to the shop or supplier.
-const data:Product[]=JSON.parse(readFileSync('catalog.json','utf8'))
+const source:Product[]=JSON.parse(readFileSync('catalog.json','utf8'))
+const data=publicOffer(source)
 let checked=0
 for(const p of data){
  for(const v of p.variants){
@@ -22,17 +24,22 @@ for(const p of data){
   checked++
  }
 }
-assert.equal(checked,6116)
+assert.equal(checked,5482)
 for(const [q,sku] of [
  ['MC6001 AG S+', 'MC6001/AG-S+'],
  ['mc6001 ag s+ V3', 'MC6001/AG-S+_V3'],
  ['mc6001 ag s v3', 'MC6001/AG-S_V3'],
  ['MMC30050 g', 'MMC30050/G'],
- ['HG152ETUI/G', 'HG152+ETUI/G'],
- ['R003-160/G/BK', 'R003-160\\G\\BK']
+ ['EX 152', 'EX152'],
+ ['BTY 1912 RR', 'BTY1912/RR'],
+ ['podziękowania', 'EX152'],
+ ['80013 GR FA', '80013/GR/FA']
 ]){
  assert.equal(search(data,{q},5).products[0]?.sku,sku,q)
 }
+// Original backslash SKU resolves in the source snapshot only.
+assert.equal(search(source,{q:'R003-160/G/BK'},5).products[0]?.sku,'R003-160\\G\\BK')
+assert.equal(search(data,{q:'R003-160/G/BK'},5).count,0)
 assert.equal(search(data,{q:'MC6001/AG-S+',do:'10'}).count,0)
 assert.equal(search(data,{q:'MC6001/AG-S',do:'10'}).products[0].price,950)
 assert.equal(search(data,{q:'MC6001/AG-S+',sort:'cena'}).products[0].price,1310)

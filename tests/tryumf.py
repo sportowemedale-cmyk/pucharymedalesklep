@@ -14,8 +14,8 @@ with sync_playwright() as pw:
     def go(path):
         r=p.goto(url+path,wait_until='domcontentloaded',timeout=65000)
         assert r.ok,(path,r.status)
-        p.wait_for_timeout(950)
-        if path.startswith("/produkt/"): p.locator('form[data-ready="true"]').wait_for()
+        ready = 'form[data-ready="true"]' if path.startswith("/produkt/") else "next-route-announcer"
+        p.locator(ready).wait_for(state="attached", timeout=65000)
     go('/katalog?kategoria=Puchary')
     expect(p.locator('.productCard')).to_have_count(24)
     p.get_by_role('button',name='Lista',exact=True).click()
@@ -61,7 +61,7 @@ with sync_playwright() as pw:
         assert p.evaluate('document.documentElement.scrollWidth')<=w,w
     print('OK · karton, zmiana zdjęcia i wariantu, urządzenia mobilne',flush=True)
     go('/katalog?sekcja=best-price')
-    expect(p.locator('h1')).to_contain_text('51')
+    expect(p.locator('h1 small')).to_have_text('42 modele')
     p.locator('aside input[name=do]').fill('50')
     p.locator('aside .range button').click()
     p.wait_for_url(re.compile('.*do=50.*'))
@@ -71,6 +71,19 @@ with sync_playwright() as pw:
     assert all(x=='W magazynie' for x in p.locator('.cards .cardStatus').all_text_contents())
     assert not failures,failures[:6]
     print('OK · cena i filtr dostępności',flush=True)
+    go('/katalog?kategoria=Dyplomy')
+    expect(p.locator('.productCard')).to_have_count(2)
+    expect(p.locator('.productCard .cardMeta')).to_have_text(['EX152','BTY1608/BL'])
+    expect(p.locator('aside option[value="Akcesoria"], aside option[value="Figurki"]')).to_have_count(0)
+    for i, sku, count, price in [(0,'EX154',4,'95,00 zł'),(1,'BTY1912/RR',12,'159,00 zł')]:
+        p.locator('.productCard .peek').nth(i).click()
+        select=p.get_by_label('Sprawdź wariant')
+        expect(select.locator('option')).to_have_count(count)
+        select.select_option(value=sku)
+        expect(p.locator('.quick .price')).to_contain_text(price)
+        p.get_by_role('button',name='Zamknij podgląd').click()
+        expect(p.locator('.quick')).to_have_count(0)
+    print('OK · dyplomy, etui, warianty i ceny w podglądzie',flush=True)
     go('/produkt/3163?sku=3163B')
     expect(p.locator('.sh-thumbrow button')).to_have_count(3)
     p.locator('.sh-thumbrow button').last.click()

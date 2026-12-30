@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {statSync} from 'node:fs'
 import {changedLines,indexProducts,unitPrice,validQty} from '../lib/shopCommon'
 import {search,navigation,products} from '../lib/catalog'
+import {diplomaId,caseId} from '../lib/diplomas'
 async function check(){
  const all=await products()
  const sku=all.flatMap(p=>p.variants.map(v=>v.sku))
@@ -17,17 +18,17 @@ async function check(){
  assert.ok(results.products.every(p=>p.category==='Puchary'))
  assert.ok(results.facets.kategoria.Puchary===results.count)
  assert.ok(search(all,{kategoria:'Puchary',strona:'2'}).page===2)
- assert.equal(navigation(all).length,12)
+ assert.equal(navigation(all).length,10)
  assert.ok(search(all,{q:'puchar do 50 zł'}).products.every(v=>v.price!==null&&v.price<=5000))
  const idx=indexProducts(all)
  const option=(sku:string)=>idx.get(sku)!.variant
- assert.equal(all.length,1869)
- assert.equal(idx.size,6116)
+ assert.equal(all.length,1440)
+ assert.equal(idx.size,5482)
  assert.equal(all.flatMap(p=>p.variants).filter(v=>v.price===null).length,2)
  const paths=new Set<string>()
  let missing=0
  for(const p of all){
-  assert.ok(p.id.startsWith('pm-')||p.source?.startsWith('https://tryumf.com/'))
+  assert.ok([diplomaId,caseId].includes(p.id)||p.id.startsWith('pm-')||p.source?.startsWith('https://tryumf.com/'))
   for(const path of [p.cover,...p.family??[]])if(path)paths.add(path)
   for(const v of p.variants){
    assert.ok(v.price===null? v.stock==='Brak':Number.isInteger(v.price)&&v.price>0&&v.net&&v.net>0)
@@ -36,22 +37,22 @@ async function check(){
    for(const path of [v.image,...v.images??[]])if(path)paths.add(path)
   }
  }
- assert.equal(missing,11)
- assert.equal(paths.size,8944)
- assert.equal(all.filter(p=>p.family?.length).length,312)
+ assert.equal(missing,8)
+ assert.equal(paths.size,8188)
+ assert.equal(all.filter(p=>p.family?.length).length,290)
  assert.equal(option('3163B').images?.length,2)
- assert.equal(all.filter(p=>!p.cover&&!p.variants.some(v=>v.image)).length,5)
+ assert.equal(all.filter(p=>!p.cover&&!p.variants.some(v=>v.image)).length,3)
  for(const path of paths)assert.ok(path.startsWith('/produkty/')&&statSync('public'+path).size>0,path)
  assert.equal(search(all,{q:'2100B'}).products[0].price,34990)
- assert.equal(search(all,{kategoria:'Wyprzedaż'}).count,365)
+ assert.equal(search(all,{kategoria:'Wyprzedaż'}).count,296)
  assert.equal(search(all,{kategoria:'Produkty z usługą'}).count,250)
- assert.equal(search(all,{sekcja:'best-price'}).count,51)
+ assert.equal(search(all,{sekcja:'best-price'}).count,42)
  assert.ok(search(all,{kategoria:'Puchary',rodzaj:'Duże'}).count>20)
  assert.equal(search(all,{kategoria:'Puchary'}).products[0].sku,'9201/G')
  assert.ok(search(all,{kategoria:'Medale',od:'5,50',do:'5,50'}).count>0)
  assert.equal(option('2100A').price,39990)
  assert.equal(option('1072A').specs.Kolor,'srebrno-złoty')
- assert.equal(option('B700/G').stock,'Brak')
+ assert.equal(option('1077A').stock,'Brak')
  assert.equal(idx.get('9264/S')?.product.name,'Puchar plastikowy srebrny')
  assert.equal(option('2100B').net,28447)
  assert.equal(option('MMC30050/G').price,550)

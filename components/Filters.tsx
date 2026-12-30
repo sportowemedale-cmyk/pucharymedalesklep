@@ -41,7 +41,7 @@ export function Filters({facets, params, nav}: Options) {
  }
 
  const current = nav.find(x => x.name === filters.kategoria)
- const kinds = current?.items || Object.keys(facets.rodzaj || {}).sort(compare.compare)
+ const kinds = current ? current.items.filter(name => name !== current.name) : Object.keys(facets.rodzaj || {}).sort(compare.compare)
  const active = ['rodzaj', 'stan', 'od', 'do', ...Object.keys(fields), 'sekcja'].filter(key => filters[key])
  const clear = () => change(Object.fromEntries(active.map(key => [key, ''])))
 

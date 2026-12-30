@@ -1,34 +1,20 @@
 import {configured} from '../../../lib/partner-ftp'
 import {syncPartner} from '../../../lib/partner-run'
 import {NextRequest, NextResponse} from 'next/server'
-import {createHmac,randomUUID,timingSafeEqual} from 'node:crypto'
+import {randomUUID} from 'node:crypto'
+import {authorize,cookieName,enabled,keys,prod,same,session,sign,timeout} from '../../../lib/panelSession'
 import {z} from 'zod'
 import {getAdminState, allProducts, getDraftState, updateCatalog, editDraft, recordPrice, StoreError, storageMode, getContactPage, deleteContact} from '../../../lib/store'
 import {stage, csv, productInput, fetchFeed, type ImportReport} from '../../../tools/sync'
-import {areas,roles,production,delivery,statuses,type Role,type Panel} from '../../../tools/sync-ui'
+import {areas,roles,production,delivery,statuses,type Panel} from '../../../tools/sync-ui'
 
 export const maxDuration=150
 export const preferredRegion='fra1'
 export const dynamic='force-dynamic'
 export const runtime='nodejs'
-const prod=process.env.NODE_ENV==='production'
-const cookieName=(prod?'__Host-':'')+'pm-panel'
-const timeout=60*60*4
 const headers={'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':'noindex, nofollow'}
 const json=(payload:unknown,status=200)=>NextResponse.json(payload,{status,headers})
 const fail=(msg:string,status=400):never=>{throw new StoreError(msg,status)}
-const keys={
-  owner:process.env.ADMIN_TOKEN,admin:process.env.ADMIN_MANAGER_TOKEN,orders:process.env.ADMIN_ORDERS_TOKEN,
-  production:process.env.ADMIN_PRODUCTION_TOKEN,editor:process.env.ADMIN_EDITOR_TOKEN
-}
-const enabled=(v:string|undefined):v is string=>!!v&&v.length>=32
-const same=(a:string,b:string)=>{
-  const left=Buffer.from(a),right=Buffer.from(b)
-  return left.length===right.length&&timingSafeEqual(left,right)
-}
-function sign(key:string,message:string){
-  return createHmac('sha256',key).update('pm.admin.v1.'+message).digest('base64url')
-}
 const limits=new Map<string,number[]>()
 function login(req:NextRequest,value:unknown){
   if(!Object.values(keys).some(enabled))return json({error:'Dostęp do panelu nie został skonfigurowany.'},503)
@@ -47,17 +33,6 @@ function login(req:NextRequest,value:unknown){
   const res=json({ok:true})
   res.cookies.set(cookieName,msg+'.'+sign(keys[role]!,msg),{httpOnly:true,secure:prod,sameSite:'strict',path:'/',maxAge:timeout})
   return res
-}
-function session(req:NextRequest):Role{
-  const [role,exp,nonce,sig]=req.cookies.get(cookieName)?.value?.split('.')||[]
-  const verified=roles.find(v=>v===role)
-  const key=verified&&keys[verified]
-  if(!verified||!enabled(key)||!sig||!(Number(exp)>Date.now())||!same(sign(key,[role,exp,nonce].join('.')),sig))
-    return fail('Zaloguj się do panelu.',401)
-  return verified
-}
-const authorize=(role:Role,capability:string)=>{
-  if(!areas[role].includes(capability))fail('Brak uprawnień.',403)
 }
 function problem(error:unknown){
   if(error instanceof StoreError)return json({error:error.message},error.status)
@@ -121,7 +96,7 @@ export async function GET(req:NextRequest){
     const orders=can('orders')?await getDraftState():{revision:0,drafts:[]}
     const search=(params.get('draftQuery')||'').trim().toLowerCase().slice(0,200)
     const drafts=orders.drafts.filter(d=>(!search||[d.id,d.status,d.production,d.employee,...d.items.flatMap(v=>[v.sku,v.personal?.method])].some(s=>s?.toLowerCase().includes(search)))&&
-      (role!=='production'&&!params.has('personal')||d.items.some(v=>v.personal)))
+      (role!=='production'&&!params.has('personal')||d.items.some(v=>v.personal||v.artwork)))
     if(params.has('due'))drafts.sort((a,b)=>(a.due||a.eventDate||'9999').localeCompare(b.due||b.eventDate||'9999'))
     const variants=products.flatMap(p=>p.variants)
     const payload:Panel={
@@ -173,7 +148,7 @@ export async function POST(req:NextRequest){
       authorize(role,'orders')
       const input=orderSchema.parse(body.input)
       await editDraft(input.id,rev,d=>{
-        if(!d.items.some(v=>v.personal)&&role==='production')fail('Brak uprawnień.',403)
+        if(!d.items.some(v=>v.personal||v.artwork)&&role==='production')fail('Brak uprawnień.',403)
         if(role!=='production'){
           d.status=input.status;d.delivery=input.delivery;d.offerGross=input.offerGross
         }

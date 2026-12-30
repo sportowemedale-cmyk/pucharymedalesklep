@@ -165,6 +165,7 @@ with sync_playwright() as pw:
     reset()
     resize(1280)
     visit('/zestaw')
+    p.get_by_role('button', name='Wybór ręczny', exact=True).click()
     add_set = p.get_by_role('button',name='Dodaj zestaw do koszyka')
     expect(add_set).to_be_enabled()
     expect(p.locator('.setSummary')).to_contain_text('1012,65')

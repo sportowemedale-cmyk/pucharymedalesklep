@@ -1,10 +1,13 @@
-// Obsługa wyłącznie wersji testowej. Brak danych kontaktowych, plików i płatności.
+// Obsługa wyłącznie wersji testowej. Pliki przechowywane oddzielnie. Brak płatności.
 import {NextRequest, NextResponse} from 'next/server'
 import {createHash,randomBytes} from 'node:crypto'
 import {z} from 'zod'
 import {maxQty,maxRows,maxLines,maxText,maxNote,maxName,aligns,methods,fonts,indexProducts,salePrice,inscriptionFee,validQty} from '../../../lib/shopCommon'
 import {packSize} from '../../../lib/variantChoices'
-import {getProducts, draftsByOwner, saveDraft, decideProof, storageMode, StoreError, type Draft, type DraftItem} from '../../../lib/store'
+import {caseSku,caseColors,diplomaId,caseId} from '../../../lib/diplomas'
+import {ownedArtwork} from '../../../lib/artwork'
+import {products} from '../../../lib/catalog'
+import {draftsByOwner, saveDraft, decideProof, storageMode, StoreError, type Draft, type DraftItem} from '../../../lib/store'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -15,6 +18,8 @@ const text = (n:number) => z.string().max(n).refine(t=>!/[\x00-\x08\x0B\x0C\x0E-
 const line = z.object({
   id:text(200), sku:text(200), qty:z.number().int().min(1).max(maxQty),
   price:z.number().int().positive().nullable(), note:text(maxNote).optional(),
+  caseSku:z.string().min(1).max(32).optional(),
+  artwork:z.object({id:z.string().uuid(),name:text(100)}).strict().optional(),
   personal:z.object({
     method:z.string().refine(m=>methods.includes(m)),
     text:text(maxText), names:z.array(text(maxName)).max(maxRows).optional(),
@@ -98,14 +103,24 @@ export async function POST(req:NextRequest) {
       return reply({ok:true})
     }
     if(!body.items.length && (body.kind==='order'||!body.notes.trim())) return reply({error:'Uzupełnij zapytanie lub wybierz produkty.'},400)
-    const idx=indexProducts(await getProducts())
+    const idx=indexProducts(await products())
     const items:DraftItem[]=[]
     for(const l of body.items){
       const match=idx.get(l.sku)
-      if(!match||match.product.id!==l.id||!validQty(match.variant,l.qty)||salePrice(match.product,match.variant,l.qty,l.personal)!==l.price){
+      if(!match||match.product.id!==l.id||!validQty(match.variant,l.qty)||salePrice(match.product,match.variant,l.qty,l.personal,l.caseSku)!==l.price){
         return reply({error:'Katalog lub cena uległy zmianie. Wróć do koszyka i sprawdź pozycje.'},409)
       }
       const {product,variant}=match
+      if((l.artwork||l.caseSku)&&product.id!==diplomaId)return reply({error:'Sprawdź produkt i dołączone dodatki.'},400)
+      if(l.caseSku){
+        const matched=idx.get(l.caseSku)
+        if(!matched||matched.product.id!==caseId||matched.variant.stock==='Brak'||
+           !caseColors.some(c=>caseSku(variant.sku,c.value)===l.caseSku)){
+          return reply({error:'Dobierz etui pasujące do rozmiaru dyplomu.'},400)
+        }
+      }
+      const artwork=l.artwork?await ownedArtwork(owner,l.artwork.id):undefined
+      if(l.artwork&&!artwork)return reply({error:'Projekt wygasł lub jest niedostępny. Edytuj dyplom i wgraj plik ponownie.'},400)
       if(body.kind==='order'&&variant.stock==='Brak'){
         return reply({error:'Wariant '+variant.sku+' jest chwilowo niedostępny. Zmień go w koszyku lub poproś o wycenę.'},409)
       }
@@ -116,7 +131,7 @@ export async function POST(req:NextRequest) {
         return reply({error:'Uzupełnij personalizację.'},400)
       }
       items.push({id:product.id,name:variant.title||product.name,image:variant.image||product.cover||'',label:variant.label,
-        sku:variant.sku,qty:l.qty,price:salePrice(product,variant,l.qty,l.personal),
+        sku:variant.sku,qty:l.qty,price:salePrice(product,variant,l.qty,l.personal,l.caseSku),caseSku:l.caseSku,artwork:artwork??undefined,
         inscriptionFee:inscriptionFee(product,variant,l.personal)||undefined,packSize:variant.pack?packSize(variant):undefined,
         personal:l.personal,note:l.note})
     }

@@ -3,9 +3,9 @@ export const SITE=process.env.NEXT_PUBLIC_SITE_URL||'https://pucharymedalesklep.
 export const addr='ul. Gagarina 100, 44-268 Jastrzębie-Zdrój', email='biuro.stsmedia@gmail.com',map='https://www.google.com/maps/dir/?api=1&destination=Gagarina+100%2C+44-268+Jastrz%C4%99bie-Zdr%C3%B3j'
 export const categoryPaths:Record<string,string>={
  'Puchary':'/tryumf/puchary.webp','Statuetki':'/tryumf/statuetki.webp','Statuetki szklane':'/kategorie/gs811-32.jpg',
- 'Dyplomy':'/tryumf/dyplomy.webp','Medale':'/tryumf/medale.webp','Wstążki':'/kategorie/v8-bk-r-y.jpg',
- 'Figurki':'/kategorie/f24.jpg','Akcesoria':'/kategorie/h429-g.jpg','Trofea':'/tryumf/trofea.webp',
- 'Produkty z usługą':'/kategorie/hg15.jpg','Wyprzedaż':'/tryumf/puchary.webp','Katalog 2027':'/tryumf/nowe.webp'
+ 'Dyplomy':'/produkty/a667afb1142ee607.webp','Medale':'/tryumf/medale.webp','Wstążki':'/kategorie/v8-bk-r-y.jpg',
+ 'Trofea':'/tryumf/trofea.webp',
+ 'Produkty z usługą':'/produkty/a667afb1142ee607.webp','Wyprzedaż':'/tryumf/puchary.webp','Katalog 2027':'/tryumf/nowe.webp'
 }
 export const cats=Object.keys(categoryPaths)
 export const sports=['Piłka nożna','Siatkówka','Koszykówka','Bieganie','Lekkoatletyka','Pływanie','Tenis','Szachy','Kolarstwo','Wędkarstwo','Karate','Boks','Taniec','Gimnastyka','Piłka ręczna','Tenis stołowy','Judo','Hokej','Narciarstwo','Straż pożarna','Jeździectwo','Badminton','Hokej na lodzie','Łucznictwo']

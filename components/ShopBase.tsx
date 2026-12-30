@@ -22,6 +22,8 @@ function readCart(){
     if(Array.isArray(data)&&data.length<=maxLines&&data.every(l=>
       typeof l?.id==='string'&&typeof l.sku==='string'&&Number.isInteger(l.qty)&&l.qty>0&&l.qty<=maxQty
       &&(l.price===null||Number.isInteger(l.price))
+      &&(!l.caseSku||typeof l.caseSku==='string')
+      &&(!l.artwork||typeof l.artwork.id==='string'&&typeof l.artwork.name==='string')
       &&(!l.personal||typeof l.personal.text==='string'&&
         (!l.personal.names||Array.isArray(l.personal.names)&&l.personal.names.every((n:unknown)=>typeof n==='string'))&&
         (!l.personal.logo||/^data:image\/png;base64,/.test(l.personal.logo)))
@@ -56,8 +58,8 @@ export function ShopProvider({children}:{children:ReactNode}){
       const next=[...lines]
       for(const line of more){
         // Personalised awards and separate instructions must remain separate.
-        const index=line.note||line.personal?-1:next.findIndex(l=>l.id===line.id&&l.sku===line.sku&&
-          !l.personal&&!l.note&&l.price===line.price&&l.qty+line.qty<=maxQty)
+        const index=line.note||line.personal||line.artwork||line.caseSku?-1:next.findIndex(l=>l.id===line.id&&l.sku===line.sku&&
+          !l.personal&&!l.note&&!l.artwork&&!l.caseSku&&l.price===line.price&&l.qty+line.qty<=maxQty)
         if(index<0)next.push(line)
         else next[index]={...line,qty:line.qty+next[index].qty}
       }

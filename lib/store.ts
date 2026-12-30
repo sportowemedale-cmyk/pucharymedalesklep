@@ -5,10 +5,10 @@ import {mkdir, open, readFile, rename, writeFile} from 'node:fs/promises'
 import path from 'node:path'
 import {cache} from 'react'
 import base from '../catalog.json'
-import type {Product, Variant} from '../types'
+import type {Product, Variant, Artwork} from '../types'
 
 export type DraftItem={
-  inscriptionFee?:number;packSize?:number
+  inscriptionFee?:number;packSize?:number;caseSku?:string;artwork?:Artwork
   id:string;name:string;image:string;sku:string;qty:number;price:number|null;label:string;note?:string
   personal?:{method:string;text:string;names?:string[];font:string;align:string;logo?:boolean}
 }

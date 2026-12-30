@@ -8,8 +8,11 @@ import type {Line,Personal,Product,Variant} from '../types'
 import {aligns,availability,fonts,maxName,maxNote,maxRows,maxText,methods,money,total,unitPrice,validQty,isCup,inscriptionLabel,inscriptionPrice,inscriptionFee,salePrice,needsQuote} from '../lib/shopCommon'
 import {Crumbs,Dialog,Logo,Notice,Qty,productLink,useCart} from './ShopBase'
 import {Photo} from './Photo'
+import {PodiumPreview} from './PodiumPreview'
 import {Compare} from './Compare'
 import {inStock,stockLabel} from '../lib/common'
+import {DiplomaForm} from './DiplomaForm'
+import {caseId,diplomaId} from '../lib/diplomas'
 import {Favorite} from './Favorite'
 
 import {canSelect,displayLabel,groupVariants,packSize,summaryLabel,variantName,type ChoiceGroup} from '../lib/variantChoices'
@@ -169,7 +172,7 @@ function Workshop({product,variant:v,ask}:{product:Product;variant:Variant;ask:(
       {(product.serviceId||v.caseId||product.category==='Medale')&&<div className="matchLinks">
         {product.serviceId&&<Link href={'/produkt/'+product.serviceId}><PenLine size={17}/>Wersje z personalizacją<ChevronRight size={16}/></Link>}
         {v.caseId&&<Link href={productLink({id:v.caseId,sku:v.specs['Pasuje do etui']})}>Pasujące etui {v.specs['Pasuje do etui']}<ChevronRight size={16}/></Link>}
-        {product.category==='Medale'&&<><Link href="/katalog?kategoria=Wst%C4%85%C5%BCki">Wstążki do medali</Link><Link href="/katalog?kategoria=Medale&rodzaj=Etui+na+medale">Etui na medale</Link></>}
+        {product.category==='Medale'&&<Link href="/katalog?kategoria=Wst%C4%85%C5%BCki">Wstążki do medali</Link>}
       </div>}
       <div className="sh-links">
         <Link href="/personalizacja">Personalizacja</Link><Link href="/dostawa-i-platnosci">Dostawa i płatności</Link><Link href="/zwroty">Zwroty</Link>
@@ -217,7 +220,7 @@ function ProductForm({product,sku,editing,preselect}:{product:Product;sku?:strin
   const [zoom,setZoom]=useState(false)
   const variants=single?[variant]:group.items
   const selected=groups.flatMap(g=>g.items).filter(v=>picks[v.sku]?.qty>0&&canSelect(v))
-  const canCustomize=!['Wstążki','Akcesoria'].includes(product.category)||!!original?.personal
+  const canCustomize=product.category!=='Wstążki'||!!original?.personal
   const personalize=canCustomize&&expanded
   const podium=single?[]:group.podium
   const podiumSelected=podium.length===3&&podium.every(v=>picks[v.sku]?.qty>0)
@@ -239,6 +242,7 @@ function ProductForm({product,sku,editing,preselect}:{product:Product;sku?:strin
   }
   const lines=selected.map(lineFor)
   const amount=total(lines)
+  const podiumAmount=total(podium.map(v=>({qty:podiumQty(v),price:salePrice(product,v,podiumQty(v),lineFor(v).personal)})))
   const pieces=selected.reduce((sum,v)=>sum+packSize(v)*picks[v.sku].qty,0)
   const cup=isCup(product)
   const fees=lines.map((l,i)=>inscriptionFee(product,selected[i],l.personal)*l.qty)
@@ -374,6 +378,12 @@ function ProductForm({product,sku,editing,preselect}:{product:Product;sku?:strin
       </div>
       <div className={styles.visual}>
         <Gallery key={variant.sku} product={product} variant={variant}/>
+        {cup&&group.byHeight&&podium.length===3&&<PodiumPreview
+          group={group} selected={selected} amount={podiumAmount}
+          choose={!selected.length&&cart.ready?()=>{
+            choosePodium()
+            requestAnimationFrame(()=>options.current?.focus())
+          }:undefined}/>}
         <div className={styles.legend}>
           <div><strong>{variant.label}</strong><span>{variant.sku} · {stockLabel(variant)}</span></div>
           <Compare sku={variant.sku} full/>
@@ -403,7 +413,7 @@ function ProductForm({product,sku,editing,preselect}:{product:Product;sku?:strin
           {podiumSelected?<Undo2 aria-hidden/>:<Trophy aria-hidden/>}
           <span><strong>{podiumSelected?'Wyczyść wybór podium':podiumPartial?'Uzupełnij zestaw na podium':'Wybierz zestaw na podium'}</strong>
           <span>{podiumDetails}</span></span>
-          <b>{money(total(podium.map(v=>({qty:podiumQty(v),price:salePrice(product,v,podiumQty(v),lineFor(v).personal)}))))}</b>
+          <b>{money(podiumAmount)}</b>
         </button>}
         <div ref={cards} className={styles.choices} data-single={single}>
           {variants.map(v=><Option key={v.sku} product={product} group={group} v={v} active={variant===v}
@@ -467,7 +477,7 @@ function ProductForm({product,sku,editing,preselect}:{product:Product;sku?:strin
   </>
 }
 
-export function ProductView({product,sku}:{product:Product;sku?:string}){
+export function ProductView({product,sku,cases}:{product:Product;sku?:string;cases?:Variant[]}){
   const cart=useCart()
   const search=useSearchParams()
   const row=search.get('edit')
@@ -483,7 +493,7 @@ export function ProductView({product,sku}:{product:Product;sku?:string}){
       <Link href={'/katalog?kategoria='+encodeURIComponent(product.category)}>{product.category}</Link><ChevronRight size={13}/><span>{product.name}</span>
     </Crumbs>
     {index!==undefined&&cart.ready&&edit===undefined&&<Notice role="alert">Pozycja do edycji nie jest już w koszyku. Możesz dodać produkt ponownie.</Notice>}
-    {index!==undefined&&!cart.ready?<Notice>Wczytujemy pozycję z koszyka…</Notice>:<ProductForm key={product.id+'_'+sku+'_'+edit} product={product} sku={sku} editing={edit} preselect={preselect}/>}
+    {index!==undefined&&!cart.ready?<Notice>Wczytujemy pozycję z koszyka…</Notice>:product.id===diplomaId||product.id===caseId?<DiplomaForm key={product.id+'_'+sku+'_'+edit} product={product} cases={cases} sku={sku} editing={edit}/>:<ProductForm key={product.id+'_'+sku+'_'+edit} product={product} sku={sku} editing={edit} preselect={preselect}/>}
   </main>
 }
 

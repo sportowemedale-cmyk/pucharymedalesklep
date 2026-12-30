@@ -20,4 +20,5 @@ export type Personal = {
   method:string; text:string; names?:string[]; font:string; align:'left'|'center'|'right'
   logo?:string // obraz PNG do lokalnego podglądu, nie opuszcza przeglądarki
 }
-export type Line={id:string; sku:string; qty:number; price:number|null; note?:string; personal?:Personal}
+export type Artwork={id:string;name:string}
+export type Line={caseSku?:string;artwork?:Artwork;id:string; sku:string; qty:number; price:number|null; note?:string; personal?:Personal}

@@ -70,6 +70,8 @@ function DraftForm({draft:d,send,role,readOnly}:{draft:Draft;send:Send;role:stri
     {d.items.map((item,i)=><div className="pa-line" key={i}>
       {item.image&&<img src={item.image} alt={item.name} width="80" height="100"/>}
       <div><strong>{item.qty} × {item.name}</strong><p>{item.sku} · {item.label} · {money(item.price)} za {item.packSize?'opak. ('+item.packSize+' szt.)':'szt.'}</p>
+        {item.caseSku&&<p>Etui w komplecie · {item.caseSku} · {item.qty} szt.</p>}
+        {item.artwork&&<a href={'/api/artwork?id='+encodeURIComponent(item.artwork.id)} download><Download size={18}/> Pobierz projekt · {item.artwork.name}</a>}
         {!!item.inscriptionFee&&<p>Napisy na pucharach · {money(item.inscriptionFee*item.qty)} {item.price!==null&&'(w cenie)'}</p>}
         {item.personal&&<><b>{item.personal.method} · {item.personal.font}</b><pre>{[item.personal.text,...item.personal.names||[]].join('\n')}</pre>{item.personal.logo&&<p>Logo wyłącznie w lokalnym podglądzie klienta.</p>}</>}
         {item.note&&<p>{item.note}</p>}
