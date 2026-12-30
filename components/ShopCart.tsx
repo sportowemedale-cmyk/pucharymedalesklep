@@ -512,8 +512,9 @@ function Account(){
               </div>
             </div>)}
             {d.items.length>0&&<>
+              {total(d.items)!==null&&<p><strong>Produkty razem brutto · {money(total(d.items))}</strong> · bez dostawy</p>}
               <button type="button" className="sh-btn sh-alt" onClick={()=>reorder(d.items)}><RotateCcw size={16}/>Dodaj ponownie do koszyka</button>
-              <small>W koszyku sprawdzimy aktualne ceny i dostępność. Logo dodaj ponownie w edytorze.</small>
+              <small>W koszyku sprawdzimy aktualne ceny i dostępność.{d.items.some(l=>l.personal?.logo)&&' Logo dodaj ponownie w edytorze.'}{d.items.some(l=>l.artwork)&&' Jeśli plik wygasł, wgraj go ponownie w edytorze dyplomu.'}</small>
             </>}
             {d.proofs?.map((proof,i)=><ProofCard key={proof.version} proof={proof} id={d.id} latest={i+1===d.proofs!.length} reload={reload}/>)}
           </div>
