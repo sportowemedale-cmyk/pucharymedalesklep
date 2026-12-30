@@ -43,6 +43,7 @@ function Top({nav,sport,notice}:{nav:NavGroup[];sport:string[];notice?:string}){
  const compared=useCompared()
  const {lines,open,opened,close}=useCart(),[menu,toggle]=useState(''),favorite=useFavorites(),path=usePathname(),drawer=useRef<HTMLDialogElement>(null)
  const count=lines.reduce((n,x)=>n+x.qty,0)
+ const unit=count===1?'produkt':count%10>=2&&count%10<=4&&(count%100<12||count%100>14)?'produkty':'produktów'
  const amount=count>0&&lines.every(l=>l.price!=null)?money(lines.reduce((a,l)=>a+l.qty*l.price!,0)):''
  const navRef=useRef<HTMLElement>(null)
  const [mobile,setMobile]=useState(false)
@@ -71,8 +72,9 @@ function Top({nav,sport,notice}:{nav:NavGroup[];sport:string[];notice?:string}){
    <Link aria-label="Porównaj produkty" href="/porownanie"><Scale/>{compared.length>0&&<i aria-hidden>{compared.length}</i>}<span>Porównaj</span></Link>
    <Link aria-label="Moje konto" href="/konto"><UserRound/><span>Konto</span></Link>
    <Link aria-label="Ulubione" href="/ulubione"><Heart/>{favorite.length>0&&<i aria-hidden>{favorite.length}</i>}<span>Ulubione</span></Link>
-   <button aria-label={'Koszyk '+amount+' '+count+' '+(count===1?'produkt':count%10>=2&&count%10<=4&&(count%100<12||count%100>14)?'produkty':'produktów')} onClick={open}>
-    <ShoppingCart/><span>Koszyk{amount&&<small> {amount}</small>}</span><i aria-hidden>{count}</i>
+   <button onClick={open}>
+    <ShoppingCart aria-hidden/><span className="cartLabel">Koszyk{amount&&<small> {amount}</small>}</span>
+    <i>{count}</i> <em className="cartUnit">{unit}</em>
    </button>
   </div>
  </div></header><div className="mobileLinks">{shortcuts}<Link href={catPath('Wyprzedaż')}>Wyprzedaż</Link></div>

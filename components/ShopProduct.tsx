@@ -447,6 +447,9 @@ function ProductForm({product,sku,editing}:{product:Product;sku?:string;editing?
 export function ProductView({product,sku}:{product:Product;sku?:string}){
   const cart=useCart()
   const row=useSearchParams().get('edit')
+  useEffect(()=>{
+    if(!location.hash)window.scrollTo({top:0})
+  },[product.id,row])
   const index=row!==null&&/^\d+$/.test(row)?Number(row):undefined
   const edit=index!==undefined&&cart.ready&&cart.lines[index]?.id===product.id&&cart.lines[index].sku===sku?index:undefined
   return <main className={"sh wrap sh-view "+styles.product}>

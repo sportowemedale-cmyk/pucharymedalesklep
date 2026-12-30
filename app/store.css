@@ -302,3 +302,9 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
 }
 @media(min-width:1200px){.navRow > div > button{min-width:32px}}
 @media(max-height:570px){.pmHead{position:relative}html{scroll-padding-top:12px}}
+
+.pmActions .cartLabel small{font-weight:650;font-size:13px;color:#4b4c52}
+.pmActions .cartUnit{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+@media(max-width:1190px){
+  .pmActions .cartLabel{display:block;position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}

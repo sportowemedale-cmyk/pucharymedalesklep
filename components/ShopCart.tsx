@@ -40,6 +40,9 @@ function LoadError({error,reload}:{error:string;reload:()=>void}){
 }
 
 function Heading({title,step}:{title:string;step?:number}){
+  useEffect(()=>{
+    if(!location.hash)focusTitle()
+  },[title])
   return <>
     <Crumbs><span>{title}</span></Crumbs>
     <div className={styles.heading}>
@@ -327,7 +330,7 @@ function Checkout({quote,sku}:{quote:boolean;sku?:string}){
   const unavailable=!quote&&lines.some(l=>search.index.get(l.sku)?.variant.stock==='Brak')
   const final=quote||!!review
   function back(){
-    setReview(undefined);setError('');focusTitle()
+    setReview(undefined);setError('')
   }
   async function submit(e:FormEvent<HTMLFormElement>){
     e.preventDefault()
@@ -341,7 +344,7 @@ function Checkout({quote,sku}:{quote:boolean;sku?:string}){
       return
     }
     warnDates(false)
-    if(!final){setReview(data);focusTitle();return}
+    if(!final){setReview(data);return}
     if(!account.data?.writable)return
     const notes=Object.entries(notesFields).map(([field,label])=>{
       const value=String(data.get(field)||'').trim()

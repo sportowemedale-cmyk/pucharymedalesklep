@@ -72,6 +72,8 @@ with sync_playwright() as pw:
         p.locator("dialog[open] .sh-cartline").wait_for()
         snap("drawer")
         link("Przejdź do koszyka")
+        expect(p.locator("#order-title")).to_be_focused()
+        expect(p.locator("#order-title")).to_be_in_viewport()
         p.locator(".sh-view .sh-cartline").wait_for()
         p.reload(wait_until="networkidle")
         p.locator(".sh-view .sh-cartline").wait_for()
