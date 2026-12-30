@@ -313,3 +313,9 @@ body:has(.listing) :is(.pmNav,.mobileLinks){background:white}
 .shortcuts a{display:inline-flex;align-items:center;min-height:28px;margin-block:-8px}
 .shortcuts a+a{position:relative;border:0}
 .shortcuts a+a::before{content:'';position:absolute;left:0;height:12px;width:1px;background:#c9c9cd}
+/* The product has its own persistent summary. Keep navigation in one scrolling block. */
+@media(min-width:1081px) {
+  body:has(.sh-view #zakup) .pmHead{position:relative}
+  html:has(.sh-view #zakup){scroll-padding-top:0}
+  body:has(.sh-view #zakup) #tresc{scroll-margin-top:0}
+}

@@ -249,3 +249,6 @@
   .choices[data-single=true] .price{text-align:left}
   .choice :global(.sh-qty) {grid-template-columns:minmax(46px,1fr) minmax(4ch,1.1fr) minmax(46px,1fr)}
 }
+@media(min-width:1081px){
+  .purchase:has(.summary) .visual{top:22px}
+}
