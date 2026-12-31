@@ -65,6 +65,15 @@ function diplomaOffer(source:Map<string,Variant>):Product[]{
  return models
 }
 
+// Retail uplift is applied once, after supplier/admin prices are merged.
+const uplift=(amount:number)=>Math.round(amount*1.25)
+function retailUplift(v:Variant):Variant{
+ return {...v,price:v.price===null?null:uplift(v.price),
+  net:v.net===undefined?undefined:uplift(v.net),
+  pieceGross:v.pieceGross===undefined?undefined:uplift(v.pieceGross),
+  tiers:v.tiers?.map(([from,amount]):[number,number]=>[from,uplift(amount)])}
+}
+
 export function publicOffer(source:Product[]):Product[]{
  const available:Product[]=[]
  const diplomas=new Map<string,Variant>()
@@ -88,7 +97,7 @@ export function publicOffer(source:Product[]):Product[]{
     const visible=labels.filter(label=>!retiredSection(label))
     return [name,visible.length?visible:[subcategory]]
    }))
-  available.push({...p,variants,subcategory,alsoIn,groups,order})
+  available.push({...p,variants:variants.map(retailUplift),subcategory,alsoIn,groups,order})
  }
  return [...available,...diplomaOffer(diplomas)]
 }
