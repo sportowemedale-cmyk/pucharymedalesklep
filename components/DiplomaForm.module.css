@@ -8,7 +8,7 @@
 .stage{grid-area:stage;position:sticky;top:104px}
 .stage a{color:var(--deep);font-weight:670;display:flex;gap:8px;align-items:center;justify-content:center;min-height:48px;text-align:center;margin-top:8px}
 .stage a:hover{text-decoration:underline}
-.canvas,.zoom{background:radial-gradient(ellipse at 42% 33%,#fffcf6 25%,#f3efe8 75%,#ede8df);display:grid;place-items:center;position:relative}
+.canvas,.zoom{background:radial-gradient(ellipse at 42% 33%,#ffffff 25%,#f5f5f7 75%,#e8e8ed);display:grid;place-items:center;position:relative}
 .canvas{border-radius:24px;padding:24px 0 16px}
 .art{aspect-ratio:570/630;width:min(100%,51svh);position:relative;container-type:inline-size}
 .art>img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(3px 11px 9px #42230036)}
@@ -45,7 +45,7 @@
 .samples{margin:17px 0;display:flex;gap:7px;flex-wrap:wrap}
 .samples p{flex:1 0 100%;margin-bottom:3px;color:var(--soft)}
 .samples button,.review{padding:6px 13px;border-radius:9px;min-height:44px}
-.samples button:hover,.review:hover,.expand:hover{background:#fffaed}
+.samples button:hover,.review:hover,.expand:hover{background:#f5f5f7}
 .editor,.file label{font-weight:670}
 .editor textarea{font-size:1rem;font-weight:460;width:100%;padding:13px;border-radius:12px;border:1px solid #91939a;line-height:1.55;margin-top:7px}
 .editor textarea::placeholder{color:#676970}
@@ -53,8 +53,8 @@
 .counter span{white-space:nowrap}
 .review{color:var(--deep);border-color:var(--gold-edge);margin-top:12px}
 .file{margin-top:17px;overflow-wrap:anywhere}
-.file label{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;padding:20px;min-height:74px;border-radius:12px;border:1px dashed #84602d;background:#fffcf4;text-align:center;color:var(--deep)}
-.file label:hover{background:#fff6dd}
+.file label{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;padding:20px;min-height:74px;border-radius:12px;border:1px dashed #84602d;background:#f5f5f7;text-align:center;color:var(--deep)}
+.file label:hover{background:#ededf0}
 .file label:focus-within{outline:3px solid #724d08;outline-offset:3px}
 .file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .file input::file-selector-button{cursor:pointer}
