@@ -104,3 +104,11 @@
  .extra b{margin-left:37px}
  .extra span{flex-basis:70%}
 }
+
+/* Wooden diplomas are landscape; rotate only the board photograph, not the artwork or text. */
+.art:has(> :is(.lettering,.graphic,.noFile)){aspect-ratio:630/570;width:min(100%,65svh)}
+.art:has(> :is(.lettering,.graphic,.noFile))>img{position:absolute;left:50%;top:50%;width:90.47619%;height:110.52632%;max-width:none;transform:translate(-50%,-50%) rotate(90deg)}
+.art:has(> :is(.lettering,.graphic,.noFile)) :is(.lettering,.noFile){inset:25% 14%}
+.art:has(> .graphic) .graphic{inset:24% 12%}
+.zoom .art:has(> :is(.lettering,.graphic,.noFile)){width:min(100%,80svh)}
+@container product (max-width:860px){.stage .art:has(> :is(.lettering,.graphic,.noFile)){width:min(98%,42svh,420px)}}
